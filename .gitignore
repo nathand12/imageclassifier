@@ -36,3 +36,14 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Runtime artifacts ###
+*.log
+*.jar
+*.war
+*.class
+node_modules/
+
+### OS artifacts ###
+.DS_Store
+Thumbs.db
