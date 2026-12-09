@@ -1,0 +1,23 @@
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.text {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 2.5px;
+  color: var(--ink-label);
+}
+.track {
+  height: 10px;
+  background: var(--row);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+.bar {
+  height: 100%;
+  background: var(--slate-active);
+}

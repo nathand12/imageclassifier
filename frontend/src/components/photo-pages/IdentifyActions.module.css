@@ -1,0 +1,16 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+  padding: 4px 6px;
+}
+/* "Take photo" only makes sense on a phone or tablet (a touch screen). */
+.takePhoto {
+  display: none;
+}
+@media (pointer: coarse) {
+  .takePhoto {
+    display: inline-flex;
+  }
+}

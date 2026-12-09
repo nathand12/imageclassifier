@@ -1,0 +1,28 @@
+.rows {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.term {
+  width: 92px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: var(--ink-label);
+}
+.value {
+  margin: 0;
+}
+.note {
+  font-family: var(--font-hand);
+  font-size: 17px;
+  color: var(--ink-soft);
+}

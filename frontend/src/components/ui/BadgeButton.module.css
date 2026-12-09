@@ -1,0 +1,25 @@
+.badge {
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: 2px;
+  padding: 10px 20px;
+  min-height: 48px;
+  transition:
+    background-color var(--fade),
+    box-shadow var(--fade);
+}
+.pop {
+  background: var(--bird-pop);
+  box-shadow: 3px 4px 0 var(--bird-soft);
+}
+.slate {
+  background: var(--slate);
+  box-shadow: 3px 4px 0 var(--cool);
+}
+.badge:disabled {
+  opacity: 0.55;
+}

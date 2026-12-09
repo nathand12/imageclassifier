@@ -1,0 +1,132 @@
+.shell {
+  min-height: 100vh;
+  padding: 16px 16px 28px; /* at least 16 px at the screen edges */
+}
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-right: 56px; /* room for the side tabs that stick out */
+}
+/* The cover and the side tabs beside it. The bottom tabs come after this. */
+.book {
+  position: relative;
+}
+.cover {
+  position: relative;
+  background-color: var(--slate);
+  border-radius: var(--radius-cover);
+  padding: 14px;
+  transition: background-color var(--fade);
+}
+.paper {
+  display: grid;
+  grid-template-columns: minmax(240px, 290px) 1fr;
+  background: var(--paper);
+  border-radius: var(--radius-paper);
+  overflow: hidden;
+  min-height: 600px;
+}
+.left {
+  padding: 24px 20px;
+  border-right: 2px dashed var(--dot); /* the dashed divider */
+  min-width: 0;
+}
+.right {
+  padding: 24px 22px 32px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Wide screens: left edge 8 px inside the cover's right edge; top level with the paper.
+   As tall as the paper, but no taller than the shortest paper (600 px less the cover):
+   on a long page that scrolls with the window the tabs stay near the top. */
+.sideSlot {
+  position: absolute;
+  top: 14px;
+  left: calc(100% - 8px);
+  width: 56px;
+  height: min(100% - 28px, 572px);
+}
+
+/* Wide screens with a window tall enough: the binder is exactly as tall as the window.
+   The cover and the bottom tabs are always in view, and the two pages
+   scroll inside the paper, each on its own. A shorter window scrolls as a whole instead. */
+@media (min-width: 760px) and (min-height: 540px) {
+  .shell {
+    min-height: 0;
+    height: 100vh;
+    height: 100dvh;
+    padding-bottom: 10px;
+  }
+  /* The binder also takes the window's width, up to a very wide screen. */
+  .wrap {
+    max-width: 2200px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .book {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .cover {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .paper {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .left,
+  .right {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar) transparent;
+  }
+  /* The cards keep their height; the page scrolls instead of squeezing them. */
+  .right > * {
+    flex-shrink: 0;
+  }
+  .sideSlot {
+    height: auto;
+    bottom: 14px;
+  }
+}
+
+/* Under 760 px: the dashboard stacks above the page and the tabs go below the binder. */
+@media (max-width: 759px) {
+  .sideSlot {
+    position: static;
+    width: auto;
+    height: auto;
+    /* Space above (from the binder) and below (before the bottom tabs). */
+    margin: 14px 0 12px;
+  }
+  .wrap {
+    padding-right: 0;
+  }
+  .cover {
+    padding: 10px;
+    border-radius: 24px;
+  }
+  .paper {
+    grid-template-columns: 1fr;
+  }
+  .left {
+    border-right: 0;
+    border-bottom: 2px dashed var(--dot);
+    padding: 18px 16px;
+  }
+  .right {
+    padding: 18px 14px 24px;
+  }
+}

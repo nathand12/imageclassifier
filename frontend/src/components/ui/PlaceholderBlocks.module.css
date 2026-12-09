@@ -1,0 +1,24 @@
+.wrap {
+  display: grid;
+  gap: 14px;
+}
+.block {
+  background: var(--row);
+  border-radius: var(--radius-card);
+}
+.cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+}
+.cards .block {
+  height: 150px;
+}
+.grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+}
+.grid .block {
+  height: 190px;
+}
+.lines .block {
+  height: 18px;
+  border-radius: 9px;
+}

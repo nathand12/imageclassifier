@@ -1,0 +1,13 @@
+.word {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 24px;
+}
+.sentence {
+  font-family: var(--font-hand);
+  font-size: 20px;
+  line-height: 1.3;
+}
+.retry {
+  align-self: flex-start;
+}

@@ -1,0 +1,55 @@
+.card {
+  border: var(--border-tint);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--ink-label);
+}
+.prints {
+  list-style: none;
+  margin: 0;
+  padding: 4px 4px 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 96px), 1fr));
+  gap: 12px;
+}
+.print {
+  display: block;
+  min-height: 44px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: 4px;
+  box-shadow: 2px 3px 0 rgba(40, 40, 40, 0.12);
+}
+.print img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 4px;
+}
+/* Each print leans a little differently, like pictures pinned on a board. */
+.tilt0 {
+  transform: rotate(-2deg);
+}
+.tilt1 {
+  transform: rotate(1.5deg);
+}
+.tilt2 {
+  transform: rotate(-1deg);
+}
+.tilt3 {
+  transform: rotate(2deg);
+}

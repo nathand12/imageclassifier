@@ -1,0 +1,244 @@
+// Raw shapes of the backend API. They mirror docs/API.md and the records in
+// species-data/output/species_info.json. Only src/api and src/lib read these;
+// components get display types from types/view.ts.
+
+// ---------- shared ----------
+
+export type BirdColors = { primary: string[]; accent: string[] }
+
+// Pixels of the photo, origin top left. x1 < x2 and y1 < y2.
+export type Box = { x1: number; y1: number; x2: number; y2: number }
+
+export type User = { id: number; username: string; email: string }
+
+// A page of a list. next_cursor is null on the last page.
+export type Page<T> = { items: T[]; total: number; next_cursor: string | null }
+
+// Spring's ProblemDetail error body (API.md 1.4).
+export type ProblemDetail = {
+  type?: string
+  title?: string
+  status?: number
+  detail?: string
+  instance?: string
+  fields?: { field: string; message: string }[]
+}
+
+// ---------- auth ----------
+
+export type CsrfResponse = { token: string; header_name: string }
+export type LoginRequest = { email: string; password: string }
+export type RegisterRequest = { username: string; email: string; password: string }
+
+// ---------- birds ----------
+
+export type MinMax = { min: number; max: number }
+
+export type ImageCredit = {
+  url: string
+  page: string
+  license: string // e.g. "CC BY-SA 4.0"
+  credit: string
+}
+
+export type Source = {
+  name: string
+  url: string
+  license: string
+  used_for: string[]
+  record_url?: string
+  revision?: number
+}
+
+// One record of species_info.json, returned unchanged by GET /api/birds/{id}.
+export type Bird = {
+  id: string // "turdus_migratorius"
+  label: string
+  common_name: string
+  scientific_name: string
+  taxonomy: {
+    order: string
+    family: string
+    family_common: string
+    genus: string
+  }
+  external_ids: {
+    inaturalist_taxon: number | null
+    ebird_code: string | null
+    banding_code: string | null
+    wikidata: string | null
+    avibase: string | null
+  }
+  size: {
+    length_cm: MinMax | null
+    wingspan_cm: MinMax | null
+    mass_g: number | null
+    wing_length_mm: number | null
+    tail_length_mm: number | null
+    beak_length_mm: number | null
+    tarsus_length_mm: number | null
+    hand_wing_index: number | null
+    size_class: string | null // "small" | "medium" | "large"
+    measurements_inferred_from_relative: boolean
+  }
+  appearance: {
+    summary: string | null
+    // The real data has `colors: null` for a few birds (18 of 854), so it can be null.
+    colors: BirdColors | null
+    plumage: {
+      adult: string | null
+      adult_male: string | null
+      adult_female: string | null
+      juvenile: string | null
+    } | null // the real data has `plumage: null` for 38 of 854 birds
+    sexually_dimorphic: boolean | null
+    field_marks: string[]
+  }
+  habitat: {
+    primary: string | null // "Forest"
+    density: string | null // "open"
+    description: string | null
+  }
+  range: {
+    summary: string | null
+    range_size_km2: number | null
+    centroid: { lat: number; lon: number } | null
+    latitude: MinMax | null
+    migration: string | null // "migratory"
+    range_map: ImageCredit | null
+  }
+  ecology: {
+    diet: string | null // "Invertivore"
+    trophic_level: string | null // "Omnivore"
+    diet_notes: string | null
+    lifestyle: string | null
+    clutch_size: number | null
+    clutches_per_year: number | null
+    egg_mass_g: number | null
+    incubation_days: number | null
+    fledging_days: number | null
+    max_lifespan_years: number | null
+  }
+  population: {
+    estimate: number | null
+    estimate_ci95: { low: number; high: number } | null
+    estimate_scope: string | null // "global"
+    trend: {
+      label: string | null // "stable"
+      pct_per_year: number | null
+      ci95: { low: number; high: number } | null
+      period: string | null // "1966-2023"
+      region: string | null
+      n_routes: number | null
+    } | null
+  }
+  conservation: {
+    iucn_status: string | null // "LC"
+    iucn_status_label: string | null // "Least Concern"
+  }
+  media: {
+    image_url: string | null
+    image_page: string | null
+    image_license: string | null // "cc-by-nc"
+    image_credit: string | null
+    image_source: string | null // "iNaturalist"
+  }
+  sources: Source[]
+  meta: { schema_version: string; matched_names: Record<string, string> }
+}
+
+// GET /api/birds returns this smaller shape.
+export type BirdSummary = {
+  id: string
+  common_name: string
+  scientific_name: string
+  family_common: string
+  habitat_primary: string | null
+  colors: BirdColors
+}
+
+export type BirdListResponse = Page<BirdSummary>
+
+// ---------- photos ----------
+
+export type PhotoStatus = 'PENDING' | 'CLASSIFIED' | 'FAILED'
+export type ReviewStatus = 'UNREVIEWED' | 'CONFIRMED' | 'CORRECTED' | 'REJECTED'
+export type ReviewAction = 'confirm' | 'correct' | 'reject' | 'undo'
+export type PhotoShow = 'all' | 'review' | 'spotted' | 'nobird'
+
+// One guess of the model for one bird.
+export type Guess = {
+  label: string // "Turdus_migratorius"
+  common_name: string
+  confidence: number // 0 to 1
+  species_id: string | null // null if the label is not in the species table
+  scientific_name: string // the label with spaces when the species is unknown
+  colors: BirdColors
+}
+
+export type ConfirmedSpecies = {
+  species_id: string
+  common_name: string
+  scientific_name: string
+  colors: BirdColors
+}
+
+// One bird found on a photo.
+export type Detection = {
+  id: number
+  photo_id: number
+  box: Box
+  detector_confidence: number
+  needs_review: boolean
+  species_id: string | null // the best guess (top[0]); null if not in the species table
+  top: Guess[] // 1 to 5 guesses, best first
+  review_status: ReviewStatus
+  confirmed_species: string | null
+  confirmed: ConfirmedSpecies | null
+}
+
+export type Photo = {
+  id: number
+  original_name: string
+  uploaded_at: string // ISO, UTC, with Z
+  taken_at: string | null // camera clock, NO time zone
+  camera: string | null
+  width: number // as displayed, after rotation
+  height: number
+  status: PhotoStatus
+  model_version: string | null
+  detections: Detection[]
+}
+
+// One card on My photos.
+export type PhotoSummary = {
+  id: number
+  original_name: string
+  uploaded_at: string
+  status: PhotoStatus
+  bird_count: number // detections that are not REJECTED
+  // The next four describe the "lead bird" (first detection that is not REJECTED); all null when none.
+  common_name: string | null
+  species_id: string | null
+  colors: BirdColors | null
+  review_status: ReviewStatus | null
+}
+
+export type PhotoListResponse = Page<PhotoSummary>
+
+// Body of PATCH /api/detections/{id}.
+export type ReviewRequest = { action: ReviewAction; species?: string }
+
+// ---------- sightings ----------
+
+export type SightingRow = {
+  species_id: string
+  name: string
+  count: number // every sighting, both kinds
+  manual_count: number // only those made with +
+  first_seen: string
+  last_seen: string
+  colors: BirdColors
+}
+
+export type SightingsResponse = { items: SightingRow[] }
