@@ -1,3 +1,5 @@
-# Flyway undo migrations (Teams/Enterprise edition only).
-# Not usable with the open-source flyway-core; kept here (outside the
-# classpath:db/migration scan path) in case the edition is upgraded later.
+# Undo migrations
+
+Each `V<n>U__*.sql` here reverses migration `V<n>` in `../migration`. Flyway runs undo
+migrations only in its paid editions, so they live outside the `db/migration` folder that
+Flyway scans, and are run by hand when a migration has to be rolled back.

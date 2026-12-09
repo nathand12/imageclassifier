@@ -3,6 +3,6 @@ package com.example.imageclassifier.dto;
 import jakarta.validation.constraints.NotBlank;
 
 public record LoginRequest(
-        @NotBlank String email,
-        @NotBlank String password
+        @NotBlank(message = "must not be empty") String email,
+        @NotBlank(message = "must not be empty") String password
 ) {}
