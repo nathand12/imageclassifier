@@ -1,26 +1,17 @@
-# ─────────────────────────────────────────────────────────────
-# What belongs in this repo: source code, configs, tests, docs,
-# and the built species data. Everything below is kept out.
-# Check what would be committed with:  git status --short
-# Check why a file is ignored with:    git check-ignore -v <path>
-# ─────────────────────────────────────────────────────────────
-
-# ── 1. Secrets and personal settings ─────────────────────────
-backend/src/main/resources/application.properties
-image-classifier-model/configs/local.toml
+# ── Secrets and machine-specific settings ───────────────────
 .env
 .env.*
 !.env.example
+*.local
+application.properties
+application-local.properties
+image-classifier-model/configs/local.toml
 *.pem
 *.key
 *.p12
 *.jks
-.claude/settings.local.json
-.claude-backup/
 
-# ── 2. Photos, video and other media ─────────────────────────
-# Safety net: no photo or video is committed from anywhere,
-# except the few folders listed at the end of this block.
+# ── Photos and video (app icons and doc screenshots are the exception) ──
 *.[jJ][pP][gG]
 *.[jJ][pP][eE][gG]
 *.[pP][nN][gG]
@@ -32,24 +23,21 @@ image-classifier-model/configs/local.toml
 *.[rR][aA][fF]
 *.[rR][aA][wW]
 *.[dD][nN][gG]
-*.[cC][rR]2
-*.[cC][rR]3
+*.[cC][rR][23]
 *.[nN][eE][fF]
 *.[aA][rR][wW]
 *.[mM][pP]4
 *.[mM][oO][vV]
 *.[aA][vV][iI]
-# Images that are part of the app or its docs are allowed:
 !frontend/public/**
 !frontend/src/**
-!docs/**
-!image-classifier-model/assets/**
-
-# User uploads saved by the backend
+!docs/screenshots/**
+frontend/public/habitats/*
+!frontend/public/habitats/README.md
+!frontend/public/habitats/credits.json
 uploads/
-backend/uploads/
 
-# ── 3. Model weights, datasets and run output ────────────────
+# ── Model weights, datasets and run output ──────────────────
 *.pt
 *.pth
 *.ckpt
@@ -60,21 +48,23 @@ backend/uploads/
 *.npz
 *.parquet
 *.pkl
+*.part
 image-classifier-model/data/
 image-classifier-model/models/
 image-classifier-model/outputs/
 image-classifier-model/archive/
-image-classifier-model/to_decide/
-image-classifier-model/docker/models/
-image-classifier-model/docker/pi/
+image-classifier-model/docker/models/*
+!image-classifier-model/docker/models/README.md
 image-classifier-model/training/data/
 image-classifier-model/training/models/
 image-classifier-model/training/outputs/
 species-data/.cache/
 
-# ── 4. Dependencies and build output ─────────────────────────
+# ── Dependencies and build output ───────────────────────────
 node_modules/
 dist/
+dist-ssr/
+coverage/
 .venv/
 __pycache__/
 *.pyc
@@ -82,7 +72,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.tsbuildinfo
-.gradle
+.gradle/
 build/
 bin/
 out/
@@ -90,44 +80,26 @@ out/
 *.jar
 *.war
 *.log
-# The Gradle wrapper jar is needed to build, so it stays:
 !backend/gradle/wrapper/gradle-wrapper.jar
-# Source folders that happen to be named build, bin or out stay:
-!backend/src/main/**/build/
-!backend/src/test/**/build/
-!backend/src/main/**/bin/
-!backend/src/test/**/bin/
-!backend/src/main/**/out/
-!backend/src/test/**/out/
+!backend/src/**/build/
+!backend/src/**/bin/
+!backend/src/**/out/
 
-# ── 5. Editors, tools and operating system ───────────────────
+# ── Editors, OS and local tooling ───────────────────────────
 .vscode/
-.idea
-*.iws
+.idea/
 *.iml
+*.iws
 *.ipr
-.apt_generated
 .classpath
 .factorypath
 .project
-.settings
+.settings/
+.apt_generated/
 .springBeans
-.sts4-cache
-backend/nbproject/private/
-backend/nbbuild/
-backend/.nb-gradle/
+.sts4-cache/
 HELP.md
 .DS_Store
 Thumbs.db
-.devcontainer
+*.sw?
 
-# ── 6. Not part of the product ───────────────────────────────
-# Personal learning notes
-learning/
-# Container-local agent tooling
-pi-harness/
-# Throwaway design mockups (delete this line to commit them)
-mockups/
-# Prototype built by an agent; it has its own git repo inside.
-# See docs/BUILD_BRIEF.md
-prototype/
