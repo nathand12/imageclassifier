@@ -1,0 +1,161 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Bird results</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,Segoe UI,sans-serif;margin:0;background:#f3f4f6;color:#1f2937}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #ddd;padding:10px 16px}
+h1{font-size:18px;margin:0 0 6px}
+#summary{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.stat{padding:3px 10px;border-radius:14px;font-size:13px;background:#eee}
+.stat.hi{background:#d1fae5}.stat.mid{background:#fef3c7}.stat.lo{background:#fee2e2}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+input,select,button{padding:6px 8px;font-size:14px}
+.tabs button.on{background:#1f2937;color:#fff}
+.legend{font-size:12px;color:#6b7280}
+main{padding:16px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.card{background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 1px 3px #0002}
+.card img{width:100%;height:180px;object-fit:cover;display:block;background:#ddd}
+.body{padding:8px 10px;font-size:13px}
+.top{display:flex;justify-content:space-between;gap:6px;font-size:14px}
+.top.hi .pct{color:#047857}.top.mid .pct{color:#b45309}.top.lo .pct{color:#b91c1c}
+.bar{height:5px;background:#e5e7eb;border-radius:3px;margin:5px 0}
+.bar i{display:block;height:100%;border-radius:3px}
+.top.hi+.bar i{background:#10b981}.top.mid+.bar i{background:#f59e0b}.top.lo+.bar i{background:#ef4444}
+.alt{color:#6b7280}.warn{color:#b91c1c;font-size:12px}
+.fn{color:#9ca3af;font-size:11px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table{border-collapse:collapse;background:#fff;width:100%;max-width:900px}
+td,th{padding:6px 10px;border-bottom:1px solid #eee;text-align:left;font-size:14px}
+tr.click:hover{background:#f3f4f6;cursor:pointer}
+</style></head><body>
+<header>
+ <h1>Bird results</h1>
+ <div id="summary"></div>
+ <div class="controls tabs">
+  <button id="tab-photos" class="on">Photos</button>
+  <button id="tab-species">Species</button>
+  <button id="tab-pairs">Look-alikes</button>
+ </div>
+ <div class="controls" id="filters">
+  <input id="q" placeholder="Search species or file name...">
+  <select id="flt">
+   <option value="all">All photos</option>
+   <option value="lo">Unsure (under 50%)</option>
+   <option value="mid">Probably (50-80%)</option>
+   <option value="hi">Confident (80%+)</option>
+   <option value="close">Close call between two species</option>
+   <option value="nb">No bird detected</option>
+  </select>
+  <select id="sort">
+   <option value="low">Least sure first</option>
+   <option value="high">Most sure first</option>
+   <option value="sp">Species A-Z</option>
+   <option value="file">File name</option>
+  </select>
+  <span id="count"></span>
+ </div>
+ <div class="legend">The percentage is how sure the model is of its top guess (green 80%+, amber 50-80%, red under 50%).
+ The two grey lines are its 2nd and 3rd guesses. When the 2nd guess is close to the 1st, the model is torn between look-alikes.</div>
+</header>
+<main>
+ <div id="v-photos"><div id="grid"></div><p><button id="more">Show more</button></p></div>
+ <div id="v-species" style="display:none"></div>
+ <div id="v-pairs" style="display:none"></div>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = x => Math.round(x * 100) + '%';
+const cls = p => p >= 0.8 ? 'hi' : p >= 0.5 ? 'mid' : 'lo';
+let view = [], shown = 120;
+
+(function () {
+  const c = {hi: 0, mid: 0, lo: 0};
+  D.forEach(d => c[cls(d.p)]++);
+  const nb = D.filter(d => !d.nb).length;
+  $('summary').innerHTML =
+    `<span class="stat">${D.length} photos</span>` +
+    `<span class="stat">${new Set(D.map(d => d.a)).size} species predicted</span>` +
+    `<span class="stat hi">${c.hi} confident</span><span class="stat mid">${c.mid} probably</span>` +
+    `<span class="stat lo">${c.lo} unsure</span>` + (nb ? `<span class="stat">${nb} no bird found</span>` : '');
+})();
+
+function applyFilters() {
+  const q = $('q').value.trim().toLowerCase(), f = $('flt').value;
+  view = D.filter(d => {
+    if (q && !(d.a.toLowerCase().includes(q) || d.b.toLowerCase().includes(q) || d.f.toLowerCase().includes(q))) return false;
+    if (f === 'hi') return d.p >= 0.8;
+    if (f === 'mid') return d.p >= 0.5 && d.p < 0.8;
+    if (f === 'lo') return d.p < 0.5;
+    if (f === 'close') return d.p - d.q < 0.25;
+    if (f === 'nb') return !d.nb;
+    return true;
+  });
+  const s = $('sort').value;
+  view.sort((x, y) => s === 'low' ? x.p - y.p : s === 'high' ? y.p - x.p :
+                      s === 'sp' ? x.a.localeCompare(y.a) : x.f.localeCompare(y.f));
+  shown = 120;
+  render();
+}
+
+function render() {
+  $('count').textContent = `${Math.min(shown, view.length)} of ${view.length} shown`;
+  $('grid').innerHTML = view.slice(0, shown).map(d => `
+    <div class="card">
+      <a href="${esc(d.u)}" target="_blank"><img loading="lazy" src="${esc(d.t)}"></a>
+      <div class="body">
+        <div class="top ${cls(d.p)}"><b>${esc(d.a)}</b><span class="pct">${pct(d.p)}</span></div>
+        <div class="bar"><i style="width:${d.p * 100}%"></i></div>
+        <div class="alt">${esc(d.b)} - ${pct(d.q)}</div>
+        <div class="alt">${esc(d.c)} - ${pct(d.r)}</div>
+        ${d.nb ? '' : '<div class="warn">no bird detected</div>'}
+        <div class="fn" title="${esc(d.f)}">${esc(d.n)}</div>
+      </div>
+    </div>`).join('');
+  $('more').style.display = shown < view.length ? '' : 'none';
+}
+
+function buildSpecies() {
+  const g = {};
+  D.forEach(d => (g[d.a] = g[d.a] || []).push(d.p));
+  const rows = Object.entries(g).map(([s, ps]) => ({
+    s, n: ps.length, avg: ps.reduce((a, b) => a + b, 0) / ps.length, lo: ps.filter(p => p < 0.5).length}));
+  rows.sort((a, b) => a.avg - b.avg);
+  $('v-species').innerHTML = '<p>Least sure species first. Click a row to see its photos.</p>' +
+    '<table><tr><th>Species</th><th>Photos</th><th>Avg confidence</th><th>Unsure</th></tr>' +
+    rows.map(r => `<tr class="click" data-s="${esc(r.s)}"><td>${esc(r.s)}</td><td>${r.n}</td><td>${pct(r.avg)}</td><td>${r.lo}</td></tr>`).join('') +
+    '</table>';
+}
+
+function buildPairs() {
+  const g = {};
+  D.forEach(d => { if (d.p - d.q < 0.25) { const k = d.a + ' || ' + d.b; g[k] = (g[k] || 0) + 1; } });
+  const rows = Object.entries(g).sort((a, b) => b[1] - a[1]).slice(0, 60);
+  $('v-pairs').innerHTML = '<p>Species pairs the model could not separate. These are the ones that need more training photos. Click to see the photos.</p>' +
+    '<table><tr><th>Pair</th><th>Photos</th></tr>' +
+    rows.map(([k, n]) => { const [a, b] = k.split(' || ');
+      return `<tr class="click" data-s="${esc(a)}"><td>${esc(a)} &nbsp;vs&nbsp; ${esc(b)}</td><td>${n}</td></tr>`; }).join('') +
+    '</table>';
+}
+
+function show(tab) {
+  ['photos', 'species', 'pairs'].forEach(t => {
+    $('v-' + t).style.display = t === tab ? '' : 'none';
+    $('tab-' + t).classList.toggle('on', t === tab);
+  });
+  $('filters').style.display = tab === 'photos' ? '' : 'none';
+}
+
+['photos', 'species', 'pairs'].forEach(t => $('tab-' + t).onclick = () => show(t));
+['v-species', 'v-pairs'].forEach(id => $(id).addEventListener('click', e => {
+  const tr = e.target.closest('tr.click');
+  if (!tr) return;
+  $('q').value = tr.dataset.s; $('flt').value = 'all';
+  show('photos'); applyFilters(); window.scrollTo(0, 0);
+}));
+$('q').oninput = applyFilters; $('flt').onchange = applyFilters; $('sort').onchange = applyFilters;
+$('more').onclick = () => { shown += 120; render(); };
+buildSpecies(); buildPairs(); applyFilters();
+</script></body></html>

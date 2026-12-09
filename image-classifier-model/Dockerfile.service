@@ -1,0 +1,46 @@
+# The model service (FastAPI, port 8100) that the backend calls to find and name birds.
+# Started by the root docker-compose.yaml (service "model").
+#
+# The weights are baked in from docker/models/. Stage them once (and after retraining)
+# from the machine that has models/:   bash docker/stage.sh
+
+FROM python:3.12-slim-bookworm
+
+# OpenCV (used by the detector library) needs these system libraries.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
+ && rm -rf /var/lib/apt/lists/*
+
+# The exact package versions the model was trained and tested with (CUDA 12.8 builds of
+# PyTorch; they also run on CPU), plus the web service. Large (~6 GB) but rarely changes.
+COPY docker/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt \
+      fastapi==0.165.2 uvicorn==0.56.0 python-multipart==0.0.34 \
+      --extra-index-url https://download.pytorch.org/whl/cu128 \
+ && rm /tmp/requirements.txt
+
+# The program. Installed in place (editable), so it finds /app/models and /app/configs.
+WORKDIR /app
+COPY pyproject.toml README.md ./
+COPY configs/default.toml ./configs/default.toml
+COPY src ./src
+RUN pip install --no-cache-dir --no-deps -e .
+
+COPY docker/models ./models
+
+# Offline and private: no downloads, no update checks, no usage statistics.
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 YOLO_OFFLINE=1 \
+    HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 \
+    YOLO_CONFIG_DIR=/app/.config/ultralytics MPLCONFIGDIR=/tmp/matplotlib \
+    PYTHONUNBUFFERED=1
+
+RUN useradd --create-home --uid 1000 birder \
+ && mkdir -p /app/.config/ultralytics && chown -R birder /app/.config
+USER birder
+RUN yolo settings sync=False > /dev/null
+
+EXPOSE 8100
+# /health answers 503 while the model loads (about a minute on the GPU), then 200.
+HEALTHCHECK --interval=10s --timeout=5s --start-period=300s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8100/health')"
+CMD ["uvicorn", "birdclf.service.app:app", "--host", "0.0.0.0", "--port", "8100"]
