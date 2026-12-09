@@ -1,0 +1,6 @@
+# Same line endings on Windows and Linux.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.ico binary
+*.svg text eol=lf

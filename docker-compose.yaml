@@ -1,0 +1,113 @@
+# The whole app: Postgres, the model service, the Spring Boot API and the frontend.
+#
+#   First time:   cp .env.example .env            (then set POSTGRES_PASSWORD)
+#                 bash image-classifier-model/docker/stage.sh   (stage the weights)
+#   Start all:    docker compose up -d --build    then open http://localhost:8080
+#   Logs:         docker compose logs -f backend model
+#   Stop:         docker compose down              (data and uploads are kept)
+#   Wipe:         docker compose down -v           (deletes the database and the uploads)
+#
+# Development (run the code from source instead, see README.md): start only the database
+#   docker compose up -d db
+# and run the model service, backend and frontend from their folders.
+#
+# Only two ports are published: the app (8080) and Postgres (5433, for development).
+# Host port 5433, not 5432, so Postgres never clashes with one installed on the machine.
+# The backend and the model service are reachable only from inside the compose network.
+# Tables are created by Flyway when the backend starts.
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: imageclassifier-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-imageclassifier}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    configs:
+      - source: init-test-db
+        target: /docker-entrypoint-initdb.d/init-test-db.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  model:
+    build:
+      context: ./image-classifier-model
+      dockerfile: Dockerfile.service
+    image: imageclassifier-model
+    container_name: imageclassifier-model
+    restart: unless-stopped
+    environment:
+      # 1 = fixed answers, no weights or GPU needed (handy to try the app quickly).
+      BIRDCLF_FAKE: ${BIRDCLF_FAKE:-0}
+    # Uses the NVIDIA GPU. On a machine without one, delete this block: the model then runs
+    # on the CPU (slowly), or set BIRDCLF_FAKE=1 in .env.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    shm_size: 2g
+
+  backend:
+    build:
+      context: ./backend
+      additional_contexts:
+        species: ./species-data/output
+    image: imageclassifier-backend
+    container_name: imageclassifier-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      # Not "healthy": the backend may start while the model is still loading. A photo
+      # uploaded too early shows "Didn't finish" with a Try again button.
+      model:
+        condition: service_started
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-imageclassifier}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      SERVER_PORT: "8180"
+      APP_UPLOADDIR: /data/uploads
+      APP_SPECIESFILE: /app/species_info.json
+      APP_MODELSERVICE_URL: http://model:8100
+      APP_MODELSERVICE_TIMEOUTSECONDS: "120"
+      SPRING_SERVLET_MULTIPART_MAXFILESIZE: 20MB
+      SPRING_SERVLET_MULTIPART_MAXREQUESTSIZE: 21MB
+    volumes:
+      - uploads:/data/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+    image: imageclassifier-frontend
+    container_name: imageclassifier-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${APP_PORT:-8080}:80"
+
+volumes:
+  db-data:
+  uploads:
+
+configs:
+  # Inline, so it works even where compose cannot bind-mount files from the host.
+  # Runs only when the database volume is first created; on an existing volume create it once:
+  #   docker exec imageclassifier-db psql -U postgres -c "CREATE DATABASE imageclassifier_test"
+  # The backend's tests (Spring "test" profile) use this database, never the dev one.
+  init-test-db:
+    content: |
+      CREATE DATABASE imageclassifier_test;
