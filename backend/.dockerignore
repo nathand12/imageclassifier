@@ -1,0 +1,10 @@
+# Only the build files and src/ go into the image build. Never the local settings (password).
+*
+!gradlew
+!settings.gradle
+!build.gradle
+!gradle.properties
+!gradle/
+!src/
+src/main/resources/application.properties
+src/main/resources/application-local.properties

@@ -1,0 +1,2 @@
+DROP TABLE IF EXISTS species_import;
+DROP TABLE IF EXISTS species;

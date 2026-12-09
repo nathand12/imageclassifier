@@ -1,0 +1,44 @@
+package com.example.imageclassifier.model;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+/** One uploaded photo. It points to its owner and its detections by id, not by object link. */
+@Entity
+@Table(name = "photo")
+@Getter
+@Setter
+@NoArgsConstructor
+public class Photo {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private Long userId;
+    private String originalName;
+    /** Relative to app.upload-dir. */
+    private String filePath;
+    private String thumbPath;
+    private Integer width;
+    private Integer height;
+    /** Camera clock, no time zone. */
+    private LocalDateTime takenAt;
+    private String camera;
+    private Instant uploadedAt;
+
+    @Enumerated(EnumType.STRING)
+    private PhotoStatus status;
+
+    private String modelVersion;
+}

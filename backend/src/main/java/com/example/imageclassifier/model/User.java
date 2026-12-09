@@ -1,17 +1,13 @@
 package com.example.imageclassifier.model;
 
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import java.util.ArrayList;
-import java.util.List;
 
 @Entity
-@Table(name = "\"User\"")
+@Table(name = "app_user")
 public class User {
 
     @Id
@@ -22,9 +18,6 @@ public class User {
     private String email;
     private String passwordHash;
     private boolean active;
-
-    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Image> images = new ArrayList<>();
 
     public User() {}
 
@@ -40,7 +33,6 @@ public class User {
     public String getEmail() { return this.email; }
     public String getPasswordHash() { return this.passwordHash; }
     public boolean isActive() { return this.active; }
-    public List<Image> getImages() { return this.images; }
 
     public void setId(Long id) { this.id = id; }
     public void setUsername(String username) { this.username = username; }

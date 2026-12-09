@@ -5,7 +5,15 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record RegisterRequest(
-        @NotBlank @Size(min = 3, max = 50) String username,
-        @Email @NotBlank String email,
-        @NotBlank @Size(min = 12, max = 128) String password
+        @NotBlank(message = "must not be empty")
+        @Size(min = 3, max = 50, message = "must be between 3 and 50 characters")
+        String username,
+
+        @NotBlank(message = "must not be empty")
+        @Email(message = "must be a valid email address")
+        String email,
+
+        @NotBlank(message = "must not be empty")
+        @Size(min = 12, max = 128, message = "must be between 12 and 128 characters")
+        String password
 ) {}
