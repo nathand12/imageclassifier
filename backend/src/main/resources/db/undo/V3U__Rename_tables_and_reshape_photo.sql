@@ -1,0 +1,1 @@
+-- Not written: V3 drops columns, so undoing it cannot bring the data back. Restore from a backup.

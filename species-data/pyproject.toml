@@ -1,0 +1,22 @@
+[project]
+name = "species-info"
+version = "0.1.0"
+description = "Builds species_info.json (traits, range, population, appearance) for the bird classifier's species from open datasets"
+requires-python = ">=3.11"
+dependencies = ["requests>=2.31", "openpyxl>=3.1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]  # fixture prose copied from Wikipedia

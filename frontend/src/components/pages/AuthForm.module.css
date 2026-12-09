@@ -1,0 +1,40 @@
+.center {
+  display: flex;
+  justify-content: center;
+  padding-top: 12px;
+}
+.card {
+  width: 100%;
+  max-width: 420px;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--ink-label);
+}
+.input {
+  min-height: 44px;
+  padding: 0 12px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-strip);
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}

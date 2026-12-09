@@ -1,0 +1,12 @@
+# Settings that are the same everywhere and hold no secrets.
+# Settings you change per machine are in application.properties (see application-example.properties).
+spring:
+  application:
+    name: imageclassifier
+  jackson:
+    # The API contract uses snake_case field names (taken_at, needs_review, ...).
+    property-naming-strategy: SNAKE_CASE
+  jpa:
+    open-in-view: false          # no database work while the response is being written
+    hibernate:
+      ddl-auto: validate         # Flyway owns the schema; Hibernate only checks it matches

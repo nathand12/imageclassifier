@@ -1,0 +1,33 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  color: var(--ink);
+  border: 2px solid rgba(42, 47, 53, 0.18);
+  border-radius: var(--radius-pill);
+  padding: 4px 14px;
+  font-family: var(--font-hand);
+  font-size: 19px;
+  line-height: 1.2;
+  transition:
+    background-color var(--fade),
+    color var(--fade);
+}
+.button {
+  min-height: 44px;
+  cursor: pointer;
+}
+.button:disabled {
+  opacity: 0.5;
+}
+.selected {
+  background: var(--bird-pop);
+  color: #fff;
+  border-color: var(--bird-pop);
+}
+.selectedSlate {
+  background: var(--slate-active);
+  color: #fff;
+  border-color: var(--slate-active);
+}

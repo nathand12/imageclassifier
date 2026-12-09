@@ -1,0 +1,10 @@
+# Used instead of .dockerignore when building Dockerfile.service. Only what the service needs:
+# no photos, training data, personal config or pi files.
+*
+!pyproject.toml
+!README.md
+!configs/default.toml
+!src/
+!docker/requirements.txt
+!docker/models/
+**/__pycache__

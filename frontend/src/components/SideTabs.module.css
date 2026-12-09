@@ -1,0 +1,184 @@
+/* Wide screens: Binder puts this inside a slot whose left edge is 8 px inside the cover's
+   right edge and which is as tall as the paper. The tabs stick out to the right. */
+.wrap {
+  display: block;
+  height: 100%;
+}
+.nav {
+  display: block;
+  height: 100%;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tab {
+  display: block;
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  background: var(--tab);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+}
+.open {
+  color: #fff;
+  background: var(--slate-active);
+}
+.label {
+  display: none;
+}
+
+/* Wide screens. SideTabs measures the list and lib/stackTabs.ts gives every tab its place
+   (--y). Each tab is placed with a transform, so a tab that changes place glides there
+   without moving anything else. The sizes here must match lib/stackTabs.ts. */
+@media (min-width: 760px) {
+  .list {
+    position: relative;
+    height: 100%;
+  }
+  .item {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform: translateY(var(--y, 0px));
+  }
+  .glide .item {
+    transition: transform var(--slide) ease-out;
+  }
+  .tab {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 130px;
+    padding: 10px 0;
+    writing-mode: vertical-rl;
+    text-align: center;
+    line-height: 1.15;
+    border-left: 0;
+    border-radius: 0 12px 12px 0;
+    transition:
+      background-color var(--fade),
+      transform var(--slide) ease-out;
+  }
+  /* The tab has a fixed height, so a long name takes a second line beside the first. */
+  .name {
+    display: block;
+    max-height: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    transition: opacity var(--slide) ease-out;
+  }
+  .open {
+    transform: translateX(10px); /* sticks out 10 px */
+  }
+
+  /* The stack: slivers that overlap like the tabs of folders in a drawer. Each one lies on
+     top of the one before it, so only its top --step px shows (all of the last one). */
+  .stacked .tab {
+    height: 28px;
+    padding: 0;
+    border-radius: 0 8px 8px 0;
+    background: var(--tab); /* when color-mix is not supported */
+    background: color-mix(in srgb, var(--pop, var(--tab)) 35%, var(--tab));
+  }
+  .stacked .name {
+    opacity: 0;
+  }
+  /* Pointed at or focused: the sliver slides out and its name pops out to the left, over
+     the edge of the binder (there is no room for it on the right). The <li> does not move,
+     so the pointer stays on it while the link slides. */
+  .stacked:hover .tab,
+  .stacked .tab:focus-visible {
+    transform: translateX(8px);
+    background: color-mix(in srgb, var(--pop, var(--tab)) 70%, var(--tab));
+  }
+  /* A focused sliver comes to the front so its whole focus ring shows. */
+  .stacked:has(.tab:focus-visible) {
+    z-index: 1;
+  }
+  .label {
+    display: block;
+    position: absolute;
+    top: calc(var(--step, 12px) / 2); /* level with the part of the sliver that shows */
+    right: 100%;
+    writing-mode: horizontal-tb;
+    width: max-content;
+    max-width: 240px;
+    padding: 4px 10px 4px 12px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 13px;
+    letter-spacing: 1px;
+    line-height: 1.3;
+    color: var(--ink);
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-right-width: 0;
+    border-radius: var(--radius-strip) 0 0 var(--radius-strip);
+    box-shadow: var(--shadow-sticker);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(10px, -50%);
+    transition:
+      opacity var(--slide) ease-out,
+      transform var(--slide) ease-out;
+  }
+  .stacked:hover .label,
+  .stacked .tab:focus-visible .label {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+
+/* Reduced motion: the name still appears, but the sliver stays where it is. */
+@media (min-width: 760px) and (prefers-reduced-motion: reduce) {
+  .stacked:hover .tab,
+  .stacked .tab:focus-visible {
+    transform: none;
+  }
+}
+
+/* Under 760 px: one row of pills with every bird in it. The row
+   scrolls sideways, so a long list does not push the page down. */
+@media (max-width: 759px) {
+  .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .nav {
+    flex: 1 1 100%;
+    min-width: 0;
+    height: auto;
+  }
+  .list {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 5px; /* room for the focus ring, which the scrolling row would cut off */
+    margin: -5px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar) transparent;
+  }
+  .item {
+    flex: none;
+  }
+  .tab {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    white-space: nowrap;
+    border-radius: var(--radius-pill);
+    transition: background-color var(--fade);
+  }
+}

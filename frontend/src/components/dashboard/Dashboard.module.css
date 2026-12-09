@@ -1,0 +1,48 @@
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  height: 100%;
+}
+.volume {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 2.5px;
+  color: var(--ink-label);
+}
+.title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 30px;
+  line-height: 1.1;
+  margin-top: 4px;
+}
+.subtitle {
+  font-family: var(--font-hand);
+  font-size: 20px;
+  color: var(--ink-soft);
+  margin-top: 6px;
+}
+.account {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--ink-label);
+}
+.account button {
+  font-size: 13px;
+  color: var(--ink-label);
+}
+.how {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink-label);
+  font-weight: 700;
+}

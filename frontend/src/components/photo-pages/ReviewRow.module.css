@@ -1,0 +1,46 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  padding: 4px 6px;
+}
+.badgeText {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.choices {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  border: 2px solid rgba(42, 47, 53, 0.18);
+  border-radius: var(--radius-pill);
+  padding: 2px 6px;
+}
+/* The two buttons inside the white pill are soft-tinted, as in the bird page's counter. */
+.choice {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--bird-soft);
+  color: var(--ink);
+  font-family: var(--font-hand);
+  font-size: 19px;
+  transition: background-color var(--fade);
+}
+.choice[aria-expanded='true'] {
+  background: var(--bird-pop);
+  color: #fff;
+}
+.choice:disabled {
+  opacity: 0.5;
+}

@@ -1,0 +1,11 @@
+.note {
+  background: var(--cream);
+  border: var(--border-tint);
+  border-radius: 6px;
+  box-shadow: 2px 3px 0 rgba(40, 40, 40, 0.1);
+  padding: 14px 14px;
+  transform: rotate(-2deg);
+  font-family: var(--font-hand);
+  font-size: 20px;
+  line-height: 1.25;
+}

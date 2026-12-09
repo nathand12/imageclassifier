@@ -1,0 +1,148 @@
+// Display types: what components receive. Everything is already formatted for the screen,
+// so components never need to know the raw API shape (see types/api.ts for that).
+
+import type { Box, PhotoStatus, ReviewStatus } from './api'
+
+// ---------- colors ----------
+
+// The four shades a bird gives to its page. Hex strings.
+export type BirdTheme = { deep: string; pop: string; soft: string; soft2: string }
+
+// One entry of the color key on the sticker card.
+export type ColorKeyItem = { name: string; swatch: string }
+
+// ---------- bird page ----------
+
+// A habitat shown on the bird page. `photoId` picks the habitat photo (lib/habitats.ts).
+export type HabitatView = {
+  photoId: string
+  label: string | null // "forest"; null when the habitat is unknown
+  name: string | null // label with the density word in front: "open forest"
+}
+
+// A picture with its credit. Used for the bird photo and the range map.
+export type CreditedImage = {
+  url: string
+  pageUrl: string | null // where the image lives (the source link)
+  credit: string | null // "(c) Jane Doe"
+  source: string | null // "iNaturalist"
+  licenseLabel: string // "CC0 (public domain)", "CC BY"
+  licenseUrl: string | null // Creative Commons page, only when the data gives the version
+}
+
+export type PlumageRow = { label: 'Adult' | 'Male' | 'Female' | 'Juvenile'; text: string }
+
+export type SourceView = { name: string; url: string; license: string }
+
+// Everything the bird page cards need. A value of null or an empty array
+// means "hide that row". Strings are final: units, rounding and wording are done.
+export type BirdView = {
+  id: string
+  commonName: string // falls back to the scientific name when missing
+  scientificName: string
+  familyCommon: string | null
+  colorKey: ColorKeyItem[] // known color names only, primary first, no duplicates
+  theme: BirdTheme
+  photo: CreditedImage | null // null unless the license is allowed
+
+  fieldMarks: string[] // first letter capitalized
+  plumage: PlumageRow[] // only the ones with text
+  summary: string | null
+
+  size: {
+    length: string | null // "9.1–11 in (23–28 cm)"
+    wingspan: string | null
+    weight: string | null // "2.8 oz (78.5 g)"
+    estimated: boolean // true: show "estimated from a related species"
+  }
+  diet: { line: string | null; notes: string | null }
+  range: {
+    migration: string | null
+    habitatText: string | null // habitat.description
+    summary: string | null
+    map: CreditedImage | null // null unless allowed
+  }
+  status: {
+    conservation: string | null // "Least Concern (LC)"
+    population: string | null // "About 561 million worldwide"
+    trend: string | null // "Stable, +0.07% a year (1966–2023)"
+  }
+  life: string[] // "About 3.4 eggs per clutch", ...
+  habitats: HabitatView[] // today one item; tabs only when more than one
+  taxonomyLine: string | null // "Passeriformes · Turdidae · Turdus"
+  sources: SourceView[]
+}
+
+// ---------- photos ----------
+
+// One bird on a photo, ready to show.
+export type GuessView = {
+  label: string
+  name: string
+  scientificName: string
+  speciesId: string | null // null when the species table does not know it
+  percent: number // 0 to 100, whole number
+}
+
+export type ConfidenceWord = 'Confident' | 'Check this one'
+
+export type DetectionView = {
+  id: number
+  photoId: number
+  number: number // 1, 2, 3... the number drawn on the box
+  box: Box
+  name: string // confirmed name, else the best guess
+  scientificName: string
+  speciesId: string | null // confirmed species, else the best guess's
+  percent: number // confidence of the best guess, 0 to 100
+  stateWord: ConfidenceWord
+  needsReview: boolean
+  reviewStatus: ReviewStatus
+  guesses: GuessView[] // all of them, best first
+  theme: BirdTheme // from the name's colors, or the neutral theme
+}
+
+export type PhotoView = {
+  id: number
+  fileName: string
+  uploadedAt: string // ISO
+  takenAt: string | null
+  camera: string | null
+  width: number
+  height: number
+  status: PhotoStatus
+  failed: boolean // status is FAILED: show "Didn't finish" and a retry button
+  fileUrl: string // /api/photos/{id}/file
+  thumbUrl: string
+  detections: DetectionView[]
+}
+
+// The status word on a My photos card (API.md 4.1).
+export type PhotoStatusWord = 'Spotted' | 'Needs review' | 'No bird' | "Didn't finish"
+
+// One card on My photos.
+export type PhotoCardView = {
+  id: number
+  fileName: string
+  thumbUrl: string
+  dot: string | null // the lead bird's pop color; null when there is no lead bird
+  birdName: string | null
+  uploadedAt: string // ISO
+  statusWord: PhotoStatusWord
+  moreCount: number // birds besides the lead one, for "+2 more"
+}
+
+// ---------- sightings and recent birds ----------
+
+// One species the user has seen. Keyed by bird id in `Sightings`.
+export type Sighting = {
+  count: number // every sighting, both kinds; always 1 or more
+  manualCount: number // only those made with +; the - button needs at least 1
+  name: string
+  pop: string // the bird's pop shade
+  firstSeen: string // ISO
+  lastSeen: string // ISO
+}
+export type Sightings = Record<string, Sighting>
+
+export type RecentBird = { id: string; name: string; pop: string }

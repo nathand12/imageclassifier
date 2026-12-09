@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bird predictions</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --card: #ffffff; --ink: #1d1d1b; --muted: #6b6a64; --line: #e3e1d9;
+    --accent: #2f6f4f; --ok: #2f9e44; --warn: #d9480f; --none: #868e96; --bar: #2f6f4f22;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151614; --card: #1f201d; --ink: #ecebe6; --muted: #a3a29b; --line: #34352f;
+      --accent: #7cc39b; --ok: #69db7c; --warn: #ff8a50; --none: #adb5bd; --bar: #7cc39b2e;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 20px 64px; }
+  header h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .meta { color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 18px; }
+  .meta b { color: var(--ink); font-weight: 600; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+           gap: 10px; margin: 20px 0; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+          padding: 12px 14px; }
+  .stat .v { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .stat.ok .v { color: var(--ok); } .stat.warn .v { color: var(--warn); } .stat.none .v { color: var(--none); }
+  details.species { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+                    padding: 10px 14px; margin-bottom: 18px; }
+  details.species summary { cursor: pointer; font-weight: 600; }
+  .sp-list { columns: 3 220px; margin: 10px 0 2px; padding: 0; list-style: none; }
+  .sp-list li { break-inside: avoid; padding: 2px 0; display: flex; justify-content: space-between; gap: 10px; }
+  .sp-list .c { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px;
+              position: sticky; top: 0; background: var(--bg); padding: 10px 0; z-index: 2; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tabs button { border: 1px solid var(--line); background: var(--card); color: var(--ink);
+                 border-radius: 999px; padding: 6px 12px; cursor: pointer; font: inherit; }
+  .tabs button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  input[type=search] { flex: 1 1 220px; max-width: 360px; padding: 7px 12px; border-radius: 8px;
+                       border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; }
+  .count { color: var(--muted); margin-left: auto; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; }
+  @media (max-width: 440px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+          display: flex; flex-direction: column; }
+  .card .photo { display: block; background: #0002; }
+  .card .photo img { display: block; width: 100%; height: 260px; object-fit: contain; }
+  .card .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .title .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .title a { color: var(--muted); font-size: 12px; margin-left: auto; white-space: nowrap; }
+  .badge { font-size: 11px; font-weight: 650; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .badge.ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+  .badge.review { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+  .badge.nobird { background: color-mix(in srgb, var(--none) 20%, transparent); color: var(--none); }
+  .bird { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; align-items: start; }
+  .bird > div { min-width: 0; }
+  .bird .crop { width: 76px; height: 76px; border-radius: 8px; object-fit: cover; border: 3px solid; }
+  .bird .nocrop { width: 76px; height: 76px; border-radius: 8px; border: 1px dashed var(--line);
+                  display: grid; place-items: center; color: var(--muted); font-size: 11px; text-align: center; }
+  .bird .hdr { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .bird .hdr .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  .guess { position: relative; display: flex; justify-content: space-between; gap: 8px;
+           padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+  .guess .fill { position: absolute; inset: 0 auto 0 0; background: var(--bar); border-radius: 4px; }
+  .guess span { position: relative; }
+  .guess .n { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .guess .p { flex: none; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .guess.first .n { font-weight: 650; }
+  .guess.first.low .p { color: var(--warn); font-weight: 650; }
+  .bird.rejected { opacity: .5; } .bird.rejected .crop { border-style: dashed; }
+  .empty { color: var(--muted); padding: 40px 0; text-align: center; }
+  footer { color: var(--muted); font-size: 12px; margin-top: 28px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="h1">Bird predictions</h1>
+    <div class="meta" id="meta"></div>
+  </header>
+  <section class="stats" id="stats"></section>
+  <details class="species" id="species"><summary></summary><ul class="sp-list"></ul></details>
+  <div class="controls">
+    <div class="tabs" id="tabs"></div>
+    <input type="search" id="q" placeholder="Search file or species…" aria-label="Search">
+    <span class="count" id="count"></span>
+  </div>
+  <main class="grid" id="grid"></main>
+  <div class="empty" id="empty" hidden>No images match.</div>
+  <footer id="foot"></footer>
+</div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById("data").textContent);
+const M = D.meta, S = D.summary;
+const el = (tag, cls, text) => { const e = document.createElement(tag);
+  if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const pct = p => (100 * p).toFixed(p >= 0.995 || p < 0.01 ? 0 : 1) + "%";
+
+document.title = `Bird predictions · ${S.images} images · ${M.started.replace("T", " ")}`;
+document.getElementById("h1").textContent = `Bird predictions — ${M.source.split(/[\\/]/).filter(Boolean).pop() || M.source}`;
+const meta = document.getElementById("meta");
+[["Ran", M.started.replace("T", " ")], ["Took", `${M.seconds}s`], ["Folder", M.source],
+ ["Model", M.model], ["Review below", pct(M.low_conf)], ["TTA", M.tta ? "on" : "off"]]
+  .forEach(([k, v]) => { const s = el("span"); s.append(k + ": "); s.append(el("b", null, v)); meta.append(s); });
+
+const stats = document.getElementById("stats");
+[["Images", S.images, ""], ["Birds found", S.birds, ""], ["Confident", S.confident, "ok"],
+ ["Needs review", S.review, "warn"], ["No bird", S.no_bird, "none"], ["Species", S.species.length, ""]]
+  .forEach(([k, v, c]) => { const d = el("div", "stat " + c); d.append(el("div", "v", v), el("div", "k", k)); stats.append(d); });
+
+const sp = document.getElementById("species");
+sp.querySelector("summary").textContent = `Species identified with confidence (${S.species.length})`;
+if (!S.species.length) sp.hidden = true;
+S.species.forEach(s => { const li = el("li"); li.append(el("span", null, s.name), el("span", "c", `${s.count}× · best ${pct(s.best)}`));
+  sp.querySelector("ul").append(li); });
+
+const LABEL = { ok: "Confident", review: "Needs review", nobird: "No bird" };
+const filters = [["all", "All"], ["review", "Needs review"], ["ok", "Confident"], ["nobird", "No bird"]];
+let filter = "all";
+const tabs = document.getElementById("tabs");
+filters.forEach(([key, text]) => {
+  const n = key === "all" ? D.items.length : D.items.filter(i => i.status === key).length;
+  const b = el("button", null, `${text} (${n})`); b.dataset.key = key;
+  b.setAttribute("aria-pressed", key === filter);
+  b.onclick = () => { filter = key; tabs.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); render(); };
+  tabs.append(b);
+});
+
+function card(it) {
+  const c = el("article", "card");
+  const a = el("a", "photo"); a.href = it.image; a.target = "_blank";
+  const img = el("img"); img.src = it.image; img.alt = it.name; img.loading = "lazy"; a.append(img);
+  const body = el("div", "body");
+  const t = el("div", "title");
+  t.append(el("span", "badge " + it.status, LABEL[it.status]), el("span", "name", it.name));
+  const o = el("a", null, "original ↗"); o.href = it.uri; o.target = "_blank"; o.title = it.path; t.append(o);
+  body.append(t);
+  it.birds.forEach(b => {
+    const row = el("div", "bird" + (b.not_bird ? " rejected" : ""));
+    if (b.crop) { const ci = el("img", "crop"); ci.src = b.crop; ci.alt = `bird ${b.n}`; ci.loading = "lazy";
+      ci.style.borderColor = b.color; row.append(ci); }
+    else row.append(el("div", "nocrop", "whole frame"));
+    const right = el("div");
+    const hdr = el("div", "hdr");
+    if (b.found) { const dot = el("span", "dot"); dot.style.background = b.color; hdr.append(dot,
+      b.not_bird ? `Not a bird · bird check ${pct(b.bird_prob)} · detector ${pct(b.det_conf)}`
+                 : `Bird ${b.n} of ${it.birds.filter(x => x.found && !x.not_bird).length} · detector ${pct(b.det_conf)}`); }
+    else hdr.append("No bird detected — classified the whole image");
+    right.append(hdr);
+    b.top.forEach((g, i) => {
+      const r = el("div", "guess" + (i === 0 ? " first" : "") + (i === 0 && b.review ? " low" : ""));
+      const f = el("span", "fill"); f.style.width = (100 * g.prob).toFixed(1) + "%";
+      r.append(f, el("span", "n", g.name), el("span", "p", pct(g.prob)));
+      r.title = `${g.name}: ${pct(g.prob)}`; right.append(r);
+    });
+    row.append(right); body.append(row);
+  });
+  c.append(a, body);
+  return c;
+}
+
+const grid = document.getElementById("grid"), q = document.getElementById("q");
+function render() {
+  const term = q.value.trim().toLowerCase();
+  const shown = D.items.filter(it => (filter === "all" || it.status === filter) &&
+    (!term || it.name.toLowerCase().includes(term) ||
+      it.birds.some(b => b.top.some(g => g.name.toLowerCase().includes(term)))));
+  grid.replaceChildren(...shown.map(card));
+  document.getElementById("empty").hidden = shown.length > 0;
+  document.getElementById("count").textContent = `${shown.length} of ${D.items.length}`;
+}
+q.addEventListener("input", render);
+render();
+document.getElementById("foot").textContent =
+  `Run folder: ${M.run} · results.json and results.txt are next to this file. ` +
+  `"Needs review" = top guess below ${pct(M.low_conf)}; numbered boxes match the bird list. ` +
+  `Grey dashed boxes were judged "not a bird" (leaf, post, branch...) and are left out of the counts; ` +
+  `a photo with nothing else is tagged "No bird".`;
+</script>
+</body>
+</html>

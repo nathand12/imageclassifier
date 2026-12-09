@@ -1,0 +1,175 @@
+# Project defaults. Put personal overrides (e.g. photo_folder) in configs/local.toml,
+# which is gitignored -- see configs/local.example.toml.
+
+[privacy]
+# Only `birdclf setup` contacts Hugging Face. Every other command loads the copies in models/
+# (HF_HUB_OFFLINE=1, and YOLO_OFFLINE=1 so Ultralytics skips its online check), so nothing is
+# re-checked or silently updated. Set false to allow downloads.
+hf_offline = true
+
+[predict]
+model = "auto"           # auto: the fine-tuned model if trained, else v0.2's probe. Or a file
+                         # in models/, e.g. "probe_imageomics__bioclip-2.pt" or "bird_model.pt"
+use_crop = true          # detect and crop the bird before classifying
+low_conf = 0.932         # top-1 probability below this is flagged for review. 0.932 = 97% accuracy
+                         # on field_test for the calibrated v0.3 model (72% of birds named, 2026-11-06)
+top_k = 5
+tta = true               # average over horizontal flip and the pads below
+tta_pads = [0.1, 0.25]
+max_birds = 10           # classify up to this many birds per photo (5 missed birds in flocks)
+not_bird_check = true    # drop boxes the trained not-a-bird check rejects (`birdclf detcheck nobird`);
+                         # only boxes below low_conf are checked, confident birds never are
+report = true            # write outputs/runs/<time>_predict_<N>-images_<folder>/report.html
+report_image_size = 1024 # longest side of the annotated photo copies in the report
+report_crop_size = 224   # size of the bird crops shown next to each guess
+
+[video]
+frame_every_sec = 2
+max_frames = 30
+
+[detection.crop]
+# Chosen with `birdclf detcheck sweep` (2026-11-03): 4 detectors x 2 "is it a bird?" checkers x
+# ~2,000 settings, scored on 170 of your own photos with 978 labelled boxes; picked on half the
+# photos and confirmed on the other half. All 170 photos, YOLOv8m before -> YOLO11x now:
+#   photos with a false box 19 -> 3, stick/branch boxes 20 -> 2, part/duplicate boxes 4 -> 1,
+#   first box is a real bird 92.3% -> 98.8%, birds found 78.2% -> 83.6% (with predict.max_birds 10).
+model = "yolo11x.pt"     # COCO detector in models/ (yolov8m.pt / yolo11x.pt / yolo26x.pt / rtdetr-x.pt)
+imgsz = 1280
+conf = 0.1
+pad = 0.2                # margin around the bird box, as a fraction of the box's longer side
+out_size = 336           # matches the classifier input size
+tile = true              # second pass on overlapping 2x2 tiles when the full frame finds nothing
+tile_overlap = 0.2
+nested = 0.7             # a box more than this share inside an earlier box is the same bird
+merge = "drop"           # "drop" that box, or "union" (grow the earlier box); union measured worse
+rank = "confidence"      # order birds by detector confidence ("prominence" = confidence x area)
+extra_conf = 0.5         # birds after the first need at least this confidence
+# Image-text "is it a bird?" check (verify.py). It helps YOLOv8m a lot (false-box photos 13 -> 4)
+# but adds nothing on top of YOLO11x, so it is off; set min_birdness > 0 to turn it on.
+min_birdness = 0.0       # e.g. 0.4 with verifier "dfn2b", or 0.65 with "siglip2"
+verify_scope = "extras"  # "extras" = never drop the first box; "all" = check every box
+verifier = "dfn2b"  # not used while min_birdness = 0
+[report]
+# Path prefixes rewritten in the photo links of reports (set yours in configs/local.toml),
+# e.g. path_map = { "/mnt/photos" = "C:/Users/me/Desktop/Trip" }.
+path_map = {}
+
+[filter]
+imgsz = 1280
+conf = 0.03
+no_bird_below = 0.05     # best bird score under this => photo is excluded
+
+[model]
+# Backbone used by `train --mode finetune` and by `predict` (chosen by the bake-off, see README).
+# Bake-off 2026-11-04 (854 species, val crops after 2021): bioclip-2 89.6% top-1, 2.5 ms/photo;
+# eva02-large-inat21 89.2%, 8.8 ms; dinov2-base 82.5%.
+backbone = "imageomics/bioclip-2"
+img_size = 224
+
+[bakeoff]
+# Frozen-feature linear probes compared by `birdclf bakeoff`.
+backbones = [
+    "facebook/dinov2-base",
+    "timm/eva02_large_patch14_clip_336.merged2b_ft_inat21",
+    "imageomics/bioclip-2",
+]
+unseen_after_obs_id = 67_400_000   # val crops with iNat obs id >= this post-date iNat2021 (no leakage)
+
+[train]                  # linear probe on frozen features (`train --mode probe`)
+epochs = 60
+batch = 64
+workers = 4
+lr = 1e-3
+weight_decay = 1e-2
+label_smoothing = 0.1
+
+[finetune]               # end-to-end fine-tuning on bird crops (`train --mode finetune`)
+# Measured 2026-11-04, BioCLIP 2 on the RTX 5080 (bf16, EMA on): batch 16 without gradient
+# checkpointing trains 115 photos/s in 8.6 GB; batch 32 is 123/s but needs 12.1 GB, too close to
+# 16 GB once Windows takes ~2 GB; checkpointing saves memory but drops to 97-105/s; 336 px input
+# runs 47/s (2.4x slower). Data loading (6 workers) supplies ~435/s, so the GPU sets the pace:
+# about 37 min of training + 4 min of validation per epoch, ~8.5 h for 12 epochs.
+epochs = 12
+batch = 16
+accum = 4                # effective batch = batch * accum
+lr_backbone = 2e-5
+lr_head = 1e-3
+layer_decay = 0.75
+weight_decay = 0.05
+warmup_epochs = 1
+label_smoothing = 0.1
+grad_checkpointing = false  # true saves GPU memory at ~10-15% speed
+freeze_blocks = 0        # freeze the first N transformer blocks if GPU memory runs out
+workers = 6
+seed = 0                 # fixes each epoch's photo order, so a stopped run resumes exactly
+probe_init = true        # LP-FT: start the head from the backbone's linear probe (fitted if missing)
+ema_decay = 0.9998       # weight average validated beside the raw weights each epoch (0 = off)
+checkpoint_minutes = 15  # also saves when stopped with Ctrl-C / SIGTERM
+
+[augment]                # field-condition augmentations applied to training crops
+pad_range = [0.05, 0.4]
+shift = 0.1              # max box-center shift, fraction of box size
+rotate_deg = 10
+blur_p = 0.3
+downscale_p = 0.3        # shrink then re-enlarge, like a distant bird
+downscale_min = 0.25
+jpeg_p = 0.3
+erase_p = 0.25           # random occlusion (branches, leaves)
+
+[fetch]
+place_id = "1,6712"                     # iNaturalist places: United States, Canada
+photo_license = "cc0,cc-by,cc-by-nc"    # non-commercial use only, see MODEL_CARD.md
+min_obs = 50                            # skip species with fewer research-grade observations
+per_species = 400
+focus_per_species = 600                 # used by `fetch --focus`
+photo_size = "large"                    # 1024 px; train/val
+val_percent = 12
+test_percent = 13                       # observer buckets: train / val / test
+test_candidates_per_species = 80        # full-res candidates scored by `build-testset`
+test_keep_per_species = 20
+test_photo_size = "original"            # up to 2048 px, closest to camera frames
+test_created_after = "2021-01-01"       # test photos newer than iNat2021 (EVA02 pretraining): no leakage
+crop_after_download = true              # run `prepare` per species and delete originals (saves disk)
+workers = 8
+
+[prepare]
+context_pad = 0.5        # loose crop kept on disk so training can jitter the box
+context_size = 448
+jpeg_quality = 92
+delete_originals = true
+
+[testset]
+# Folders of your own camera photos; their quality statistics define what "field-like" means.
+# Only these folders are read (set them in configs/local.toml).
+reference_folders = []
+max_reference_photos = 1500
+clean_box_frac = 0.35    # box covers more than this AND sharper than median => "clean" shot, excluded
+bins = 6                 # histogram bins per feature for importance weighting
+hard_fraction = 0.33     # hardest third of field_test => field_hard
+seed = 0
+
+[wise]
+# WiSE-FT (`birdclf wise`): blend the fine-tuned and pretrained weights; alpha is chosen on half of
+# field_test and checked on the other half. 0 (the probe) and 1 (fine-tuned) are always included.
+base = "bird_model_uncalibrated.pt"   # in training/models: fine-tuned weights before calibration
+alphas = [0.3, 0.5, 0.6, 0.7, 0.8, 0.9]
+workers = 6              # photo-loading processes while the crop cache is built
+batch = 64               # photos per forward pass when scoring a blend
+
+[detcheck]
+# `birdclf detcheck`: a labelled sample of your own photos for measuring the bird detector.
+photos = 150             # taken from [testset] reference_folders
+pick = "oldest"          # "oldest" (by EXIF capture date) or "random" (seeded)
+include_samples = true   # also include every photo in data/samples
+seed = 0
+conf = 0.03              # candidate threshold: low, so nearly every possible bird gets a box
+max_candidates = 12      # per photo, most confident first
+# compared by `detcheck sweep` (weights download into models/ and models/hf-cache on first use)
+models = ["yolov8m.pt", "yolo11x.pt", "yolo26x.pt", "rtdetr-x.pt"]
+verifiers = ["dfn2b", "siglip2"]   # image-text "is it a bird?" checkers, see verify.py
+# Their detections are cached in training/data/detcheck/raw, so `detcheck score|sweep` work
+# without downloading every model again.
+
+[check]
+min_train = 20
+min_val = 5

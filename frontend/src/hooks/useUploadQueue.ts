@@ -1,0 +1,187 @@
+// The folder upload queue. It runs in the browser: every photo goes to the same
+// POST /api/photos as a single upload, a few at a time. SignedInApp owns it, so a batch
+// keeps going while the user opens other pages; it stops only when the app closes.
+
+import { useEffect, useState } from 'react'
+import { errorMessage, isAbortError } from '../api/http'
+import { uploadPhoto } from '../api/photos'
+import { fileKey } from '../lib/uploadQueue'
+import type { UploadItem } from '../lib/uploadQueue'
+import type { Photo } from '../types/api'
+
+// How many uploads run at once. The backend's model sits on one GPU, so more does not help.
+export const UPLOAD_CONCURRENCY = 2
+
+const UPLOAD_FAILED = "That didn't upload."
+
+type Actions = {
+  add: (files: File[]) => number // returns how many were new (the same file twice is left out)
+  stop: () => void // cancels the running uploads; they go back to waiting
+  resume: () => void
+  retry: (id: number) => void // one failed photo
+  retryFailed: () => void // every failed photo
+  clear: () => void // empties the list (and cancels anything still running)
+}
+
+type Shown = {
+  items: UploadItem[] // in the order they were chosen
+  stopped: boolean // true after stop(): waiting photos stay put until resume()
+}
+
+export type UploadQueue = Shown & Actions & { running: boolean } // running: an upload is on its way
+
+type Settings = {
+  upload: (file: File, signal: AbortSignal) => Promise<Photo>
+  concurrency: number
+}
+
+// The queue itself, with no React in it. It keeps the rows, starts uploads up to the limit
+// and calls `show` with a fresh copy of the state after every change.
+function createQueue(settings: Settings, show: (shown: Shown) => void): Actions {
+  let items: UploadItem[] = []
+  let stopped = false
+  let nextId = 1
+  let finished = 0
+  const controllers = new Map<number, AbortController>() // one per running upload
+
+  const publish = () => show({ items, stopped })
+
+  // Changes one row. The other rows keep their identity, so their components do not redraw.
+  function patch(id: number, change: Partial<UploadItem>) {
+    items = items.map((item) => (item.id === id ? { ...item, ...change } : item))
+  }
+
+  function begin(item: UploadItem) {
+    if (!item.file) return
+    const controller = new AbortController()
+    controllers.set(item.id, controller)
+    patch(item.id, { state: 'uploading', error: null })
+    // True while this upload is still the one the row is waiting for (not stopped or cleared).
+    const current = () => controllers.get(item.id) === controller
+    settings
+      .upload(item.file, controller.signal)
+      .then((photo) => {
+        if (!current()) return
+        controllers.delete(item.id)
+        patch(item.id, { state: 'done', photo, file: null, finished: ++finished })
+        pump()
+      })
+      .catch((error: unknown) => {
+        if (!current() || isAbortError(error)) return
+        controllers.delete(item.id)
+        patch(item.id, {
+          state: 'failed',
+          error: errorMessage(error, UPLOAD_FAILED),
+          finished: ++finished,
+        })
+        pump()
+      })
+  }
+
+  // Starts waiting photos, in the order they were chosen, until the limit is reached.
+  function pump() {
+    while (!stopped && controllers.size < settings.concurrency) {
+      const next = items.find((item) => item.state === 'waiting')
+      if (!next) break
+      begin(next)
+    }
+    publish()
+  }
+
+  function cancelAll() {
+    for (const controller of controllers.values()) controller.abort()
+    controllers.clear()
+  }
+
+  return {
+    add(files) {
+      const known = new Set(items.map((item) => item.key))
+      const fresh: UploadItem[] = []
+      for (const file of files) {
+        const key = fileKey(file)
+        if (known.has(key)) continue
+        known.add(key)
+        fresh.push({
+          id: nextId++,
+          key,
+          name: file.name,
+          file,
+          state: 'waiting',
+          photo: null,
+          error: null,
+          finished: 0,
+        })
+      }
+      if (fresh.length === 0) return 0
+      items = [...items, ...fresh]
+      stopped = false // choosing more photos starts a stopped queue again
+      pump()
+      return fresh.length
+    },
+    stop() {
+      stopped = true
+      cancelAll()
+      items = items.map((item) =>
+        item.state === 'uploading' ? { ...item, state: 'waiting' } : item,
+      )
+      publish()
+    },
+    resume() {
+      stopped = false
+      pump()
+    },
+    retry(id) {
+      if (items.find((item) => item.id === id)?.state !== 'failed') return
+      patch(id, { state: 'waiting', error: null, finished: 0 })
+      stopped = false
+      pump()
+    },
+    retryFailed() {
+      items = items.map((item) =>
+        item.state === 'failed' ? { ...item, state: 'waiting', error: null, finished: 0 } : item,
+      )
+      stopped = false
+      pump()
+    },
+    clear() {
+      cancelAll()
+      items = []
+      stopped = false
+      publish()
+    },
+  }
+}
+
+type Options = Partial<Settings> // tests pass a fake `upload`
+
+// The options are read once, when the hook starts.
+export function useUploadQueue(options: Options = {}): UploadQueue {
+  const [shown, setShown] = useState<Shown>({ items: [], stopped: false })
+  const [queue] = useState(() =>
+    createQueue(
+      {
+        upload: options.upload ?? uploadPhoto,
+        concurrency: options.concurrency ?? UPLOAD_CONCURRENCY,
+      },
+      setShown,
+    ),
+  )
+
+  // The app is closing (the user signed out): nothing may keep uploading.
+  useEffect(() => () => queue.clear(), [queue])
+
+  // Closing or reloading the tab would lose the rest of the batch: ask first, but only
+  // while something is uploading.
+  const running = shown.items.some((item) => item.state === 'uploading')
+  useEffect(() => {
+    if (!running) return
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = '' // some browsers still need this to show their question
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [running])
+
+  return { ...shown, ...queue, running }
+}

@@ -1,0 +1,16 @@
+# Copy to configs/local.toml (gitignored) and edit. Any key from default.toml can be overridden.
+# Use forward slashes -- they work on both Windows and Linux.
+
+photo_folder = "C:/Users/you/Pictures/Birds"
+# photo_folder = "/mnt/c/Users/you/Pictures/Birds"   # same folder from WSL / Linux
+
+# [train]
+# epochs = 80
+
+# Your own camera photos define what "field-like" means for `birdclf build-testset`
+# (data/samples and outputs/review are always used too).
+# [testset]
+# reference_folders = [
+#     "C:/Users/you/Pictures/Birds",    # Windows
+#     "/home/you/Pictures/Birds",       # Linux
+# ]

@@ -1,0 +1,107 @@
+{
+  "_comment": "Per-label fixes for names that differ between sources. former_names: older scientific names, used for every source. split_from: parent species, used only for AVONET traits (noted in meta.notes). Also: scientific_name, inaturalist, ebird, avonet (scientific names), bbs (English name), wikipedia (article title).",
+  "Aechmophorus_clarkii": {
+    "bbs": "Western & Clark's Grebe"
+  },
+  "Aechmophorus_occidentalis": {
+    "bbs": "Western & Clark's Grebe"
+  },
+  "Anarhynchus_mongolus": {
+    "split_from": "Charadrius mongolus"
+  },
+  "Anarhynchus_montanus": {
+    "former_names": [
+      "Charadrius montanus"
+    ]
+  },
+  "Anarhynchus_nivosus": {
+    "former_names": [
+      "Charadrius nivosus"
+    ]
+  },
+  "Anarhynchus_wilsonia": {
+    "former_names": [
+      "Charadrius wilsonia"
+    ]
+  },
+  "Ardea_ibis": {
+    "split_from": "Bubulcus ibis"
+  },
+  "Astur_atricapillus": {
+    "split_from": "Accipiter gentilis"
+  },
+  "Astur_cooperii": {
+    "former_names": [
+      "Accipiter cooperii"
+    ]
+  },
+  "Botaurus_exilis": {
+    "former_names": [
+      "Ixobrychus exilis"
+    ]
+  },
+  "Daptrius_chimachima": {
+    "former_names": [
+      "Milvago chimachima"
+    ]
+  },
+  "Empidonax_difficilis": {
+    "bbs": "Cordilleran & Pacific-slope Flycatcher"
+  },
+  "Euthlypis_lachrymosa": {
+    "former_names": [
+      "Basileuterus lachrymosus"
+    ]
+  },
+  "Gygis_candida": {
+    "split_from": "Gygis alba"
+  },
+  "Larus_vegae": {
+    "split_from": "Larus argentatus"
+  },
+  "Nannus_hiemalis": {
+    "former_names": [
+      "Troglodytes hiemalis"
+    ]
+  },
+  "Nannus_pacificus": {
+    "former_names": [
+      "Troglodytes pacificus"
+    ]
+  },
+  "Numenius_hudsonicus": {
+    "split_from": "Numenius phaeopus"
+  },
+  "Periporphyrus_celaeno": {
+    "former_names": [
+      "Rhodothraupis celaeno"
+    ]
+  },
+  "Ramosomyia_violiceps": {
+    "former_names": [
+      "Leucolia violiceps",
+      "Amazilia violiceps"
+    ]
+  },
+  "Setophaga_aestiva": {
+    "split_from": "Setophaga petechia",
+    "bbs": "Yellow Warbler"
+  },
+  "Strix_virgata": {
+    "former_names": [
+      "Ciccaba virgata"
+    ]
+  },
+  "Sturnella_lilianae": {
+    "split_from": "Sturnella magna"
+  },
+  "Sula_brewsteri": {
+    "split_from": "Sula leucogaster"
+  },
+  "Tyto_furcata": {
+    "split_from": "Tyto alba"
+  },
+  "Vireo_swainsoni": {
+    "split_from": "Vireo gilvus"
+  }
+}

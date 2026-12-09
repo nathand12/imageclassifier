@@ -1,0 +1,39 @@
+.card {
+  border: var(--border-tint);
+  border-radius: var(--radius-card);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  transition: background-color var(--fade);
+}
+.soft {
+  background: var(--bird-soft);
+}
+.soft2 {
+  background: var(--bird-soft2);
+}
+.cool {
+  background: var(--cool);
+}
+.deep {
+  background: var(--bird-deep);
+  color: #fff;
+}
+.slate {
+  background: var(--slate);
+  color: #fff;
+}
+.label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--ink-label);
+}
+.deep .label,
+.slate .label {
+  color: #fff;
+}
