@@ -1,0 +1,22 @@
+.card {
+  background: var(--slate);
+  color: #fff;
+  border-radius: var(--radius-card);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+}
+.text {
+  font-family: var(--font-hand);
+  font-size: 20px;
+  line-height: 1.3;
+}

@@ -1,0 +1,28 @@
+.card {
+  border: var(--border-sticker);
+  border-radius: var(--radius-sticker);
+  box-shadow: var(--shadow-sticker);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  transition: background-color var(--fade);
+}
+.paper {
+  background: var(--paper);
+}
+.soft {
+  background: var(--bird-soft);
+}
+.soft2 {
+  background: var(--bird-soft2);
+}
+.cool {
+  background: var(--cool);
+}
+.label {
+  font-family: var(--font-hand);
+  font-size: 20px;
+  color: var(--ink-soft);
+}

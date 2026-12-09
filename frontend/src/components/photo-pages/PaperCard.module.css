@@ -1,0 +1,15 @@
+.card {
+  border: var(--border-tint);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.heading {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 20px;
+}

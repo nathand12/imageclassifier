@@ -1,0 +1,4127 @@
+[
+  {
+    "id": "cyanocitta_cristata",
+    "label": "Cyanocitta_cristata",
+    "common_name": "Blue Jay",
+    "scientific_name": "Cyanocitta cristata",
+    "taxonomy": {
+      "order": "Passeriformes",
+      "family": "Corvidae",
+      "family_common": "Crows, Jays, and Magpies",
+      "genus": "Cyanocitta"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 8229,
+      "ebird_code": "blujay",
+      "banding_code": "BLJA",
+      "wikidata": "Q199758",
+      "avibase": "AVIBASE-1DA430B8"
+    },
+    "size": {
+      "length_cm": { "min": 22.0, "max": 30.0 },
+      "wingspan_cm": { "min": 34.0, "max": 43.0 },
+      "mass_g": 88.0,
+      "wing_length_mm": 130.0,
+      "tail_length_mm": 121.4,
+      "beak_length_mm": 29.9,
+      "tarsus_length_mm": 34.7,
+      "hand_wing_index": 17.4,
+      "size_class": "medium",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The blue jay (Cyanocitta cristata) is a passerine bird in the family Corvidae, native to eastern North America. It lives in most of the eastern and central United States; some eastern populations may be migratory. Resident populations are also in Newfoundland, Canada; breeding populations are found across southern Canada.",
+      "colors": { "primary": ["blue", "black"], "accent": ["white"] },
+      "plumage": {
+        "adult": "There is a pronounced crest on the head, a crown of feathers, which may be raised or lowered according to the bird's mood. Its plumage is lavender-blue to mid-blue in the crest, back, wings, and tail, and its face is white. The underside is off-white and the neck is collared with black which extends to the sides of the head.",
+        "adult_male": "Males and females are almost identical, but the male is slightly larger.",
+        "adult_female": null,
+        "juvenile": null
+      },
+      "sexually_dimorphic": true,
+      "field_marks": []
+    },
+    "habitat": {
+      "primary": "Woodland",
+      "density": "semi-open",
+      "description": "Recently, the range of the blue jay has extended northwestwards so that it is now a rare but regularly seen winter visitor along the northern US and southern Canadian Pacific Coast. From 1966 to 2015, the Blue Jay experienced a population decline along the Atlantic coast, but a greater than 1.5% annual population increase throughout the northern part of its range, including Labrador, Nova Scotia, southern Quebec, and southern Manitoba."
+    },
+    "range": {
+      "summary": "The blue jay occurs from southern Canada and throughout the eastern and central United States south to Florida and northeastern Texas. The western edge of the range stops where the arid pine forest and scrub habitat of the closely related Steller's jay (C. stelleri) begins, generally in the eastern foothills of the Rocky Mountains.",
+      "range_size_km2": 6665383,
+      "centroid": { "lat": 43.18, "lon": -90.29 },
+      "latitude": { "min": 24.53, "max": 56.76 },
+      "migration": "sedentary",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/a/a6/Cyanocitta_cristata_map.svg",
+        "page": "https://commons.wikimedia.org/wiki/File:Cyanocitta_cristata_map.svg",
+        "license": "CC0",
+        "credit": "Jebbles"
+      }
+    },
+    "ecology": {
+      "diet": "Omnivore",
+      "trophic_level": "Omnivore",
+      "diet_notes": "Blue jays are omnivorous, but the Audubon Society estimates that 75% of their diet is vegetable matter. They have strong black bills which they use for cracking nuts, usually while holding them with their feet, and for eating corn, grains and seeds.",
+      "lifestyle": "Terrestrial",
+      "clutch_size": 4.3,
+      "clutches_per_year": 1.0,
+      "egg_mass_g": 6.0,
+      "incubation_days": 17.0,
+      "fledging_days": 19.0,
+      "max_lifespan_years": 26.2
+    },
+    "population": {
+      "estimate": 47457226,
+      "estimate_ci95": { "low": 4336235, "high": 533648196 },
+      "estimate_scope": "global",
+      "trend": {
+        "label": "decreasing",
+        "pct_per_year": -0.514,
+        "ci95": { "low": -0.595, "high": -0.433 },
+        "period": "1966-2023",
+        "region": "Survey-wide (core)",
+        "n_routes": 3265,
+        "reliability_flags": {
+          "credibility": null,
+          "sample_size": null,
+          "precision": null,
+          "abundance": null
+        }
+      }
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/530721418/medium.jpg",
+      "image_page": "https://www.inaturalist.org/photos/530721418",
+      "image_license": "cc-by",
+      "image_credit": "(c) Judy Gallagher, some rights reserved (CC BY)",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/blujay"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "North American Breeding Bird Survey, Analysis Results 1966-2023 (USGS)",
+        "url": "https://www.sciencebase.gov/catalog/item/67aba702d34e329fb20457b1",
+        "license": "CC0 1.0 (US public domain)",
+        "used_for": ["population.trend"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/8229"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q199758"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Blue_jay",
+        "revision": 1380656594
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Cyanocitta cristata",
+        "avonet": "Cyanocitta cristata",
+        "callaghan": "Cyanocitta cristata",
+        "bbs": "Blue Jay",
+        "amniote": "Cyanocitta cristata",
+        "inaturalist": "Cyanocitta cristata",
+        "wikipedia": "Blue jay"
+      }
+    }
+  },
+  {
+    "id": "cardinalis_cardinalis",
+    "label": "Cardinalis_cardinalis",
+    "common_name": "Northern Cardinal",
+    "scientific_name": "Cardinalis cardinalis",
+    "taxonomy": {
+      "order": "Passeriformes",
+      "family": "Cardinalidae",
+      "family_common": "Cardinals and Allies",
+      "genus": "Cardinalis"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 9083,
+      "ebird_code": "norcar",
+      "banding_code": "NOCA",
+      "wikidata": "Q726389",
+      "avibase": "AVIBASE-4E74AE22"
+    },
+    "size": {
+      "length_cm": { "min": 21.0, "max": 23.5 },
+      "wingspan_cm": { "min": 25.0, "max": 31.0 },
+      "mass_g": 42.6,
+      "wing_length_mm": 93.5,
+      "tail_length_mm": 101.8,
+      "beak_length_mm": 17.6,
+      "tarsus_length_mm": 24.5,
+      "hand_wing_index": 15.5,
+      "size_class": "small",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The northern cardinal (Cardinalis cardinalis), also commonly known as the common cardinal, red cardinal, or simply cardinal, is a bird in the genus Cardinalis. It can be found in southeastern Canada, through the eastern United States from Maine to Minnesota to Texas, New Mexico, southern Arizona, southern California and south through Mexico, Belize, and Guatemala.",
+      "colors": { "primary": ["red", "brown"], "accent": ["yellow", "black", "gray", "buff"] },
+      "plumage": {
+        "adult": "The color becomes duller and darker on the back and wings. Both sexes possess prominent raised crests and bright coral-colored beaks. They are brown above and red-brown below, with brick-colored crest, forehead, wings, and tail.",
+        "adult_male": "The male averages slightly larger than the female. The adult male is a brilliant crimson red color with a black face mask over the eyes, extending to the upper chest. The plumage color of the males is produced from carotenoid pigments in the diet.",
+        "adult_female": "The adult female is fawn-colored, with mostly grayish-brown tones and a slight reddish tint on the wings, crest, and tail feathers. The face mask of the female is gray to black and is less defined than that of the male.",
+        "juvenile": "Young birds, both male and female, show coloring similar to the adult female until the fall, when they molt and grow adult feathers."
+      },
+      "sexually_dimorphic": true,
+      "field_marks": ["black face", "yellow beak"]
+    },
+    "habitat": {
+      "primary": "Shrubland",
+      "density": "semi-open",
+      "description": "Its natural habitat is in woodlands, gardens, shrublands, and wetlands."
+    },
+    "range": {
+      "summary": "Northern cardinals are numerous across the eastern United States from the southern half of Maine to Minnesota to the Texas-Mexico border and in Canada in the southern portions of Ontario, Quebec, New Brunswick and Nova Scotia, all the way east to Cape Breton Island. Its range also extends south through Mexico to the Isthmus of Tehuantepec, northern Guatemala, and northern Belize.",
+      "range_size_km2": 5834572,
+      "centroid": { "lat": 34.85, "lon": -92.41 },
+      "latitude": { "min": 15.65, "max": 47.34 },
+      "migration": "sedentary",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/56/Cardinalis_cardinalis_map.svg",
+        "page": "https://commons.wikimedia.org/wiki/File:Cardinalis_cardinalis_map.svg",
+        "license": "CC0",
+        "credit": "Jebbles"
+      }
+    },
+    "ecology": {
+      "diet": "Omnivore",
+      "trophic_level": "Herbivore",
+      "diet_notes": "The diet of the adult northern cardinal consists mainly (up to 90%) of weed seeds, grains, and fruits. It is a ground feeder and finds food while hopping on the ground through trees or shrubbery.",
+      "lifestyle": "Insessorial",
+      "clutch_size": 3.1,
+      "clutches_per_year": 2.5,
+      "egg_mass_g": 4.5,
+      "incubation_days": 12.5,
+      "fledging_days": 14.2,
+      "max_lifespan_years": 28.5
+    },
+    "population": {
+      "estimate": 204034397,
+      "estimate_ci95": { "low": 36260305, "high": 1152391014 },
+      "estimate_scope": "global",
+      "trend": {
+        "label": "increasing",
+        "pct_per_year": 0.129,
+        "ci95": { "low": 0.057, "high": 0.204 },
+        "period": "1966-2023",
+        "region": "Survey-wide (core)",
+        "n_routes": 2592,
+        "reliability_flags": {
+          "credibility": null,
+          "sample_size": null,
+          "precision": null,
+          "abundance": null
+        }
+      }
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/189434971/medium.jpg",
+      "image_page": "https://www.inaturalist.org/photos/189434971",
+      "image_license": "cc-by-nc",
+      "image_credit": "(c) Laura Keene, some rights reserved (CC BY-NC), uploaded by Laura Keene",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/norcar"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "North American Breeding Bird Survey, Analysis Results 1966-2023 (USGS)",
+        "url": "https://www.sciencebase.gov/catalog/item/67aba702d34e329fb20457b1",
+        "license": "CC0 1.0 (US public domain)",
+        "used_for": ["population.trend"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/9083"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q726389"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Northern_cardinal",
+        "revision": 1382280308
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Cardinalis cardinalis",
+        "avonet": "Cardinalis cardinalis",
+        "callaghan": "Cardinalis cardinalis",
+        "bbs": "Northern Cardinal",
+        "amniote": "Cardinalis cardinalis",
+        "inaturalist": "Cardinalis cardinalis",
+        "wikipedia": "Northern cardinal"
+      }
+    }
+  },
+  {
+    "id": "anas_fulvigula",
+    "label": "Anas_fulvigula",
+    "common_name": "Mottled Duck",
+    "scientific_name": "Anas fulvigula",
+    "taxonomy": {
+      "order": "Anseriformes",
+      "family": "Anatidae",
+      "family_common": "Ducks, Geese, and Waterfowl",
+      "genus": "Anas"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 6948,
+      "ebird_code": "motduc",
+      "banding_code": "MODU",
+      "wikidata": "Q1002123",
+      "avibase": "AVIBASE-697B933E"
+    },
+    "size": {
+      "length_cm": { "min": 44.0, "max": 61.0 },
+      "wingspan_cm": null,
+      "mass_g": 843.4,
+      "wing_length_mm": 244.5,
+      "tail_length_mm": 85.2,
+      "beak_length_mm": 59.2,
+      "tarsus_length_mm": 40.5,
+      "hand_wing_index": 48.8,
+      "size_class": "large",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The mottled duck (Anas fulvigula) or mottled mallard is a medium-sized species of dabbling duck. It is intermediate in appearance between the female mallard and the American black duck.",
+      "colors": { "primary": ["blue", "white"], "accent": ["black", "orange", "green", "purple"] },
+      "plumage": {
+        "adult": "It has a dark body, lighter head and neck, orange legs and dark eyes. Both sexes have a shiny green-blue speculum (wing patch), which is not bordered with white as with the mallard. In flight, the lack of a white border to the speculum is a key difference.",
+        "adult_male": "Males and females are similar, but the male's bill is bright yellow, whereas the female's is deep to pale orange, occasionally lined with black splotches around the edges and near the base.",
+        "adult_female": "The plumage is darker than in female mallards, especially at the tail, and the bill is yellower.",
+        "juvenile": null
+      },
+      "sexually_dimorphic": false,
+      "field_marks": ["orange legs", "green-blue speculum"]
+    },
+    "habitat": { "primary": "Wetland", "density": "open", "description": null },
+    "range": {
+      "summary": null,
+      "range_size_km2": 1467258,
+      "centroid": { "lat": 28.28, "lon": -100.49 },
+      "latitude": { "min": 18.57, "max": 34.98 },
+      "migration": "partial",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Anas_fulvigula_map.svg",
+        "page": "https://commons.wikimedia.org/wiki/File:Anas_fulvigula_map.svg",
+        "license": "CC BY-SA 4.0",
+        "credit": "Cephas"
+      }
+    },
+    "ecology": {
+      "diet": "Herbivore aquatic",
+      "trophic_level": "Herbivore",
+      "diet_notes": null,
+      "lifestyle": "Aquatic",
+      "clutch_size": 10.0,
+      "clutches_per_year": 1.0,
+      "egg_mass_g": 53.1,
+      "incubation_days": 26.2,
+      "fledging_days": 55.5,
+      "max_lifespan_years": 29.1
+    },
+    "population": {
+      "estimate": 3266033,
+      "estimate_ci95": { "low": 35848, "high": 274888449 },
+      "estimate_scope": "global",
+      "trend": {
+        "label": "decreasing",
+        "pct_per_year": -2.2,
+        "ci95": { "low": -3.759, "high": -0.809 },
+        "period": "1966-2023",
+        "region": "Survey-wide (core)",
+        "n_routes": 124,
+        "reliability_flags": {
+          "credibility": null,
+          "sample_size": null,
+          "precision": null,
+          "abundance": null
+        }
+      }
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/174399837/medium.jpeg",
+      "image_page": "https://www.inaturalist.org/photos/174399837",
+      "image_license": "cc0",
+      "image_credit": "no rights reserved, uploaded by Andy Wilson",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/motduc"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "North American Breeding Bird Survey, Analysis Results 1966-2023 (USGS)",
+        "url": "https://www.sciencebase.gov/catalog/item/67aba702d34e329fb20457b1",
+        "license": "CC0 1.0 (US public domain)",
+        "used_for": ["population.trend"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/6948"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q1002123"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Mottled_duck",
+        "revision": 1356834552
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Anas fulvigula",
+        "avonet": "Anas fulvigula",
+        "callaghan": "Anas fulvigula",
+        "bbs": "Mottled Duck",
+        "amniote": "Anas fulvigula",
+        "inaturalist": "Anas fulvigula",
+        "wikipedia": "Mottled duck"
+      }
+    }
+  },
+  {
+    "id": "cygnus_columbianus",
+    "label": "Cygnus_columbianus",
+    "common_name": "Tundra Swan",
+    "scientific_name": "Cygnus columbianus",
+    "taxonomy": {
+      "order": "Anseriformes",
+      "family": "Anatidae",
+      "family_common": "Ducks, Geese, and Waterfowl",
+      "genus": "Cygnus"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 6917,
+      "ebird_code": "tunswa",
+      "banding_code": "TUSW",
+      "wikidata": "Q26603",
+      "avibase": "AVIBASE-0BCBA6B9"
+    },
+    "size": {
+      "length_cm": { "min": 115.0, "max": 150.0 },
+      "wingspan_cm": null,
+      "mass_g": 6378.0,
+      "wing_length_mm": 538.2,
+      "tail_length_mm": 162.2,
+      "beak_length_mm": 101.9,
+      "tarsus_length_mm": 93.8,
+      "hand_wing_index": 45.3,
+      "size_class": "very large",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The tundra swan (Cygnus columbianus) is a species of swan which breeds in the arctic, and overwinters in North America, Europe, and Asia. It is the smallest of the Holarctic swans, at 115–150 cm (45–59 in) in length, 168–211 cm (66–83 in) in wingspan and 3.4–9.6 kg (7.5–21.2 lb) in weight.",
+      "colors": { "primary": ["yellow", "black"], "accent": ["pink", "white", "gray", "rufous"] },
+      "plumage": {
+        "adult": "In adult birds, the plumage of both subspecies is entirely white, with black feet, and a bill that is mostly black, with a thin salmon-pink streak running along the mouthline and – depending on the subspecies – more or less yellow in the proximal part. The iris is dark brown. In birds living in waters that contains large amounts of iron ions (e.g. bog lakes), the head and neck plumage acquires a golden or rusty hue.",
+        "adult_male": null,
+        "adult_female": "Pens (females) are slightly smaller than cobs (males), but do not differ in appearance otherwise.",
+        "juvenile": "Immatures of both subspecies are white mixed with some dull grey feathering, mainly on the head and upper neck, which are often entirely light grey; their first-summer plumage is quite white already, and in their second winter they moult into the adult plumage."
+      },
+      "sexually_dimorphic": false,
+      "field_marks": ["black feet", "dark brown iris", "pink patch", "black bill", "yellow spot"]
+    },
+    "habitat": {
+      "primary": "Wetland",
+      "density": "open",
+      "description": "The oldest recorded tundra swan was over 24 years old. In summer, their diet consists mainly of aquatic vegetation, e.g. mannagrass (Glyceria), Potamogeton pondweeds and marine eelgrass (Zostera), acquired by sticking the head underwater or upending while swimming; they also eat some grass growing on dry land."
+    },
+    "range": {
+      "summary": "As their common name implies, the tundra swan breeds in the tundra of the Arctic and subarctic, where they inhabit shallow pools, lakes and rivers. These birds, unlike mute swans (C. olor) but like the other Arctic swans, are migratory birds.",
+      "range_size_km2": 5272186,
+      "centroid": { "lat": 67.98, "lon": 51.4 },
+      "latitude": { "min": 51.22, "max": 76.0 },
+      "migration": "migratory",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Cygnus_columbianus_map.svg",
+        "page": "https://commons.wikimedia.org/wiki/File:Cygnus_columbianus_map.svg",
+        "license": "CC BY-SA 4.0",
+        "credit": "Cephas"
+      }
+    },
+    "ecology": {
+      "diet": "Herbivore aquatic",
+      "trophic_level": "Herbivore",
+      "diet_notes": "In summer, their diet consists mainly of aquatic vegetation, e.g. mannagrass (Glyceria), Potamogeton pondweeds and marine eelgrass (Zostera), acquired by sticking the head underwater or upending while swimming; they also eat some grass growing on dry land. At other times of year, leftover grains and other crops such as potatoes, picked up in open fields after harvest, make up much of their diet.",
+      "lifestyle": "Aquatic",
+      "clutch_size": 4.0,
+      "clutches_per_year": 1.0,
+      "egg_mass_g": 269.6,
+      "incubation_days": 173.0,
+      "fledging_days": 60.2,
+      "max_lifespan_years": 24.1
+    },
+    "population": {
+      "estimate": 21449052,
+      "estimate_ci95": { "low": 225944, "high": 1757426922 },
+      "estimate_scope": "global",
+      "trend": null
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/183205026/medium.jpeg",
+      "image_page": "https://www.inaturalist.org/photos/183205026",
+      "image_license": "cc0",
+      "image_credit": "no rights reserved, uploaded by Andy Wilson",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/tunswa"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/6917"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q26603"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Tundra_swan",
+        "revision": 1381551862
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Cygnus columbianus",
+        "avonet": "Cygnus columbianus",
+        "callaghan": "Cygnus columbianus",
+        "bbs": null,
+        "amniote": "Cygnus columbianus",
+        "inaturalist": "Cygnus columbianus",
+        "wikipedia": "Tundra swan"
+      }
+    }
+  },
+  {
+    "id": "larus_canus",
+    "label": "Larus_canus",
+    "common_name": "Common Gull",
+    "scientific_name": "Larus canus",
+    "taxonomy": {
+      "order": "Charadriiformes",
+      "family": "Laridae",
+      "family_common": "Gulls, Terns, and Skimmers",
+      "genus": "Larus"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 4356,
+      "ebird_code": "mewgul",
+      "banding_code": "COGU",
+      "wikidata": "Q26427",
+      "avibase": "AVIBASE-00DA9D91"
+    },
+    "size": {
+      "length_cm": { "min": 40.0, "max": 46.0 },
+      "wingspan_cm": { "min": 100.0, "max": 115.0 },
+      "mass_g": 412.5,
+      "wing_length_mm": 351.0,
+      "tail_length_mm": 133.8,
+      "beak_length_mm": 47.8,
+      "tarsus_length_mm": 49.4,
+      "hand_wing_index": 58.6,
+      "size_class": "large",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The common gull (Larus canus) is a medium-sized gull that breeds in cool temperate regions of the Palearctic from Iceland and Scotland east to Kamchatka in the Russian Far East. Most common gulls migrate further south in winter, reaching the Mediterranean Sea, the southern Caspian Sea, and the seas around China and Japan; northwest European populations are at least partly resident.",
+      "colors": { "primary": ["gray", "white"], "accent": ["black", "yellow", "brown", "green"] },
+      "plumage": {
+        "adult": "It is further distinguished from the ring-billed gull by its shorter, more tapered bill, which is a more greenish shade of yellow and is unmarked during the breeding season. The body is grey above and white below. The legs are yellow in breeding season, becoming duller in the winter.",
+        "adult_male": null,
+        "adult_female": null,
+        "juvenile": "Young birds have scaly black-brown upperparts and a neat wing pattern, and pink legs which become greyish in the second year before tuning yellow."
+      },
+      "sexually_dimorphic": null,
+      "field_marks": ["yellow legs", "black-brown upperparts", "white belly", "white head"]
+    },
+    "habitat": {
+      "primary": "Coastal",
+      "density": "open",
+      "description": "Both sexes make a lined nest on the ground or in a small tree near water or in marshes."
+    },
+    "range": {
+      "summary": "The common gull breeds in the northern Palearctic from Iceland eastwards to northeast Siberia. It is mainly migratory and winters in Europe, the Mediterranean, Black and Caspian seas, Persian Gulf; Sea of Okhotsk, Japan, Korean Peninsula to southeast China.",
+      "range_size_km2": 17992528,
+      "centroid": { "lat": 60.59, "lon": 40.08 },
+      "latitude": { "min": 29.48, "max": 71.19 },
+      "migration": "migratory",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/1/1b/Larus_canus_map.svg",
+        "page": "https://commons.wikimedia.org/wiki/File:Larus_canus_map.svg",
+        "license": "CC BY-SA 4.0",
+        "credit": "Cephas"
+      }
+    },
+    "ecology": {
+      "diet": "Omnivore",
+      "trophic_level": "Carnivore",
+      "diet_notes": "Like most gulls, they are omnivores and will scavenge as well as hunt small prey. The global population is estimated to be about one million pairs; they are most numerous in Europe, with over half (possibly as much as 80–90%) of the world population.",
+      "lifestyle": "Terrestrial",
+      "clutch_size": 3.0,
+      "clutches_per_year": 1.0,
+      "egg_mass_g": 52.2,
+      "incubation_days": 24.1,
+      "fledging_days": 33.0,
+      "max_lifespan_years": 33.7
+    },
+    "population": {
+      "estimate": 77975623,
+      "estimate_ci95": { "low": 1523998, "high": 4258600629 },
+      "estimate_scope": "global",
+      "trend": null
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/11219295/medium.jpeg",
+      "image_page": "https://www.inaturalist.org/photos/11219295",
+      "image_license": "pd",
+      "image_credit": "Estormiz, no known copyright restrictions (public domain)",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/mewgul"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/4356"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q26427"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Common_gull",
+        "revision": 1381653838
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Larus canus",
+        "avonet": "Larus canus",
+        "callaghan": "Larus canus",
+        "bbs": null,
+        "amniote": "Larus canus",
+        "inaturalist": "Larus canus",
+        "wikipedia": "Common gull"
+      }
+    }
+  },
+  {
+    "id": "accipiter_striatus",
+    "label": "Accipiter_striatus",
+    "common_name": "Sharp-shinned Hawk",
+    "scientific_name": "Accipiter striatus",
+    "taxonomy": {
+      "order": "Accipitriformes",
+      "family": "Accipitridae",
+      "family_common": "Hawks, Eagles, and Kites",
+      "genus": "Accipiter"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 5097,
+      "ebird_code": "shshaw",
+      "banding_code": "SSHA",
+      "wikidata": "Q386569",
+      "avibase": "AVIBASE-3B024163"
+    },
+    "size": {
+      "length_cm": { "min": 23.0, "max": 30.0 },
+      "wingspan_cm": { "min": 42.0, "max": 58.0 },
+      "mass_g": 130.6,
+      "wing_length_mm": 181.6,
+      "tail_length_mm": 134.3,
+      "beak_length_mm": 18.3,
+      "tarsus_length_mm": 49.9,
+      "hand_wing_index": 30.7,
+      "size_class": "medium",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The sharp-shinned hawk (Accipiter striatus) or northern sharp-shinned hawk, colloquially often nicknamed sharpie, is a small hawk, with males being the smallest hawks in the United States and Canada, but with the species averaging larger than some Neotropical species, such as the tiny hawk. The taxonomy is far from resolved, with some authorities considering the southern taxa to represent three separate species, white-breasted hawk (A. chionogaster), plain-breasted hawk (A. ventralis), and rufous-thighed hawk (A. erythronemius).",
+      "colors": { "primary": ["white", "rufous"], "accent": ["brown", "black", "gray", "yellow"] },
+      "plumage": {
+        "adult": "Adults have short broad wings and a medium-length tail banded in blackish and gray with the tip varying among individuals from slightly notched through square to slightly rounded (often narrowly tipped white). The remiges (typically only visible in flight) are whitish barred blackish. The legs are long and very slender (hence the common name) and yellow.",
+        "adult_male": null,
+        "adult_female": "As common in Accipiter hawks, females are distinctly larger in size, averaging some 30% longer, and with a weight advantage of more than 50% being common. The underparts of the females average paler than males of the same morph.",
+        "juvenile": "The irides are dark orange to red, but these are yellowish to pale orange in juveniles. Juveniles have dark brownish upperparts, each feather edged rufous, giving a rather scaly appearance. Juveniles have darker upperparts and distinctly finer streaking below than juveniles of the nominate group."
+      },
+      "sexually_dimorphic": null,
+      "field_marks": [
+        "white spots",
+        "rufous/tawny bars",
+        "dark brownish upperparts",
+        "brown head",
+        "whitish underparts",
+        "reddish barring"
+      ]
+    },
+    "habitat": {
+      "primary": "Forest",
+      "density": "dense",
+      "description": "It occurs in a wide range of woodland and forest types, both dominated by conifers and by various types of broad-leaved trees (especially oaks) The largest populations of the nominate group (see taxonomy) are thought to occur in the temperate boreal forests, but winter in warmer regions farther south (see distribution). The taxa A. s. suttoni, A. s. madrensis (both from the nominate group), A. chionogaster (white-breasted hawk) and A. ventralis (plain-breasted hawk), are found in upper tropical to temperate highlands; mainly at altitudes of 300–3,000 m (980–9,840 ft), but occasionally down to near sea-level and up to 4,000 m (13,000 ft)."
+    },
+    "range": {
+      "summary": "This species is widespread in North America, Central America, South America and the Greater Antilles. Below, the distributions of the four groups (see Taxonomy) are described as they occur roughly from north to south:",
+      "range_size_km2": 16375304,
+      "centroid": { "lat": 34.35, "lon": -96.11 },
+      "latitude": { "min": -34.98, "max": 69.38 },
+      "migration": "migratory",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/1/1c/Accipiter_striatus_map_%28updated%29.png",
+        "page": "https://commons.wikimedia.org/wiki/File:Accipiter_striatus_map_(updated).png",
+        "license": "CC BY-SA 4.0",
+        "credit": "Original: Cephas . This edit: MPF ."
+      }
+    },
+    "ecology": {
+      "diet": "Vertivore",
+      "trophic_level": "Carnivore",
+      "diet_notes": "These birds surprise and capture most of their prey from cover or while flying quickly through dense vegetation. They are adept at navigating dense thickets, although this hunting method is often hazardous to the hawk.",
+      "lifestyle": "Aerial",
+      "clutch_size": 4.2,
+      "clutches_per_year": 1.0,
+      "egg_mass_g": 19.3,
+      "incubation_days": 33.0,
+      "fledging_days": 24.2,
+      "max_lifespan_years": 19.9
+    },
+    "population": {
+      "estimate": 1282643,
+      "estimate_ci95": { "low": 50108, "high": 32450355 },
+      "estimate_scope": "global",
+      "trend": {
+        "label": "stable",
+        "pct_per_year": 0.195,
+        "ci95": { "low": -0.066, "high": 0.48 },
+        "period": "1966-2023",
+        "region": "Survey-wide (core)",
+        "n_routes": 1482,
+        "reliability_flags": {
+          "credibility": "R",
+          "sample_size": null,
+          "precision": null,
+          "abundance": "R"
+        }
+      }
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/112860673/medium.jpeg",
+      "image_page": "https://www.inaturalist.org/photos/112860673",
+      "image_license": "cc-by",
+      "image_credit": "(c) Troy B, some rights reserved (CC BY), uploaded by Troy B",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/shshaw"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "North American Breeding Bird Survey, Analysis Results 1966-2023 (USGS)",
+        "url": "https://www.sciencebase.gov/catalog/item/67aba702d34e329fb20457b1",
+        "license": "CC0 1.0 (US public domain)",
+        "used_for": ["population.trend"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/5097"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q386569"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Sharp-shinned_hawk",
+        "revision": 1384672393
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Accipiter striatus",
+        "avonet": "Accipiter striatus",
+        "callaghan": "Accipiter striatus",
+        "bbs": "Sharp-shinned Hawk",
+        "amniote": "Accipiter striatus",
+        "inaturalist": "Accipiter striatus",
+        "wikipedia": "Sharp-shinned hawk"
+      }
+    }
+  },
+  {
+    "id": "aechmophorus_occidentalis",
+    "label": "Aechmophorus_occidentalis",
+    "common_name": "Western Grebe",
+    "scientific_name": "Aechmophorus occidentalis",
+    "taxonomy": {
+      "order": "Podicipediformes",
+      "family": "Podicipedidae",
+      "family_common": "Grebes",
+      "genus": "Aechmophorus"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 4235,
+      "ebird_code": "wesgre",
+      "banding_code": "WEGR",
+      "wikidata": "Q679154",
+      "avibase": "AVIBASE-C6E1197B"
+    },
+    "size": {
+      "length_cm": { "min": 55.0, "max": 75.0 },
+      "wingspan_cm": null,
+      "mass_g": 1137.0,
+      "wing_length_mm": 184.5,
+      "tail_length_mm": 29.8,
+      "beak_length_mm": 73.2,
+      "tarsus_length_mm": 71.7,
+      "hand_wing_index": 40.8,
+      "size_class": "large",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The western grebe (Aechmophorus occidentalis) is a species in the grebe family of water birds. Folk names include \"dabchick\", \"swan grebe\" and \"swan-necked grebe\".",
+      "colors": { "primary": ["black", "white"], "accent": ["gray", "yellow", "red", "green"] },
+      "plumage": {
+        "adult": "It is black-and-white, with a long, slender, swan-like neck and red eyes. It is easily confused with Clark's grebe, which shares similar features, body size, behavior and habitat, and hybrids are known. Clark's grebes generally populate more of the southern part of North America Other differences are whiter flanks and paler gray backs when comparing Clark's grebe to the western grebe.",
+        "adult_male": null,
+        "adult_female": null,
+        "juvenile": null
+      },
+      "sexually_dimorphic": null,
+      "field_marks": ["red eyes", "greenish-yellow bill"]
+    },
+    "habitat": { "primary": "Wetland", "density": "open", "description": null },
+    "range": {
+      "summary": "This species of waterbirds is widespread in western North America and there is no specific place of abundance. Western grebes nest in colonies on lakes that are mixed with marsh vegetation and open water.",
+      "range_size_km2": 4866228,
+      "centroid": { "lat": 44.29, "lon": -110.04 },
+      "latitude": { "min": 18.07, "max": 58.29 },
+      "migration": "migratory",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/b/b3/Western_grebe_range.png",
+        "page": "https://commons.wikimedia.org/wiki/File:Western_grebe_range.png",
+        "license": "CC BY-SA 3.0",
+        "credit": "Andrey Ostroverkhov"
+      }
+    },
+    "ecology": {
+      "diet": "Aquatic predator",
+      "trophic_level": "Carnivore",
+      "diet_notes": "This bird dives for carp, herring, mollusks, crabs, and amphibians, such as salamanders. It often peers below the water before diving.",
+      "lifestyle": "Aquatic",
+      "clutch_size": 3.0,
+      "clutches_per_year": 1.2,
+      "egg_mass_g": 43.5,
+      "incubation_days": 23.0,
+      "fledging_days": 70.0,
+      "max_lifespan_years": 14.0
+    },
+    "population": {
+      "estimate": 10756924,
+      "estimate_ci95": { "low": 129922, "high": 928847456 },
+      "estimate_scope": "global",
+      "trend": {
+        "label": "stable",
+        "pct_per_year": -0.102,
+        "ci95": { "low": -2.125, "high": 1.362 },
+        "period": "1967-2023",
+        "region": "Survey-wide (core)",
+        "n_routes": 267,
+        "reliability_flags": {
+          "credibility": "Y",
+          "sample_size": null,
+          "precision": null,
+          "abundance": "Y"
+        }
+      }
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/470828134/medium.jpg",
+      "image_page": "https://www.inaturalist.org/photos/470828134",
+      "image_license": "cc-by",
+      "image_credit": "(c) Dan Vickers, some rights reserved (CC BY), uploaded by Dan Vickers",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/wesgre"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "North American Breeding Bird Survey, Analysis Results 1966-2023 (USGS)",
+        "url": "https://www.sciencebase.gov/catalog/item/67aba702d34e329fb20457b1",
+        "license": "CC0 1.0 (US public domain)",
+        "used_for": ["population.trend"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/4235"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q679154"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Western_grebe",
+        "revision": 1380711665
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": ["BBS reports one combined trend for Western & Clark's Grebe."],
+      "matched_names": {
+        "ebird": "Aechmophorus occidentalis",
+        "avonet": "Aechmophorus occidentalis",
+        "callaghan": "Aechmophorus occidentalis",
+        "bbs": "Western & Clark's Grebe",
+        "amniote": "Aechmophorus occidentalis",
+        "inaturalist": "Aechmophorus occidentalis",
+        "wikipedia": "Western grebe"
+      }
+    }
+  },
+  {
+    "id": "anas_platyrhynchos",
+    "label": "Anas_platyrhynchos",
+    "common_name": "Mallard",
+    "scientific_name": "Anas platyrhynchos",
+    "taxonomy": {
+      "order": "Anseriformes",
+      "family": "Anatidae",
+      "family_common": "Ducks, Geese, and Waterfowl",
+      "genus": "Anas"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 6930,
+      "ebird_code": "mallar3",
+      "banding_code": "MALL",
+      "wikidata": "Q25348",
+      "avibase": "AVIBASE-85625D75"
+    },
+    "size": {
+      "length_cm": { "min": 50.0, "max": 65.0 },
+      "wingspan_cm": { "min": 81.0, "max": 98.0 },
+      "mass_g": 843.4,
+      "wing_length_mm": 263.4,
+      "tail_length_mm": 86.9,
+      "beak_length_mm": 58.5,
+      "tarsus_length_mm": 40.6,
+      "hand_wing_index": 50.7,
+      "size_class": "large",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The mallard or wild duck (Anas platyrhynchos) is a dabbling duck that breeds throughout temperate and subtropical North America, Eurasia, and North Africa. It has been introduced to New Zealand, Australia, Peru, Brazil, Uruguay, Argentina, Chile, Colombia, the Falkland Islands, and South Africa. Belonging to the subfamily Anatinae of the waterfowl family Anatidae, mallards live in wetlands, eat water plants and small animals, and are social animals preferring to congregate in groups or flocks of varying sizes. Males (drakes) have green heads, while the females (ducks) have mainly brown-speckled plumage.",
+      "colors": {
+        "primary": ["white", "black"],
+        "accent": ["brown", "orange", "gray", "iridescent"]
+      },
+      "plumage": {
+        "adult": "Its legs and bill are also black. Bergmann's Rule, which states that polar forms tend to be larger than related ones from warmer climates, has numerous examples in birds, as in case of the Greenland mallard which is larger than the mallards further south. Allen's Rule says that appendages like ears tend to be smaller in polar forms to minimise heat loss, and larger in tropical and desert equivalents to facilitate heat diffusion, and that the polar taxa are stockier overall.",
+        "adult_male": "The rear of the male is black, with white-bordered dark tail feathers. The bill of the male is a yellowish-orange tipped with black, with that of the female generally darker and ranging from black to mottled orange and brown. Both male and female mallards have distinct iridescent purple-blue speculum feathers edged with white, which are prominent in flight or at rest but temporarily shed during the annual summer moult.",
+        "adult_female": "The female mallard is predominantly mottled, with each individual feather showing sharp contrast from buff to very dark brown, a coloration shared by most female dabbling ducks, and has buff cheeks, eyebrow, throat, and neck, with a darker crown and eye-stripe. This phenomenon can cause female mallards to exhibit male plumage. During the final period of maturity leading up to adulthood (6–10 months of age), the plumage of female juveniles remains the same while the plumage of male juveniles gradually changes to its characteristic colours.",
+        "juvenile": null
+      },
+      "sexually_dimorphic": true,
+      "field_marks": [
+        "green head",
+        "white collar",
+        "gray-brown wings",
+        "pale gray belly",
+        "buff cheeks",
+        "iridescent purple-blue speculum"
+      ]
+    },
+    "habitat": {
+      "primary": "Wetland",
+      "density": "open",
+      "description": "The mallard inhabits a wide range of habitats and climates, from the Arctic tundra to subtropical regions. It is found in both fresh- and salt-water wetlands, including parks, small ponds, rivers, lakes and estuaries, as well as shallow inlets and open sea within sight of the coastline."
+    },
+    "range": {
+      "summary": "The mallard is widely distributed across the Northern and Southern Hemispheres; in North America its range extends from southern and central Alaska to Mexico, the Hawaiian Islands, across the Palearctic, from Iceland and southern Greenland and parts of Morocco (North Africa) in the west, Scandinavia and Britain to the north, and to Siberia, Japan, and South Korea. Also in the east, it ranges to south-eastern and south-western Australia and New Zealand in the Southern Hemisphere.",
+      "range_size_km2": 39707247,
+      "centroid": { "lat": 51.63, "lon": 11.04 },
+      "latitude": { "min": 20.46, "max": 72.37 },
+      "migration": "partial",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/8/8d/AnasPlatyrhynchosIUCN2019_2.png",
+        "page": "https://commons.wikimedia.org/wiki/File:AnasPlatyrhynchosIUCN2019_2.png",
+        "license": "CC BY-SA 3.0",
+        "credit": "SanoAK : Alexander Kürthy"
+      }
+    },
+    "ecology": {
+      "diet": "Herbivore aquatic",
+      "trophic_level": "Herbivore",
+      "diet_notes": "The mallard is omnivorous and very flexible in its choice of food. Its diet may vary based on several factors, including the stage of the breeding cycle, short-term variations in available food, nutrient availability, and interspecific and intraspecific competition.",
+      "lifestyle": "Aquatic",
+      "clutch_size": 10.5,
+      "clutches_per_year": 1.0,
+      "egg_mass_g": 54.0,
+      "incubation_days": 26.5,
+      "fledging_days": 55.5,
+      "max_lifespan_years": 29.1
+    },
+    "population": {
+      "estimate": 167717060,
+      "estimate_ci95": { "low": 2617837, "high": 12554374607 },
+      "estimate_scope": "global",
+      "trend": {
+        "label": "stable",
+        "pct_per_year": -0.215,
+        "ci95": { "low": -0.889, "high": 0.358 },
+        "period": "1966-2023",
+        "region": "Survey-wide (core)",
+        "n_routes": 3629,
+        "reliability_flags": {
+          "credibility": null,
+          "sample_size": null,
+          "precision": null,
+          "abundance": null
+        }
+      }
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/95268822/medium.jpg",
+      "image_page": "https://www.inaturalist.org/photos/95268822",
+      "image_license": "cc-by-sa",
+      "image_credit": "(c) anonymous, some rights reserved (CC BY-SA)",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/mallar3"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "North American Breeding Bird Survey, Analysis Results 1966-2023 (USGS)",
+        "url": "https://www.sciencebase.gov/catalog/item/67aba702d34e329fb20457b1",
+        "license": "CC0 1.0 (US public domain)",
+        "used_for": ["population.trend"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/6930"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q25348"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Mallard",
+        "revision": 1383243084
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Anas platyrhynchos",
+        "avonet": "Anas platyrhynchos",
+        "callaghan": "Anas platyrhynchos",
+        "bbs": "Mallard (all forms)",
+        "amniote": "Anas platyrhynchos",
+        "inaturalist": "Anas platyrhynchos",
+        "wikipedia": "Mallard"
+      }
+    }
+  },
+  {
+    "id": "aethia_pusilla",
+    "label": "Aethia_pusilla",
+    "common_name": "Least Auklet",
+    "scientific_name": "Aethia pusilla",
+    "taxonomy": {
+      "order": "Charadriiformes",
+      "family": "Alcidae",
+      "family_common": "Auks, Murres, and Puffins",
+      "genus": "Aethia"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 4544,
+      "ebird_code": "leaauk",
+      "banding_code": "LEAU",
+      "wikidata": "Q244035",
+      "avibase": "AVIBASE-044509DA"
+    },
+    "size": {
+      "length_cm": null,
+      "wingspan_cm": null,
+      "mass_g": 84.0,
+      "wing_length_mm": 94.4,
+      "tail_length_mm": 27.0,
+      "beak_length_mm": 15.0,
+      "tarsus_length_mm": 19.0,
+      "hand_wing_index": 40.4,
+      "size_class": "medium",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The least auklet (Aethia pusilla) is a seabird and the smallest species of auk. It is the most abundant seabird in North America, and one of the most abundant in the world, with a population of around nine million birds.",
+      "colors": null,
+      "plumage": null,
+      "sexually_dimorphic": null,
+      "field_marks": []
+    },
+    "habitat": { "primary": "Marine", "density": "open", "description": null },
+    "range": {
+      "summary": null,
+      "range_size_km2": 65157,
+      "centroid": { "lat": 56.93, "lon": -4.91 },
+      "latitude": { "min": 47.78, "max": 66.43 },
+      "migration": "migratory",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/6/6a/Aethia_pusilla_map.svg",
+        "page": "https://commons.wikimedia.org/wiki/File:Aethia_pusilla_map.svg",
+        "license": "CC BY-SA 4.0",
+        "credit": "Cephas"
+      }
+    },
+    "ecology": {
+      "diet": "Aquatic predator",
+      "trophic_level": "Carnivore",
+      "diet_notes": "Least auklets feed predominantly on calanoid copepods, particularly those of the genus Neocalanus. They also eat euphausiids, pteropods and other zooplankton species.",
+      "lifestyle": "Aquatic",
+      "clutch_size": 1.0,
+      "clutches_per_year": 1.0,
+      "egg_mass_g": 17.2,
+      "incubation_days": 30.0,
+      "fledging_days": 32.0,
+      "max_lifespan_years": 8.1
+    },
+    "population": {
+      "estimate": 10502771,
+      "estimate_ci95": { "low": 147272, "high": 740142575 },
+      "estimate_scope": "global",
+      "trend": null
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/9814354/medium.jpg",
+      "image_page": "https://www.inaturalist.org/photos/9814354",
+      "image_license": "cc-by-nc",
+      "image_credit": "(c) James A. Giroux, some rights reserved (CC BY-NC), uploaded by James A. Giroux",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/leaauk"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/4544"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q244035"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Least_auklet",
+        "revision": 1382242225
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Aethia pusilla",
+        "avonet": "Aethia pusilla",
+        "callaghan": "Aethia pusilla",
+        "bbs": null,
+        "amniote": "Aethia pusilla",
+        "inaturalist": "Aethia pusilla",
+        "wikipedia": "Least auklet"
+      }
+    }
+  },
+  {
+    "id": "acridotheres_tristis",
+    "label": "Acridotheres_tristis",
+    "common_name": "Common Myna",
+    "scientific_name": "Acridotheres tristis",
+    "taxonomy": {
+      "order": "Passeriformes",
+      "family": "Sturnidae",
+      "family_common": "Starlings",
+      "genus": "Acridotheres"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 204454,
+      "ebird_code": "commyn",
+      "banding_code": "COMY",
+      "wikidata": "Q116667",
+      "avibase": "AVIBASE-F23A2F38"
+    },
+    "size": {
+      "length_cm": { "min": 23.8, "max": 23.8 },
+      "wingspan_cm": null,
+      "mass_g": 116.4,
+      "wing_length_mm": 139.8,
+      "tail_length_mm": 84.8,
+      "beak_length_mm": 26.8,
+      "tarsus_length_mm": 38.6,
+      "hand_wing_index": 23.6,
+      "size_class": "medium",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The common myna or Indian myna (Acridotheres tristis), sometimes spelled mynah, is a bird in the family Sturnidae, native to Asia. An omnivorous open woodland bird with a strong territorial instinct, the common myna has adapted extremely well to urban environments.",
+      "colors": { "primary": ["white", "yellow"], "accent": ["brown", "black"] },
+      "plumage": {
+        "adult": "The common myna is readily identified by the brown body, black hooded head and the bare yellow patch behind the eye. The bill and legs are bright yellow. There is a white patch on the outer primaries and the wing lining on the underside is white, as well as having a white tail tip.",
+        "adult_male": null,
+        "adult_female": null,
+        "juvenile": null
+      },
+      "sexually_dimorphic": false,
+      "field_marks": ["yellow patch", "bright yellow bill", "bright yellow legs", "white tail tip"]
+    },
+    "habitat": {
+      "primary": "Human Modified",
+      "density": "open",
+      "description": "It is typically found in open woodland, cultivation and around habitation."
+    },
+    "range": {
+      "summary": "The common myna is native to Asia, with its initial home range spanning Iran, Pakistan, India, Nepal, Bhutan, Bangladesh and Sri Lanka, Afghanistan, Uzbekistan, Tajikistan, Turkmenistan, Myanmar, Malaysia, Singapore, peninsular Thailand, Indochina, Japan (both mainland Japan and the Ryukyu Islands) and China. The common myna has been introduced to many other parts of the world such as Canada, Australia, Turkey, Israel, New Zealand, New Caledonia, Fiji, the United States (South Florida and Hawaii), South Africa, Kazakhstan, Kyrgyzstan, Cayman Islands, Islands in the Indian Ocean (the Seychelles – from which it was subsequently eradicated at great expense, Mauritius, Réunion, Madagascar, the Maldives, the Andaman and Nicobar Islands and the Lakshadweep archipelago) and also in islands of the Atlantic (such as Ascension and Saint Helena), Pacific Ocean and Cyprus, as of February 2022.",
+      "range_size_km2": 8561588,
+      "centroid": { "lat": 27.06, "lon": 81.59 },
+      "latitude": { "min": 0.81, "max": 48.29 },
+      "migration": "partial",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/3/37/Common_Mynah_distribution_map.png",
+        "page": "https://commons.wikimedia.org/wiki/File:Common_Mynah_distribution_map.png",
+        "license": "Public domain",
+        "credit": "Biatch ( talk )"
+      }
+    },
+    "ecology": {
+      "diet": "Omnivore",
+      "trophic_level": "Carnivore",
+      "diet_notes": "Like most starlings, the common myna is omnivorous. It feeds on insects, grubs, earthworms, arachnids, crustaceans, reptiles, small mammals, seeds, grain, fruits, flower nectar and petals, and discarded waste from human habitation.",
+      "lifestyle": "Terrestrial",
+      "clutch_size": 4.5,
+      "clutches_per_year": 3.0,
+      "egg_mass_g": 7.1,
+      "incubation_days": 17.5,
+      "fledging_days": 23.0,
+      "max_lifespan_years": 6.1
+    },
+    "population": {
+      "estimate": 59142818,
+      "estimate_ci95": { "low": 683341, "high": 4702674404 },
+      "estimate_scope": "global",
+      "trend": null
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://static.inaturalist.org/photos/354943417/medium.jpg",
+      "image_page": "https://www.inaturalist.org/photos/354943417",
+      "image_license": null,
+      "image_credit": "(c) Paul, all rights reserved, uploaded by Paul",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/commyn"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/204454"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q116667"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Common_myna",
+        "revision": 1383878511
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Acridotheres tristis",
+        "avonet": "Acridotheres tristis",
+        "callaghan": "Acridotheres tristis",
+        "bbs": null,
+        "amniote": "Acridotheres tristis",
+        "inaturalist": "Acridotheres tristis",
+        "wikipedia": "Common myna"
+      }
+    }
+  },
+  {
+    "id": "aeronautes_saxatalis",
+    "label": "Aeronautes_saxatalis",
+    "common_name": "White-throated Swift",
+    "scientific_name": "Aeronautes saxatalis",
+    "taxonomy": {
+      "order": "Apodiformes",
+      "family": "Apodidae",
+      "family_common": "Swifts",
+      "genus": "Aeronautes"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 6553,
+      "ebird_code": "whtswi",
+      "banding_code": "WTSW",
+      "wikidata": "Q606956",
+      "avibase": "AVIBASE-B401C2DD"
+    },
+    "size": {
+      "length_cm": null,
+      "wingspan_cm": { "min": 35.5, "max": 35.5 },
+      "mass_g": 32.1,
+      "wing_length_mm": 140.3,
+      "tail_length_mm": 63.7,
+      "beak_length_mm": 7.0,
+      "tarsus_length_mm": 10.6,
+      "hand_wing_index": 69.8,
+      "size_class": "small",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The white-throated swift (Aeronautes saxatalis) is a swift of the family Apodidae native to western North America, south to cordilleran western Honduras. Its coastal range extends as far north as Northern California, while inland it has migratory populations found throughout the Great Basin and Rocky Mountain regions, ranging as far north as southern British Columbia.",
+      "colors": { "primary": ["black", "white"], "accent": ["brown", "green"] },
+      "plumage": {
+        "adult": "The white-throated swift is medium-sized bird that is primarily black and white. Its back and wings are blackish-brown or black, and its breast, belly, chin, and throat are white. In newly molted adults, the dark feathers may have a slight greenish sheen, though this is rarely observable in the field.",
+        "adult_male": null,
+        "adult_female": null,
+        "juvenile": "Juvenile (first basic) plumage is similar to adult (definitive basic) plumage, but with the feathers on juveniles' heads and necks appearing duller and paler."
+      },
+      "sexually_dimorphic": null,
+      "field_marks": ["white underparts"]
+    },
+    "habitat": {
+      "primary": "Rock",
+      "density": "dense",
+      "description": "Swifts roost in cliffs, bluffs, and canyons, as well as man-made structures like bridges, overpasses, and walls of quarries. In natural settings, swifts form colonies of as many as 400–500 birds in protected cliff crevices that are generally 6–50 meters above the ground."
+    },
+    "range": {
+      "summary": "White-throated swifts are year-round residents of coastal and southern California, southern Arizona, southern New Mexico, western Texas, central Mexico, and the Sierra Madre Occidental and Oriental mountains. Migratory breeding populations can be found from Arizona and New Mexico north to southern British Columbia, and from central California east to eastern Colorado and Wyoming.",
+      "range_size_km2": 4096268,
+      "centroid": { "lat": 33.58, "lon": -109.21 },
+      "latitude": { "min": 13.45, "max": 50.85 },
+      "migration": "sedentary",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/1/18/Aeronautes_saxatalis_map.svg",
+        "page": "https://commons.wikimedia.org/wiki/File:Aeronautes_saxatalis_map.svg",
+        "license": "CC BY-SA 4.0",
+        "credit": "Cephas"
+      }
+    },
+    "ecology": {
+      "diet": "Invertivore",
+      "trophic_level": "Carnivore",
+      "diet_notes": "Swifts are aerial insectivores who frequently forage in areas of rising air along the edges of canyons, foothills, or mountains to capture insects. White-throated swifts have also been observed foraging over agricultural lands, and are known to follow harvesting machinery to capture insects disturbed by the equipment.",
+      "lifestyle": "Aerial",
+      "clutch_size": 4.3,
+      "clutches_per_year": 1.0,
+      "egg_mass_g": 2.1,
+      "incubation_days": 24.0,
+      "fledging_days": null,
+      "max_lifespan_years": 10.0
+    },
+    "population": {
+      "estimate": 3815132,
+      "estimate_ci95": { "low": 273986, "high": 50665563 },
+      "estimate_scope": "global",
+      "trend": {
+        "label": "decreasing",
+        "pct_per_year": -1.155,
+        "ci95": { "low": -2.38, "high": -0.167 },
+        "period": "1967-2023",
+        "region": "Survey-wide (core)",
+        "n_routes": 423,
+        "reliability_flags": {
+          "credibility": null,
+          "sample_size": null,
+          "precision": null,
+          "abundance": null
+        }
+      }
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/345683365/medium.jpg",
+      "image_page": "https://www.inaturalist.org/photos/345683365",
+      "image_license": "cc-by-nc",
+      "image_credit": "(c) Tom Mills, some rights reserved (CC BY-NC), uploaded by Tom Mills",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/whtswi"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "North American Breeding Bird Survey, Analysis Results 1966-2023 (USGS)",
+        "url": "https://www.sciencebase.gov/catalog/item/67aba702d34e329fb20457b1",
+        "license": "CC0 1.0 (US public domain)",
+        "used_for": ["population.trend"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/6553"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q606956"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/White-throated_swift",
+        "revision": 1380711928
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Aeronautes saxatalis",
+        "avonet": "Aeronautes saxatalis",
+        "callaghan": "Aeronautes saxatalis",
+        "bbs": "White-throated Swift",
+        "amniote": "Aeronautes saxatalis",
+        "inaturalist": "Aeronautes saxatalis",
+        "wikipedia": "White-throated swift"
+      }
+    }
+  },
+  {
+    "id": "alauda_arvensis",
+    "label": "Alauda_arvensis",
+    "common_name": "Eurasian Skylark",
+    "scientific_name": "Alauda arvensis",
+    "taxonomy": {
+      "order": "Passeriformes",
+      "family": "Alaudidae",
+      "family_common": "Larks",
+      "genus": "Alauda"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 7347,
+      "ebird_code": "skylar",
+      "banding_code": "EUSK",
+      "wikidata": "Q25961",
+      "avibase": "AVIBASE-ED2AC04E"
+    },
+    "size": {
+      "length_cm": { "min": 18.0, "max": 19.0 },
+      "wingspan_cm": null,
+      "mass_g": 37.3,
+      "wing_length_mm": 106.7,
+      "tail_length_mm": 67.6,
+      "beak_length_mm": 14.6,
+      "tarsus_length_mm": 23.6,
+      "hand_wing_index": 33.6,
+      "size_class": "small",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The Eurasian skylark (Alauda arvensis), commonly referred to in Europe as the lark, is a passerine bird in the lark family, Alaudidae. It is a widespread species found across Europe and the Palearctic with introduced populations in Australia, New Zealand, Canada, and on the Hawaiian Islands.",
+      "colors": { "primary": ["brown", "white"], "accent": [] },
+      "plumage": {
+        "adult": "Like most other larks, the Eurasian skylark is a rather dull-looking species, being mainly brown above and paler below. The tail and the rear edge of the wings are edged with white, which are visible when the bird is flying away, but not if it is heading towards the observer.",
+        "adult_male": null,
+        "adult_female": null,
+        "juvenile": null
+      },
+      "sexually_dimorphic": null,
+      "field_marks": []
+    },
+    "habitat": {
+      "primary": "Grassland",
+      "density": "open",
+      "description": "The Eurasian skylark was introduced to Vancouver Island off the west coast of Canada in 1903; additional birds were introduced in 1913. The numbers have subsequently declined due to loss of habitat, and in 2007 there were estimated to be only around 100 individuals spread over four small areas of the Saanich Peninsula."
+    },
+    "range": {
+      "summary": "This lark breeds across most of Europe and Asia and in the mountains of north Africa. It is mainly resident in the west of its range, but eastern populations are more migratory, moving further south in winter. Even in the milder west of its range, many birds move to lowlands and the coast in winter.",
+      "range_size_km2": 26018285,
+      "centroid": { "lat": 53.41, "lon": 76.7 },
+      "latitude": { "min": -46.24, "max": 71.13 },
+      "migration": "partial",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/b/bd/AlaudaArvensisIUCNver2019_1.png",
+        "page": "https://commons.wikimedia.org/wiki/File:AlaudaArvensisIUCNver2019_1.png",
+        "license": "CC BY-SA 3.0",
+        "credit": "SanoAK : Alexander Kürthy"
+      }
+    },
+    "ecology": {
+      "diet": "Omnivore",
+      "trophic_level": "Omnivore",
+      "diet_notes": "The Eurasian skylark walks over the ground searching for food on the soil surface. Its diet consists of insects and plant material such as seeds and young leaves.",
+      "lifestyle": "Terrestrial",
+      "clutch_size": 3.4,
+      "clutches_per_year": 2.0,
+      "egg_mass_g": 3.4,
+      "incubation_days": 11.5,
+      "fledging_days": 15.2,
+      "max_lifespan_years": 10.1
+    },
+    "population": {
+      "estimate": 36454980,
+      "estimate_ci95": { "low": 469258, "high": 3161346400 },
+      "estimate_scope": "global",
+      "trend": null
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/7408707/medium.jpeg",
+      "image_page": "https://www.inaturalist.org/photos/7408707",
+      "image_license": "cc-by",
+      "image_credit": "(c) Ani Sarkisyan, some rights reserved (CC BY), uploaded by Ani Sarkisyan",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/skylar"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/7347"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q25961"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Eurasian_skylark",
+        "revision": 1378764210
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Alauda arvensis",
+        "avonet": "Alauda arvensis",
+        "callaghan": "Alauda arvensis",
+        "bbs": null,
+        "amniote": "Alauda arvensis",
+        "inaturalist": "Alauda arvensis",
+        "wikipedia": "Eurasian skylark"
+      }
+    }
+  },
+  {
+    "id": "anas_wyvilliana",
+    "label": "Anas_wyvilliana",
+    "common_name": "Hawaiian Duck",
+    "scientific_name": "Anas wyvilliana",
+    "taxonomy": {
+      "order": "Anseriformes",
+      "family": "Anatidae",
+      "family_common": "Ducks, Geese, and Waterfowl",
+      "genus": "Anas"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 6956,
+      "ebird_code": "hawduc",
+      "banding_code": "HAWD",
+      "wikidata": "Q942157",
+      "avibase": "AVIBASE-250EA983"
+    },
+    "size": {
+      "length_cm": null,
+      "wingspan_cm": null,
+      "mass_g": 843.4,
+      "wing_length_mm": 220.0,
+      "tail_length_mm": 69.8,
+      "beak_length_mm": 47.2,
+      "tarsus_length_mm": 34.0,
+      "hand_wing_index": 46.1,
+      "size_class": "large",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The Hawaiian duck (Anas wyvilliana) or koloa is a species of bird in the family Anatidae that is endemic to the large islands of Hawaiʻi. Taxonomically, the koloa is closely allied with the mallard (A. platyrhynchos).",
+      "colors": { "primary": ["white", "orange"], "accent": ["green", "brown", "blue", "black"] },
+      "plumage": {
+        "adult": "The speculum feathers of both sexes are green to blue, bordered on both sides by white. The tail is dark overall, unlike the black-and-white tail of a mallard. The feet and legs are orange to yellow-orange.",
+        "adult_male": "Both male and female are mottled brown in color and resemble a female mallard. The males are usually bigger than the females, and have a darker head and neck. The bill is olive green in the male and dull orange with dark markings in the female.",
+        "adult_female": "The female is generally lighter-colored than the male and has plain back feathers. Seasonal plumage differences, individual variation, and variation between islands can make it difficult to differentiate between Hawaiian ducks, female mallards and hybrids of Hawaiian ducks and mallards.",
+        "juvenile": "A first-year male Hawaiian duck looks like an eclipse-plumaged male mallard."
+      },
+      "sexually_dimorphic": true,
+      "field_marks": ["black-and-white tail", "orange feet", "orange legs", "olive bill"]
+    },
+    "habitat": { "primary": "Riverine", "density": "open", "description": null },
+    "range": {
+      "summary": null,
+      "range_size_km2": 4181,
+      "centroid": { "lat": 20.92, "lon": -157.33 },
+      "latitude": { "min": 19.57, "max": 22.23 },
+      "migration": "sedentary",
+      "range_map": null
+    },
+    "ecology": {
+      "diet": "Omnivore",
+      "trophic_level": "Omnivore",
+      "diet_notes": "Hawaiian ducks are \"opportunistic feeders\". Their diet consists of freshwater vegetation, mollusks, insects, and other aquatic invertebrates.",
+      "lifestyle": "Generalist",
+      "clutch_size": 10.1,
+      "clutches_per_year": 1.0,
+      "egg_mass_g": 53.1,
+      "incubation_days": 26.5,
+      "fledging_days": 55.5,
+      "max_lifespan_years": 29.1
+    },
+    "population": {
+      "estimate": 95761,
+      "estimate_ci95": { "low": 1154, "high": 8960367 },
+      "estimate_scope": "global",
+      "trend": null
+    },
+    "conservation": { "iucn_status": "VU", "iucn_status_label": "Vulnerable" },
+    "media": {
+      "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/5795842/medium.jpg",
+      "image_page": "https://www.inaturalist.org/photos/5795842",
+      "image_license": "cc-by-nc",
+      "image_credit": "(c) Steven Mlodinow, some rights reserved (CC BY-NC), uploaded by Steven Mlodinow",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/hawduc"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/6956"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q942157"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Hawaiian_duck",
+        "revision": 1382330153
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Anas wyvilliana",
+        "avonet": "Anas wyvilliana",
+        "callaghan": "Anas wyvilliana",
+        "bbs": null,
+        "amniote": "Anas wyvilliana",
+        "inaturalist": "Anas wyvilliana",
+        "wikipedia": "Hawaiian duck"
+      }
+    }
+  },
+  {
+    "id": "acanthis_flammea",
+    "label": "Acanthis_flammea",
+    "common_name": "Redpoll",
+    "scientific_name": "Acanthis flammea",
+    "taxonomy": {
+      "order": "Passeriformes",
+      "family": "Fringillidae",
+      "family_common": "Finches, Euphonias, and Allies",
+      "genus": "Acanthis"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 145300,
+      "ebird_code": "redpol1",
+      "banding_code": "REDP",
+      "wikidata": "Q20754771",
+      "avibase": "AVIBASE-A2BB98A9"
+    },
+    "size": {
+      "length_cm": null,
+      "wingspan_cm": null,
+      "mass_g": 13.0,
+      "wing_length_mm": 75.5,
+      "tail_length_mm": 58.7,
+      "beak_length_mm": 11.4,
+      "tarsus_length_mm": 15.6,
+      "hand_wing_index": 31.1,
+      "size_class": "very small",
+      "measurements_inferred_from_relative": true
+    },
+    "appearance": {
+      "summary": "The redpoll (Acanthis flammea) is a species of small passerine bird in the finch family Fringillidae. It is the only species placed in the genus Acanthis.",
+      "colors": { "primary": ["brown", "red"], "accent": ["gray", "black", "yellow"] },
+      "plumage": {
+        "adult": "The redpoll is a small brownish-grey finch with dark streaks and a bright red patch on its forehead. It has a black bib and two pale stripes on the wings. The rump is streaked and there is a broad dark brown streak across the vent.",
+        "adult_male": "Males' breasts are often suffused with red.",
+        "adult_female": null,
+        "juvenile": null
+      },
+      "sexually_dimorphic": null,
+      "field_marks": [
+        "bright red patch",
+        "black bib",
+        "brown legs",
+        "yellowish bill",
+        "dark brown irises"
+      ]
+    },
+    "habitat": {
+      "primary": "Forest",
+      "density": "dense",
+      "description": "Its typical habitat is boreal forests of pines, spruces and larches."
+    },
+    "range": {
+      "summary": "The range of the redpoll extends through northern Europe and Asia to northern North America, Greenland and Iceland. It is a partial migrant, moving southward in late autumn and northward again in March and April.",
+      "range_size_km2": 19794268,
+      "centroid": { "lat": 64.52, "lon": 23.24 },
+      "latitude": { "min": 44.1, "max": 83.11 },
+      "migration": "partial",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/0/0b/AcanthisFlammeaIUCN.svg",
+        "page": "https://commons.wikimedia.org/wiki/File:AcanthisFlammeaIUCN.svg",
+        "license": "CC BY-SA 3.0",
+        "credit": "SanoAK : Alexander Kürthy"
+      }
+    },
+    "ecology": {
+      "diet": "Granivore",
+      "trophic_level": "Herbivore",
+      "diet_notes": "The diet is mostly very small seeds, especially those from birch trees (Betula). In the breeding season some invertebrates are also eaten.",
+      "lifestyle": "Generalist",
+      "clutch_size": 5.0,
+      "clutches_per_year": 1.8,
+      "egg_mass_g": 1.4,
+      "incubation_days": 10.5,
+      "fledging_days": 12.0,
+      "max_lifespan_years": 25.0
+    },
+    "population": {
+      "estimate": 255561375,
+      "estimate_ci95": { "low": 10934720, "high": 5438901236 },
+      "estimate_scope": "global",
+      "trend": null
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/226173/medium.jpg",
+      "image_page": "https://www.inaturalist.org/photos/226173",
+      "image_license": "cc-by-nc",
+      "image_credit": "(c) Bill Bouton, some rights reserved (CC BY-NC)",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/redpol1"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/145300"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q20754771"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Redpoll",
+        "revision": 1374724184
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Acanthis flammea",
+        "avonet": "Acanthis flammea",
+        "callaghan": "Acanthis flammea",
+        "bbs": null,
+        "amniote": "Acanthis flammea",
+        "inaturalist": "Acanthis flammea",
+        "wikipedia": "Redpoll"
+      }
+    }
+  },
+  {
+    "id": "actitis_macularius",
+    "label": "Actitis_macularius",
+    "common_name": "Spotted Sandpiper",
+    "scientific_name": "Actitis macularius",
+    "taxonomy": {
+      "order": "Charadriiformes",
+      "family": "Scolopacidae",
+      "family_common": "Sandpipers and Allies",
+      "genus": "Actitis"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 72458,
+      "ebird_code": "sposan",
+      "banding_code": "SPSA",
+      "wikidata": "Q389691",
+      "avibase": "AVIBASE-0D88C072"
+    },
+    "size": {
+      "length_cm": null,
+      "wingspan_cm": null,
+      "mass_g": 40.4,
+      "wing_length_mm": 100.4,
+      "tail_length_mm": 53.0,
+      "beak_length_mm": 25.7,
+      "tarsus_length_mm": 24.2,
+      "hand_wing_index": 47.5,
+      "size_class": "small",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The spotted sandpiper (Actitis macularius) is a small shorebird. Together with its sister species the common sandpiper (A. hypoleucos), it makes up the genus Actitis.",
+      "colors": { "primary": ["white", "yellow"], "accent": ["brown", "black", "orange"] },
+      "plumage": {
+        "adult": "Adults have short yellowish legs and an orange bill with a dark tip. The body is brown on top and white underneath with black spots. These spots vary in degree over the course of spotted sandpipers' lives, becoming especially prevalent around the breeding season.",
+        "adult_male": "Males and females exhibit similar physical measurements, but differ in weight; females tend to be about 20-25% heavier than males.",
+        "adult_female": "Generally, females with more \"spottiness\" were healthier than those who did not have as many spots.",
+        "juvenile": null
+      },
+      "sexually_dimorphic": false,
+      "field_marks": ["yellowish legs", "orange bill", "black spots", "white supercilium"]
+    },
+    "habitat": { "primary": "Wetland", "density": "open", "description": null },
+    "range": {
+      "summary": "Spotted sandpipers are a philopatric species. Their breeding habitat is near fresh water across most of Canada and the United States.",
+      "range_size_km2": 13627000,
+      "centroid": { "lat": 52.38, "lon": -107.73 },
+      "latitude": { "min": 32.24, "max": 69.69 },
+      "migration": "migratory",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/f/f4/Actitis_macularius_map.svg",
+        "page": "https://commons.wikimedia.org/wiki/File:Actitis_macularius_map.svg",
+        "license": "CC BY-SA 4.0",
+        "credit": "Cephas"
+      }
+    },
+    "ecology": {
+      "diet": "Aquatic predator",
+      "trophic_level": "Carnivore",
+      "diet_notes": "These birds forage on the ground or in water, picking up food by sight. They may also catch insects in flight.",
+      "lifestyle": "Terrestrial",
+      "clutch_size": 4.0,
+      "clutches_per_year": 1.8,
+      "egg_mass_g": 9.0,
+      "incubation_days": 20.5,
+      "fledging_days": 17.2,
+      "max_lifespan_years": 12.0
+    },
+    "population": {
+      "estimate": 21020647,
+      "estimate_ci95": { "low": 230880, "high": 1832957150 },
+      "estimate_scope": "global",
+      "trend": {
+        "label": "decreasing",
+        "pct_per_year": -1.412,
+        "ci95": { "low": -1.712, "high": -1.108 },
+        "period": "1966-2023",
+        "region": "Survey-wide (core)",
+        "n_routes": 2029,
+        "reliability_flags": {
+          "credibility": "Y",
+          "sample_size": null,
+          "precision": null,
+          "abundance": "Y"
+        }
+      }
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/46532647/medium.jpg",
+      "image_page": "https://www.inaturalist.org/photos/46532647",
+      "image_license": "cc-by-nc",
+      "image_credit": "(c) Jason Headley, some rights reserved (CC BY-NC), uploaded by Jason Headley",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/sposan"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "North American Breeding Bird Survey, Analysis Results 1966-2023 (USGS)",
+        "url": "https://www.sciencebase.gov/catalog/item/67aba702d34e329fb20457b1",
+        "license": "CC0 1.0 (US public domain)",
+        "used_for": ["population.trend"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/72458"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q389691"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Spotted_sandpiper",
+        "revision": 1380705852
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Actitis macularius",
+        "avonet": "Actitis macularius",
+        "callaghan": "Actitis macularius",
+        "bbs": "Spotted Sandpiper",
+        "amniote": "Actitis macularius",
+        "inaturalist": "Actitis macularius",
+        "wikipedia": "Spotted sandpiper"
+      }
+    }
+  },
+  {
+    "id": "aechmophorus_clarkii",
+    "label": "Aechmophorus_clarkii",
+    "common_name": "Clark's Grebe",
+    "scientific_name": "Aechmophorus clarkii",
+    "taxonomy": {
+      "order": "Podicipediformes",
+      "family": "Podicipedidae",
+      "family_common": "Grebes",
+      "genus": "Aechmophorus"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 4234,
+      "ebird_code": "clagre",
+      "banding_code": "CLGR",
+      "wikidata": "Q432327",
+      "avibase": "AVIBASE-D05FFEF7"
+    },
+    "size": {
+      "length_cm": null,
+      "wingspan_cm": { "min": 61.0, "max": 61.0 },
+      "mass_g": 1090.9,
+      "wing_length_mm": 195.4,
+      "tail_length_mm": 34.0,
+      "beak_length_mm": 77.9,
+      "tarsus_length_mm": 76.6,
+      "hand_wing_index": 41.8,
+      "size_class": "large",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "Clark's grebe (Aechmophorus clarkii) is a North American waterbird species in the grebe family. Until the 1980s, it was thought to be a pale morph of the western grebe, which it resembles in size, range, and behavior.",
+      "colors": { "primary": ["white", "yellow"], "accent": ["green"] },
+      "plumage": {
+        "adult": "Clark's grebe closely resembles the western grebe and occurs in the same colonies together with it. Storer and Nuechterlein in 1992, following earlier morphological studies by Storer and others, define the species as being distinguished from the western grebe by an overall paler plumage on its back, as well as a larger portion of its face covered in white, as it extends above the eyes, rather than just below them. A distinguishing feature is its bill, which is bright yellow in the US, whereas the Western Grebe's bill is greenish-yellow in the US, which had been noted by others.",
+        "adult_male": null,
+        "adult_female": null,
+        "juvenile": "In juveniles, the plumage is again similar to the Western Grebe, however it is also paler compared to the greyer Western species."
+      },
+      "sexually_dimorphic": null,
+      "field_marks": ["white face"]
+    },
+    "habitat": { "primary": "Wetland", "density": "open", "description": null },
+    "range": {
+      "summary": "Being waterbirds, they require bodies of water that offer the necessary food and shelter that they need to thrive—usually lakes or suitable wetlands—that are also in proximity to suitable tree cover that they can use for nesting. Clark's grebes occur seasonally throughout the majority of Western America, with a distribution ranging as far south as Mexico, and reaching as far north as British Columbia and Saskatchewan.",
+      "range_size_km2": 3589069,
+      "centroid": { "lat": 41.16, "lon": -110.88 },
+      "latitude": { "min": 18.07, "max": 53.31 },
+      "migration": "migratory",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/f/f9/Clarks_grebe_distribution_map.png",
+        "page": "https://commons.wikimedia.org/wiki/File:Clarks_grebe_distribution_map.png",
+        "license": "CC BY-SA 3.0",
+        "credit": "Andrey Ostroverkhov"
+      }
+    },
+    "ecology": {
+      "diet": "Aquatic predator",
+      "trophic_level": "Carnivore",
+      "diet_notes": "Thought to be a fish specialist in the early 20th century as a result of the examination of their pellets and stomach contents, it was shown by 1962 that Clark's grebe is actually an opportunist when it comes to the food it eats, and is less picky with its selection than previously imagined. This means that the species will actually consume a wide variety of things such as salamanders, crustaceans, polychaete worms and insects while diving and foraging for their preferred small fish, so long as they fit the size constraints of the bill.",
+      "lifestyle": "Aquatic",
+      "clutch_size": 3.0,
+      "clutches_per_year": 1.2,
+      "egg_mass_g": 43.5,
+      "incubation_days": 23.0,
+      "fledging_days": 70.0,
+      "max_lifespan_years": 14.0
+    },
+    "population": {
+      "estimate": 1561115,
+      "estimate_ci95": { "low": 17417, "high": 126146291 },
+      "estimate_scope": "global",
+      "trend": {
+        "label": "stable",
+        "pct_per_year": -0.102,
+        "ci95": { "low": -2.125, "high": 1.362 },
+        "period": "1967-2023",
+        "region": "Survey-wide (core)",
+        "n_routes": 267,
+        "reliability_flags": {
+          "credibility": "Y",
+          "sample_size": null,
+          "precision": null,
+          "abundance": "Y"
+        }
+      }
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/244752349/medium.jpg",
+      "image_page": "https://www.inaturalist.org/photos/244752349",
+      "image_license": "cc-by-nc",
+      "image_credit": "(c) Scott Baxter, some rights reserved (CC BY-NC), uploaded by Scott Baxter",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/clagre"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "North American Breeding Bird Survey, Analysis Results 1966-2023 (USGS)",
+        "url": "https://www.sciencebase.gov/catalog/item/67aba702d34e329fb20457b1",
+        "license": "CC0 1.0 (US public domain)",
+        "used_for": ["population.trend"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/4234"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q432327"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Clark%27s_grebe",
+        "revision": 1356495085
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": ["BBS reports one combined trend for Western & Clark's Grebe."],
+      "matched_names": {
+        "ebird": "Aechmophorus clarkii",
+        "avonet": "Aechmophorus clarkii",
+        "callaghan": "Aechmophorus clarkii",
+        "bbs": "Western & Clark's Grebe",
+        "amniote": "Aechmophorus clarkii",
+        "inaturalist": "Aechmophorus clarkii",
+        "wikipedia": "Clark's grebe"
+      }
+    }
+  },
+  {
+    "id": "aegolius_acadicus",
+    "label": "Aegolius_acadicus",
+    "common_name": "Northern Saw-whet Owl",
+    "scientific_name": "Aegolius acadicus",
+    "taxonomy": {
+      "order": "Strigiformes",
+      "family": "Strigidae",
+      "family_common": "Owls",
+      "genus": "Aegolius"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 20356,
+      "ebird_code": "nswowl",
+      "banding_code": "NSWO",
+      "wikidata": "Q638019",
+      "avibase": "AVIBASE-26BA25EF"
+    },
+    "size": {
+      "length_cm": { "min": 17.0, "max": 22.0 },
+      "wingspan_cm": null,
+      "mass_g": 100.7,
+      "wing_length_mm": 135.2,
+      "tail_length_mm": 78.0,
+      "beak_length_mm": 18.2,
+      "tarsus_length_mm": 23.6,
+      "hand_wing_index": 29.8,
+      "size_class": "medium",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The northern saw-whet owl (Aegolius acadicus) is a species of small owl in the family Strigidae. The species is native to North America. Saw-whet owls of the genus Aegolius are some of the smallest owl species in North America. They can be found in dense thickets, often at eye level, although they can also be found some 20 ft (6.1 m) up.",
+      "colors": { "primary": ["white", "brown"], "accent": ["pink", "buff", "red", "rufous"] },
+      "plumage": {
+        "adult": "Northern saw-whet owls have porphyrin pigments in their flight feathers. When exposed to a UV light, feathers on the ventral side of the wing fluoresce a neon pink. The northern saw-whet owl has a round, light, white face with brown and cream streaks; they also have a dark beak and yellow eyes.",
+        "adult_male": null,
+        "adult_female": "Northern saw-whet owls do not exhibit sexual dimorphism in their plumage, so are often sexed by size dimorphism—females are larger than males.",
+        "juvenile": "Juveniles have a dark brown head and wings, and a tawny rust-colored breast and belly."
+      },
+      "sexually_dimorphic": true,
+      "field_marks": [
+        "white face",
+        "brown and cream streaks",
+        "yellow eyes",
+        "white spots",
+        "dark brown head"
+      ]
+    },
+    "habitat": {
+      "primary": "Forest",
+      "density": "semi-open",
+      "description": "Their range covers most of North America south of the boreal forest, including southeastern and southcentral Alaska, southern Canada, most of the United States and the central mountains in Mexico. Although there are abundant populations in the Northern and Western Regions of North America, in some counties of North Carolina, it is currently listed as a threatened species due to a decline in suitable habitat."
+    },
+    "range": {
+      "summary": "The bird's habitat is coniferous forests, sometimes mixed or deciduous woods, across North America. Most birds nest in dense coniferous forests near wetlands during the breeding season, but may also breed in mixed-deciduous forests at the southern edge of their range in the eastern United States. Wintering birds prefer conifer stands or shrub thickets near water, but may occasionally be found in mixed-deciduous forest.",
+      "range_size_km2": 5712892,
+      "centroid": { "lat": 46.64, "lon": -101.55 },
+      "latitude": { "min": 17.47, "max": 61.96 },
+      "migration": "migratory",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/4/47/Aegolius_acadicus_map.svg",
+        "page": "https://commons.wikimedia.org/wiki/File:Aegolius_acadicus_map.svg",
+        "license": "CC BY-SA 4.0",
+        "credit": "Cephas"
+      }
+    },
+    "ecology": {
+      "diet": "Vertivore",
+      "trophic_level": "Carnivore",
+      "diet_notes": "The northern saw-whet owl has vertically asymmetrical ears and different shapes of the ear openings. Because the sound reaches the ears at a different time and is of different intensity, the northern saw-whet owl can very precisely localize its prey.",
+      "lifestyle": "Insessorial",
+      "clutch_size": 5.5,
+      "clutches_per_year": 1.0,
+      "egg_mass_g": 10.2,
+      "incubation_days": 27.0,
+      "fledging_days": 30.2,
+      "max_lifespan_years": 17.5
+    },
+    "population": {
+      "estimate": 336152,
+      "estimate_ci95": { "low": 3530, "high": 32839843 },
+      "estimate_scope": "global",
+      "trend": null
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/28927383/medium.jpg",
+      "image_page": "https://www.inaturalist.org/photos/28927383",
+      "image_license": "cc-by-nc",
+      "image_credit": "(c) kevinwallace, some rights reserved (CC BY-NC), uploaded by kevinwallace",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/nswowl"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/20356"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q638019"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Northern_saw-whet_owl",
+        "revision": 1357853052
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Aegolius acadicus",
+        "avonet": "Aegolius acadicus",
+        "callaghan": "Aegolius acadicus",
+        "bbs": null,
+        "amniote": "Aegolius acadicus",
+        "inaturalist": "Aegolius acadicus",
+        "wikipedia": "Northern saw-whet owl"
+      }
+    }
+  },
+  {
+    "id": "aegolius_funereus",
+    "label": "Aegolius_funereus",
+    "common_name": "Boreal Owl",
+    "scientific_name": "Aegolius funereus",
+    "taxonomy": {
+      "order": "Strigiformes",
+      "family": "Strigidae",
+      "family_common": "Owls",
+      "genus": "Aegolius"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 20359,
+      "ebird_code": "borowl",
+      "banding_code": "BOOW",
+      "wikidata": "Q174466",
+      "avibase": "AVIBASE-8AB4EAF6"
+    },
+    "size": {
+      "length_cm": { "min": 21.0, "max": 25.0 },
+      "wingspan_cm": { "min": 55.0, "max": 58.0 },
+      "mass_g": 137.2,
+      "wing_length_mm": 169.1,
+      "tail_length_mm": 102.5,
+      "beak_length_mm": 18.2,
+      "tarsus_length_mm": 23.4,
+      "hand_wing_index": 31.5,
+      "size_class": "medium",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The boreal owl or Tengmalm's owl (Aegolius funereus) is a small owl in the \"true owl\" family Strigidae. It is known as the boreal owl or, more rarely, Richardson's owl after Sir John Richardson, in North America, and as Tengmalm's owl in Europe and Asia, after the Swedish naturalist Peter Gustaf Tengmalm.",
+      "colors": { "primary": ["white", "brown"], "accent": ["olive", "yellow", "buff", "rufous"] },
+      "plumage": {
+        "adult": "The plumage is brown above, with conspicuous pearly-white spots on the back and wings (giving it its Danish name of perleugle, \"pearl owl\"), and whitish underparts with rust-coloured streaks. Its large head has yellow eyes and an olive-brown crown with small white droplets and larger central spots. The dull white facial disc is framed with a dark border and white \"eyebrows\" often described as giving the owl a \"surprised\" expression.",
+        "adult_male": null,
+        "adult_female": "Both sexes are similar in appearance, though females are larger.",
+        "juvenile": "Juveniles, at about 3 weeks old, have a completely dull, chocolate-brown upperparts and underparts, with a dark brown facial disc bordered by black and white markings near the bill."
+      },
+      "sexually_dimorphic": false,
+      "field_marks": [
+        "white spots",
+        "whitish underparts",
+        "yellow eyes",
+        "olive-brown crown",
+        "russet-brown streaks",
+        "light yellow beak"
+      ]
+    },
+    "habitat": {
+      "primary": "Forest",
+      "density": "dense",
+      "description": "Breeding habitats include boreal forests of black spruce, white spruce, birch, and aspen across northern North America and the Palearctic, and in mountain ranges such as the Alps and the Rockies. Nests can be found in aspen and mixed forests, while individuals roost in conifers of about 6 metres high."
+    },
+    "range": {
+      "summary": "The boreal owl breeds in dense boreal, subalpine forest as well as mixed woodland. The preferred habitats are old-growth forests as they provide shelter from avian predators and an abundance of prey.",
+      "range_size_km2": 23596075,
+      "centroid": { "lat": 57.12, "lon": 32.73 },
+      "latitude": { "min": 32.16, "max": 70.23 },
+      "migration": "partial",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/c/cc/Aegolius_funereus_dis.png",
+        "page": "https://commons.wikimedia.org/wiki/File:Aegolius_funereus_dis.png",
+        "license": "CC BY-SA 3.0",
+        "credit": "original first version of map made by Achim Raschka , version by IUCN 2019.1 made by SanoAK: Alexander Kürthy"
+      }
+    },
+    "ecology": {
+      "diet": "Vertivore",
+      "trophic_level": "Carnivore",
+      "diet_notes": "This small owl eats mainly voles and other mammals (such as mice, chipmunks, other squirrels, gophers, moles, shrews, and bats), but also birds as well as small amphibians, insects (such as beetles), and other invertebrates. In North America, they have been observed preying on southern red-backed voles, western heather voles, jumping mice, northern pocket gophers, and northern flying squirrels.",
+      "lifestyle": "Insessorial",
+      "clutch_size": 5.1,
+      "clutches_per_year": 1.0,
+      "egg_mass_g": 12.5,
+      "incubation_days": 27.8,
+      "fledging_days": 31.7,
+      "max_lifespan_years": 15.9
+    },
+    "population": {
+      "estimate": 1253650,
+      "estimate_ci95": { "low": 15356, "high": 113054838 },
+      "estimate_scope": "global",
+      "trend": null
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/43710040/medium.jpg",
+      "image_page": "https://www.inaturalist.org/photos/43710040",
+      "image_license": "cc-by-nc",
+      "image_credit": "(c) Геннадий, some rights reserved (CC BY-NC), uploaded by Геннадий",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/borowl"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/20359"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q174466"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Boreal_owl",
+        "revision": 1381625480
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Aegolius funereus",
+        "avonet": "Aegolius funereus",
+        "callaghan": "Aegolius funereus",
+        "bbs": null,
+        "amniote": "Aegolius funereus",
+        "inaturalist": "Aegolius funereus",
+        "wikipedia": "Boreal owl"
+      }
+    }
+  },
+  {
+    "id": "aethia_cristatella",
+    "label": "Aethia_cristatella",
+    "common_name": "Crested Auklet",
+    "scientific_name": "Aethia cristatella",
+    "taxonomy": {
+      "order": "Charadriiformes",
+      "family": "Alcidae",
+      "family_common": "Auks, Murres, and Puffins",
+      "genus": "Aethia"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 4542,
+      "ebird_code": "creauk",
+      "banding_code": "CRAU",
+      "wikidata": "Q1166020",
+      "avibase": "AVIBASE-3DC4EBB8"
+    },
+    "size": {
+      "length_cm": { "min": 34.0, "max": 50.0 },
+      "wingspan_cm": null,
+      "mass_g": 259.4,
+      "wing_length_mm": 139.4,
+      "tail_length_mm": 38.0,
+      "beak_length_mm": 21.1,
+      "tarsus_length_mm": 27.4,
+      "hand_wing_index": 44.1,
+      "size_class": "large",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The crested auklet (Aethia cristatella) is a small seabird of the family Alcidae, distributed throughout the northern Pacific and the Bering Sea. The species feeds by diving in deep waters, eating krill and a variety of small marine animals.",
+      "colors": { "primary": ["yellow", "black"], "accent": ["orange", "red", "white", "gray"] },
+      "plumage": {
+        "adult": "They have a reddish-orange and yellow tipped bill, yellowish white irises, and white auricular plumes from their eyes to their ears. Their bodies, wings, and tails are primarily dark sooty grey, while their legs and feet are grey and claws black. Crested auklets are known for their forehead crests, which is made of black forward-curving feathers.",
+        "adult_male": "The males and females are very similar, although the females have slightly smaller and less curved bills, additionally slightly smaller crests.",
+        "adult_female": null,
+        "juvenile": "Juveniles are similar to winter adults, but without auricular and crest plumes."
+      },
+      "sexually_dimorphic": null,
+      "field_marks": ["white irises", "bright orange bill"]
+    },
+    "habitat": {
+      "primary": "Marine",
+      "density": "open",
+      "description": "Their habitats consist of slopes, boulder fields, lava flows, and sea cliffs."
+    },
+    "range": {
+      "summary": "Crested auklets are found throughout the northern Pacific Ocean and Bering Sea. They are particularly prevalent during the non-breeding winter months along the Aleutian Islands, Kuril Islands and the Russian island of Sakhalin.",
+      "range_size_km2": 479141,
+      "centroid": { "lat": 55.91, "lon": 31.33 },
+      "latitude": { "min": 46.33, "max": 66.24 },
+      "migration": "migratory",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/3/3f/Aethia_cristatella_map.svg",
+        "page": "https://commons.wikimedia.org/wiki/File:Aethia_cristatella_map.svg",
+        "license": "CC BY-SA 4.0",
+        "credit": "Cephas"
+      }
+    },
+    "ecology": {
+      "diet": "Aquatic predator",
+      "trophic_level": "Carnivore",
+      "diet_notes": "Crested auklets primarily forage in deep waters, however sometimes in areas closer to the shore, but always in large flocks. Little is known about the winter diets, however, it is suggested that they feed on a variety of marine invertebrates.",
+      "lifestyle": "Aquatic",
+      "clutch_size": 1.0,
+      "clutches_per_year": 1.0,
+      "egg_mass_g": 47.6,
+      "incubation_days": 34.0,
+      "fledging_days": 32.0,
+      "max_lifespan_years": 10.8
+    },
+    "population": {
+      "estimate": 18787174,
+      "estimate_ci95": { "low": 264166, "high": 1269479192 },
+      "estimate_scope": "global",
+      "trend": null
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://static.inaturalist.org/photos/158977300/medium.jpg",
+      "image_page": "https://www.inaturalist.org/photos/158977300",
+      "image_license": null,
+      "image_credit": "(c) ivanparr, all rights reserved, uploaded by ivanparr",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/creauk"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/4542"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q1166020"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Crested_auklet",
+        "revision": 1380660935
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Aethia cristatella",
+        "avonet": "Aethia cristatella",
+        "callaghan": "Aethia cristatella",
+        "bbs": null,
+        "amniote": "Aethia cristatella",
+        "inaturalist": "Aethia cristatella",
+        "wikipedia": "Crested auklet"
+      }
+    }
+  },
+  {
+    "id": "aethia_psittacula",
+    "label": "Aethia_psittacula",
+    "common_name": "Parakeet Auklet",
+    "scientific_name": "Aethia psittacula",
+    "taxonomy": {
+      "order": "Charadriiformes",
+      "family": "Alcidae",
+      "family_common": "Auks, Murres, and Puffins",
+      "genus": "Aethia"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 4543,
+      "ebird_code": "parauk",
+      "banding_code": "PAAU",
+      "wikidata": "Q1262009",
+      "avibase": "AVIBASE-2B46719D"
+    },
+    "size": {
+      "length_cm": null,
+      "wingspan_cm": null,
+      "mass_g": 270.0,
+      "wing_length_mm": 146.2,
+      "tail_length_mm": 39.0,
+      "beak_length_mm": 20.1,
+      "tarsus_length_mm": 29.4,
+      "hand_wing_index": 41.1,
+      "size_class": "large",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The parakeet auklet (Aethia psittacula) is a small seabird of the North Pacific. Parakeet Auklets used to be placed on its own in the genus Cyclorrhynchus (Kaup, 1829) but recent morphological and genetic evidence suggest it should be placed in the genus Aethia, making them closely related to crested auklets and least auklets. It is associated with the boreal waters of Alaska, Kamchatka and Siberia.",
+      "colors": { "primary": ["white", "orange"], "accent": [] },
+      "plumage": {
+        "adult": "The upward bend of the beak has been observed to provide advantages in picking up small food pieces from the sea bottom as well as in assisting in the disintegration of larger food objects. The bird's plumage is dark above and white below. with a single white plume projecting back from the eye. There is a small amount of variation between breeding and winter plumage.",
+        "adult_male": null,
+        "adult_female": null,
+        "juvenile": null
+      },
+      "sexually_dimorphic": null,
+      "field_marks": ["orange bill"]
+    },
+    "habitat": { "primary": "Marine", "density": "open", "description": null },
+    "range": {
+      "summary": null,
+      "range_size_km2": 400570,
+      "centroid": { "lat": 56.09, "lon": -57.81 },
+      "latitude": { "min": 46.63, "max": 66.76 },
+      "migration": "migratory",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/8/85/Aethia_psittacula_map.svg",
+        "page": "https://commons.wikimedia.org/wiki/File:Aethia_psittacula_map.svg",
+        "license": "CC BY-SA 4.0",
+        "credit": "Cephas"
+      }
+    },
+    "ecology": {
+      "diet": "Aquatic predator",
+      "trophic_level": "Carnivore",
+      "diet_notes": null,
+      "lifestyle": "Aquatic",
+      "clutch_size": 1.0,
+      "clutches_per_year": null,
+      "egg_mass_g": 47.9,
+      "incubation_days": 35.0,
+      "fledging_days": 35.0,
+      "max_lifespan_years": null
+    },
+    "population": {
+      "estimate": 6593384,
+      "estimate_ci95": { "low": 71446, "high": 530366174 },
+      "estimate_scope": "global",
+      "trend": null
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/9814371/medium.jpg",
+      "image_page": "https://www.inaturalist.org/photos/9814371",
+      "image_license": "cc-by-nc",
+      "image_credit": "(c) James A. Giroux, some rights reserved (CC BY-NC), uploaded by James A. Giroux",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/parauk"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/4543"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q1262009"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Parakeet_auklet",
+        "revision": 1372670214
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Aethia psittacula",
+        "avonet": "Aethia psittacula",
+        "callaghan": "Aethia psittacula",
+        "bbs": null,
+        "amniote": "Aethia psittacula",
+        "inaturalist": "Aethia psittacula",
+        "wikipedia": "Parakeet auklet"
+      }
+    }
+  },
+  {
+    "id": "agapornis_roseicollis",
+    "label": "Agapornis_roseicollis",
+    "common_name": "Rosy-faced Lovebird",
+    "scientific_name": "Agapornis roseicollis",
+    "taxonomy": {
+      "order": "Psittaciformes",
+      "family": "Psittaculidae",
+      "family_common": "Old World Parrots",
+      "genus": "Agapornis"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 19079,
+      "ebird_code": "peflov",
+      "banding_code": "RFLO",
+      "wikidata": "Q632213",
+      "avibase": "AVIBASE-31C03CB8"
+    },
+    "size": {
+      "length_cm": { "min": 17.0, "max": 18.0 },
+      "wingspan_cm": null,
+      "mass_g": 53.8,
+      "wing_length_mm": 100.8,
+      "tail_length_mm": 45.8,
+      "beak_length_mm": 19.4,
+      "tarsus_length_mm": 13.4,
+      "hand_wing_index": 40.7,
+      "size_class": "medium",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The rosy-faced lovebird (Agapornis roseicollis), also known as the rosy-collared or peach-faced lovebird, is a species of lovebird native to the Namibian savanna woodlands. Loud and constant chirpers, these birds are very social animals and often congregate in small groups in the wild.",
+      "colors": { "primary": ["pink", "green"], "accent": ["blue", "brown", "gray"] },
+      "plumage": {
+        "adult": "Wild birds are mostly green with a blue rump. The face and throat are pink, darkest on the forehead and above the eye. The bill is horn-coloured, the iris is brown, and the legs and feet are grey.",
+        "adult_male": null,
+        "adult_female": null,
+        "juvenile": "Juvenile birds have a pale pink face and throat, a greenish fore crown and crown, and the beak has a brownish base."
+      },
+      "sexually_dimorphic": null,
+      "field_marks": [
+        "blue rump",
+        "pink face",
+        "pink throat",
+        "brown iris",
+        "gray feet",
+        "gray legs"
+      ]
+    },
+    "habitat": {
+      "primary": "Shrubland",
+      "density": "semi-open",
+      "description": "Escapes from captivity are frequent in many parts of the world and feral birds dwell in metropolitan Phoenix, Arizona, where they live in a variety of habitats, both urban and rural."
+    },
+    "range": {
+      "summary": "The rosy-faced lovebird inhabits dry, open country in southwest Africa. Its range extends from southwest Angola across most of Namibia to the lower Orange River valley in northwest South Africa. It lives up to 1,600 metres (5,200 ft) above sea level in broad-leaved woodland, semi-desert, and mountainous areas. It is dependent on the presence of water sources and gathers around pools to drink.",
+      "range_size_km2": 455619,
+      "centroid": { "lat": -20.62, "lon": 16.11 },
+      "latitude": { "min": -29.62, "max": -10.74 },
+      "migration": "sedentary",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/8/8c/Peachfaced_lovebird_distribution2.gif",
+        "page": "https://commons.wikimedia.org/wiki/File:Peachfaced_lovebird_distribution2.gif",
+        "license": "CC BY 1.0",
+        "credit": "The original uploader was Wikitoast at Norwegian Wikipedia ."
+      }
+    },
+    "ecology": {
+      "diet": "Granivore",
+      "trophic_level": "Herbivore",
+      "diet_notes": "The diet consists mainly of seeds and berries. When food is plentiful, the birds may gather in flocks containing hundreds of individuals.",
+      "lifestyle": "Terrestrial",
+      "clutch_size": 5.0,
+      "clutches_per_year": null,
+      "egg_mass_g": 4.0,
+      "incubation_days": 23.3,
+      "fledging_days": 42.8,
+      "max_lifespan_years": null
+    },
+    "population": {
+      "estimate": 9835504,
+      "estimate_ci95": { "low": 103913, "high": 867185084 },
+      "estimate_scope": "global",
+      "trend": null
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://static.inaturalist.org/photos/397224666/medium.jpeg",
+      "image_page": "https://www.inaturalist.org/photos/397224666",
+      "image_license": null,
+      "image_credit": "(c) Christian Langner, all rights reserved, uploaded by Christian Langner",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/peflov"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/19079"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q632213"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Rosy-faced_lovebird",
+        "revision": 1378896711
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Agapornis roseicollis",
+        "avonet": "Agapornis roseicollis",
+        "callaghan": "Agapornis roseicollis",
+        "bbs": null,
+        "amniote": "Agapornis roseicollis",
+        "inaturalist": "Agapornis roseicollis",
+        "wikipedia": "Rosy-faced lovebird"
+      }
+    }
+  },
+  {
+    "id": "agelaius_phoeniceus",
+    "label": "Agelaius_phoeniceus",
+    "common_name": "Red-winged Blackbird",
+    "scientific_name": "Agelaius phoeniceus",
+    "taxonomy": {
+      "order": "Passeriformes",
+      "family": "Icteridae",
+      "family_common": "Troupials and Allies",
+      "genus": "Agelaius"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 9744,
+      "ebird_code": "rewbla",
+      "banding_code": "RWBL",
+      "wikidata": "Q754043",
+      "avibase": "AVIBASE-C86D078E"
+    },
+    "size": {
+      "length_cm": { "min": 17.0, "max": 18.0 },
+      "wingspan_cm": { "min": 31.0, "max": 40.0 },
+      "mass_g": 50.8,
+      "wing_length_mm": 118.0,
+      "tail_length_mm": 88.9,
+      "beak_length_mm": 22.7,
+      "tarsus_length_mm": 28.0,
+      "hand_wing_index": 24.0,
+      "size_class": "medium",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The red-winged blackbird (Agelaius phoeniceus) is a passerine bird of the family Icteridae found in most of North America and much of Central America. It breeds from Alaska and Newfoundland south to Florida, the Gulf of Mexico, Mexico, and Guatemala, with isolated populations in western El Salvador, northwestern Honduras, and northwestern Costa Rica. It may winter as far north as Pennsylvania and British Columbia, but northern populations are generally migratory, moving south to Mexico and the Southern United States. Claims have been made that it is the most abundant living land bird in North America, as bird-counting censuses of wintering red-winged blackbirds sometimes show that loose flocks can number in excess of a million birds per flock and the full number of breeding pairs across North and Central America may exceed 250 million in peak years.",
+      "colors": { "primary": ["red", "yellow"], "accent": ["brown", "black", "pink", "orange"] },
+      "plumage": {
+        "adult": "The eyes, bill, and feet are all black. It acquires its adult plumage only after the breeding season of the year following its birth when it is between thirteen and fifteen months of age. In flight, when the field marks are not easily seen, the red-winged blackbird can be distinguished from less closely related icterids such as common grackle and brown-headed cowbird by its different silhouette and undulating flight.",
+        "adult_male": "The common name for the red-winged blackbird is taken from the mainly black adult male's distinctive red shoulder patches, or epaulets, which are visible when the bird is flying or displaying. At rest, the male also shows a pale yellow wingbar. The spots of males less than one year old, generally subordinate, are smaller and more orange than those of adults.",
+        "adult_female": "The female is blackish-brown and paler below. The upper parts of the female are brown, while the lower parts are covered by an intense white and dark veining; also presents a whitish superciliary list. According to Crawford (1977), females exhibit a salmon-pink stain on the shoulders and a light pink color on the face and below this when they are a year old, while older females show a stain usually more crimson on the shoulders and a darker pink hue on and under the face.",
+        "juvenile": "Young birds resemble the female, but are paler below and have buff feather fringes. Unlike most North American passerines which develop their adult plumage in their first year of life so that the one-year-old and the oldest individual are indistinguishable in the breeding season, the red-winged blackbird does not."
+      },
+      "sexually_dimorphic": true,
+      "field_marks": [
+        "red shoulder",
+        "pale yellow wingbar",
+        "black eyes",
+        "yellow stripes",
+        "red spot"
+      ]
+    },
+    "habitat": {
+      "primary": "Wetland",
+      "density": "open",
+      "description": "The red-winged blackbird inhabits open grassy areas. It generally prefers wetlands and inhabits both freshwater and saltwater marshes, particularly if cattail is present."
+    },
+    "range": {
+      "summary": "The red-winged blackbird is widely spread throughout North America, except in the arid desert, high mountain ranges, and arctic or dense afforestation regions. It breeds from central-eastern Alaska and Yukon in the northwest, and Newfoundland in the northeast, to northern Costa Rica in the south, and from the Atlantic to the Pacific. Northern populations migrate to the southern United States, but those that breed there, in Mexico, and in Central America are sedentary.",
+      "range_size_km2": 13703227,
+      "centroid": { "lat": 44.62, "lon": -102.04 },
+      "latitude": { "min": 9.66, "max": 67.41 },
+      "migration": "migratory",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/6/60/Agelaius_phoeniceus.svg",
+        "page": "https://commons.wikimedia.org/wiki/File:Agelaius_phoeniceus.svg",
+        "license": "CC BY-SA 3.0",
+        "credit": "Cephas"
+      }
+    },
+    "ecology": {
+      "diet": "Granivore",
+      "trophic_level": "Herbivore",
+      "diet_notes": "The red-winged blackbird is omnivorous. It feeds primarily on plant materials, including seeds from weeds and waste grain such as corn and rice, but about a quarter of its diet consists of insects and other small animals, and considerably more so during breeding season.",
+      "lifestyle": "Generalist",
+      "clutch_size": 3.3,
+      "clutches_per_year": 2.0,
+      "egg_mass_g": 4.0,
+      "incubation_days": 12.0,
+      "fledging_days": 16.1,
+      "max_lifespan_years": 20.0
+    },
+    "population": {
+      "estimate": 418284484,
+      "estimate_ci95": { "low": 100159133, "high": 1739096158 },
+      "estimate_scope": "global",
+      "trend": {
+        "label": "decreasing",
+        "pct_per_year": -0.644,
+        "ci95": { "low": -0.743, "high": -0.55 },
+        "period": "1966-2023",
+        "region": "Survey-wide (core)",
+        "n_routes": 4646,
+        "reliability_flags": {
+          "credibility": null,
+          "sample_size": null,
+          "precision": null,
+          "abundance": null
+        }
+      }
+    },
+    "conservation": { "iucn_status": "LC", "iucn_status_label": "Least Concern" },
+    "media": {
+      "image_url": "https://static.inaturalist.org/photos/368048127/medium.jpg",
+      "image_page": "https://www.inaturalist.org/photos/368048127",
+      "image_license": null,
+      "image_credit": "(c) sdrov, all rights reserved, uploaded by sdrov",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/rewbla"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "North American Breeding Bird Survey, Analysis Results 1966-2023 (USGS)",
+        "url": "https://www.sciencebase.gov/catalog/item/67aba702d34e329fb20457b1",
+        "license": "CC0 1.0 (US public domain)",
+        "used_for": ["population.trend"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/9744"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q754043"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Red-winged_blackbird",
+        "revision": 1380702177
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Agelaius phoeniceus",
+        "avonet": "Agelaius phoeniceus",
+        "callaghan": "Agelaius phoeniceus",
+        "bbs": "Red-winged Blackbird",
+        "amniote": "Agelaius phoeniceus",
+        "inaturalist": "Agelaius phoeniceus",
+        "wikipedia": "Red-winged blackbird"
+      }
+    }
+  },
+  {
+    "id": "agelaius_tricolor",
+    "label": "Agelaius_tricolor",
+    "common_name": "Tricolored Blackbird",
+    "scientific_name": "Agelaius tricolor",
+    "taxonomy": {
+      "order": "Passeriformes",
+      "family": "Icteridae",
+      "family_common": "Troupials and Allies",
+      "genus": "Agelaius"
+    },
+    "external_ids": {
+      "inaturalist_taxon": 9743,
+      "ebird_code": "tribla",
+      "banding_code": "TRBL",
+      "wikidata": "Q890921",
+      "avibase": "AVIBASE-80285D5C"
+    },
+    "size": {
+      "length_cm": null,
+      "wingspan_cm": null,
+      "mass_g": 57.9,
+      "wing_length_mm": 113.2,
+      "tail_length_mm": 83.0,
+      "beak_length_mm": 22.2,
+      "tarsus_length_mm": 26.7,
+      "hand_wing_index": 31.2,
+      "size_class": "medium",
+      "measurements_inferred_from_relative": false
+    },
+    "appearance": {
+      "summary": "The tricolored blackbird (Agelaius tricolor) is a passerine bird of the family Icteridae. Its range is limited to the coastal areas of the Pacific coast of North America, from Northern California in the U.S. (with occasional strays into Oregon), to upper Baja California in Mexico.",
+      "colors": { "primary": ["red", "white"], "accent": [] },
+      "plumage": null,
+      "sexually_dimorphic": null,
+      "field_marks": ["white stripes", "red shoulder"]
+    },
+    "habitat": {
+      "primary": "Wetland",
+      "density": "semi-open",
+      "description": "The tricolor originally could be found in the marshes of California, nesting in wetland cattails and bulrushes. In the 1930s, over 93% of the tricolor's colonies were nested in freshwater marshes, but by the early twenty-first century, only 35% of colonies could be found in wetlands."
+    },
+    "range": {
+      "summary": "The tricolored blackbird nests in colonies, but scholars disagree on whether the costs outweigh the benefits of these breeding habits. Nonetheless, nesting in colonies makes the tricolor susceptible to environmental changes.",
+      "range_size_km2": 113510,
+      "centroid": { "lat": 36.78, "lon": -120.31 },
+      "latitude": { "min": 29.84, "max": 47.51 },
+      "migration": "partial",
+      "range_map": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/9/92/Agelaius_tricolor_map.svg",
+        "page": "https://commons.wikimedia.org/wiki/File:Agelaius_tricolor_map.svg",
+        "license": "CC BY-SA 3.0",
+        "credit": "Cephas"
+      }
+    },
+    "ecology": {
+      "diet": "Invertivore",
+      "trophic_level": "Omnivore",
+      "diet_notes": null,
+      "lifestyle": "Terrestrial",
+      "clutch_size": 3.2,
+      "clutches_per_year": 2.0,
+      "egg_mass_g": 3.8,
+      "incubation_days": 11.0,
+      "fledging_days": 11.5,
+      "max_lifespan_years": 13.2
+    },
+    "population": {
+      "estimate": 1638584,
+      "estimate_ci95": { "low": 17098, "high": 150407043 },
+      "estimate_scope": "global",
+      "trend": {
+        "label": "decreasing",
+        "pct_per_year": -3.144,
+        "ci95": { "low": -4.947, "high": -0.163 },
+        "period": "1968-2023",
+        "region": "Survey-wide (core)",
+        "n_routes": 87,
+        "reliability_flags": {
+          "credibility": null,
+          "sample_size": null,
+          "precision": null,
+          "abundance": null
+        }
+      }
+    },
+    "conservation": { "iucn_status": "EN", "iucn_status_label": "Endangered" },
+    "media": {
+      "image_url": "https://static.inaturalist.org/photos/361687843/medium.jpg",
+      "image_page": "https://www.inaturalist.org/photos/361687843",
+      "image_license": null,
+      "image_credit": "(c) Nancy Christensen, all rights reserved, uploaded by Nancy Christensen",
+      "image_source": "iNaturalist"
+    },
+    "sources": [
+      {
+        "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+        "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+        "license": "Free to use with attribution (eBird API terms)",
+        "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+        "record_url": "https://ebird.org/species/tribla"
+      },
+      {
+        "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+        "url": "https://doi.org/10.6084/m9.figshare.16586228",
+        "license": "CC BY 4.0",
+        "used_for": [
+          "size",
+          "habitat.primary",
+          "habitat.density",
+          "range",
+          "ecology.diet",
+          "ecology.trophic_level",
+          "ecology.lifestyle"
+        ]
+      },
+      {
+        "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+        "url": "https://doi.org/10.5281/zenodo.4723365",
+        "license": "CC BY 4.0",
+        "used_for": ["population.estimate"]
+      },
+      {
+        "name": "North American Breeding Bird Survey, Analysis Results 1966-2023 (USGS)",
+        "url": "https://www.sciencebase.gov/catalog/item/67aba702d34e329fb20457b1",
+        "license": "CC0 1.0 (US public domain)",
+        "used_for": ["population.trend"]
+      },
+      {
+        "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+        "url": "https://doi.org/10.6084/m9.figshare.3563457",
+        "license": "CC0 1.0",
+        "used_for": [
+          "ecology.clutch_size",
+          "ecology.egg_mass_g",
+          "ecology.incubation_days",
+          "ecology.fledging_days",
+          "ecology.max_lifespan_years"
+        ]
+      },
+      {
+        "name": "iNaturalist taxa API",
+        "url": "https://api.inaturalist.org/v1/docs/",
+        "license": "Taxon data free to use; each photo carries its own license (see media)",
+        "used_for": ["external_ids.inaturalist_taxon", "media"],
+        "record_url": "https://www.inaturalist.org/taxa/9743"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/",
+        "license": "CC0 1.0",
+        "used_for": ["conservation", "range.range_map"],
+        "record_url": "https://www.wikidata.org/wiki/Q890921"
+      },
+      {
+        "name": "English Wikipedia",
+        "url": "https://en.wikipedia.org/",
+        "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+        "used_for": [
+          "appearance",
+          "size.length_cm",
+          "size.wingspan_cm",
+          "habitat.description",
+          "range.summary",
+          "ecology.diet_notes"
+        ],
+        "record_url": "https://en.wikipedia.org/wiki/Tricolored_blackbird",
+        "revision": 1340775629
+      }
+    ],
+    "meta": {
+      "schema_version": "1.0",
+      "notes": [],
+      "matched_names": {
+        "ebird": "Agelaius tricolor",
+        "avonet": "Agelaius tricolor",
+        "callaghan": "Agelaius tricolor",
+        "bbs": "Tricolored Blackbird",
+        "amniote": "Agelaius tricolor",
+        "inaturalist": "Agelaius tricolor",
+        "wikipedia": "Tricolored blackbird"
+      }
+    }
+  }
+]

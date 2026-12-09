@@ -1,0 +1,46 @@
+.wrap {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  /* Room under the header strip, so a tilted card's corner does not touch it. */
+  margin-top: 18px;
+}
+.columns {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+  /* auto-fit: two columns when there is room, one when there is not. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+}
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.footer {
+  min-width: 0;
+}
+
+/* A very wide page: the cards flow into three or four newspaper columns instead of two
+   stretched ones, left column's cards first, so the page fills the window. */
+@container (min-width: 1000px) {
+  .columns {
+    display: block;
+    columns: 3;
+    column-gap: 18px;
+  }
+  .column {
+    display: contents;
+  }
+  .column > * {
+    break-inside: avoid;
+    margin-bottom: 18px;
+  }
+}
+@container (min-width: 1500px) {
+  .columns {
+    columns: 4;
+  }
+}

@@ -1,0 +1,58 @@
+.card {
+  border: var(--border-tint);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--ink-label);
+}
+.line {
+  font-family: var(--font-hand);
+  font-size: 20px;
+  line-height: 1.2;
+}
+/* The same bar as the dashboard's "SPOTTED" note; this one slides as photos finish. */
+.track {
+  height: 10px;
+  background: var(--row);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+.bar {
+  height: 100%;
+  background: var(--slate-active);
+  transition: width var(--fade) ease-out;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin-left: auto;
+}
+/* Hundreds of rows stay inside this box; the page around it does not grow. */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(50vh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 2px solid var(--row);
+}

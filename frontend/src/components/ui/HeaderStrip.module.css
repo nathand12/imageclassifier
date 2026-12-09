@@ -1,0 +1,20 @@
+.strip {
+  border: var(--border-strip);
+  border-radius: var(--radius-strip);
+  background: var(--paper);
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  padding: 10px 14px;
+  margin: 0;
+}
+
+/* The frame focuses the heading by script after navigation (for screen readers).
+   A heading is not interactive, so it draws no focus ring. */
+.strip:focus,
+.strip:focus-visible {
+  outline: none;
+}

@@ -1,0 +1,43 @@
+.pick {
+  display: block;
+  cursor: pointer;
+}
+.hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  font-family: var(--font-hand);
+  font-size: 20px;
+  color: var(--ink-soft);
+}
+/* Something is being dragged over the box. */
+.over {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+/* The picture box is inside a label, so the label gets the focus ring of its hidden input. */
+.pick:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 14px;
+}
+.preview > img {
+  object-fit: contain;
+}
+.fileRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.fileName {
+  min-width: 0;
+}
+.choices {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}

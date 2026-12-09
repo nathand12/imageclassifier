@@ -1,0 +1,38 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-height: 44px;
+  height: 100%;
+  padding: 12px 14px;
+  background: var(--paper);
+  border: var(--border-tint);
+  border-radius: var(--radius-card);
+  text-decoration: none;
+  color: inherit;
+}
+.card:hover {
+  background: var(--row);
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.2;
+}
+.detail {
+  font-family: var(--font-hand);
+  font-size: 17px;
+  color: var(--ink-soft);
+}
+.seen {
+  margin-top: 4px;
+  font-family: var(--font-hand);
+  font-size: 18px;
+}

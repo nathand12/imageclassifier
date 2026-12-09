@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest'
+import { HABITAT_PHOTOS, HABITAT_ROWS, getHabitat, hasUsablePhoto } from './habitats'
+
+describe('getHabitat', () => {
+  const table: [string, string, string][] = [
+    ['Forest', 'forest', 'forest'],
+    ['Woodland', 'woodland', 'forest'],
+    ['Shrubland', 'shrubland', 'shrubland'],
+    ['Grassland', 'grassland', 'grassland'],
+    ['Wetland', 'wetland', 'wetland'],
+    ['Riverine', 'river', 'river'],
+    ['Coastal', 'coast', 'coast'],
+    ['Marine', 'ocean', 'ocean'],
+    ['Desert', 'desert', 'desert'],
+    ['Rock', 'rocky ground', 'rock'],
+    ['Human Modified', 'open country', 'meadow'],
+  ]
+
+  it.each(table)('maps %s to label %s and photo %s', (value, label, photoId) => {
+    const habitat = getHabitat(value)
+    expect(habitat.label).toBe(label)
+    expect(habitat.photoId).toBe(photoId)
+  })
+
+  it('ignores case and surrounding spaces', () => {
+    expect(getHabitat('  fOREST ').photoId).toBe('forest')
+  })
+
+  it('gives the sky photo and no label for unknown or null', () => {
+    expect(getHabitat('Tundra')).toEqual({ photoId: 'sky', label: null, name: null })
+    expect(getHabitat(null)).toEqual({ photoId: 'sky', label: null, name: null })
+  })
+
+  it('puts the density word before the label', () => {
+    expect(getHabitat('Forest', 'open').name).toBe('open forest')
+    expect(getHabitat('Forest', 'semi-open').name).toBe('semi-open forest')
+  })
+
+  it('has a photo entry for every id used by the table', () => {
+    for (const row of HABITAT_ROWS) expect(HABITAT_PHOTOS[row.photoId].file).toMatch(/\.jpg$/)
+    expect(HABITAT_PHOTOS.sky.alt).not.toBe('')
+  })
+})
+
+describe('hasUsablePhoto', () => {
+  it('is false until a credit and license are filled in', () => {
+    expect(hasUsablePhoto(HABITAT_PHOTOS.forest)).toBe(false)
+    expect(
+      hasUsablePhoto({ ...HABITAT_PHOTOS.forest, credit: 'A', source: 'B', license: 'CC BY 4.0' }),
+    ).toBe(true)
+  })
+})

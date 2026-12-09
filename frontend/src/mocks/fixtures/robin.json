@@ -1,0 +1,220 @@
+{
+  "id": "turdus_migratorius",
+  "label": "Turdus_migratorius",
+  "common_name": "American Robin",
+  "scientific_name": "Turdus migratorius",
+  "taxonomy": {
+    "order": "Passeriformes",
+    "family": "Turdidae",
+    "family_common": "Thrushes and Allies",
+    "genus": "Turdus"
+  },
+  "external_ids": {
+    "inaturalist_taxon": 12727,
+    "ebird_code": "amerob",
+    "banding_code": "AMRO",
+    "wikidata": "Q460967",
+    "avibase": "AVIBASE-D77E4B41"
+  },
+  "size": {
+    "length_cm": {
+      "min": 23.0,
+      "max": 28.0
+    },
+    "wingspan_cm": {
+      "min": 31.0,
+      "max": 41.0
+    },
+    "mass_g": 78.5,
+    "wing_length_mm": 127.0,
+    "tail_length_mm": 95.7,
+    "beak_length_mm": 23.4,
+    "tarsus_length_mm": 32.7,
+    "hand_wing_index": 29.0,
+    "size_class": "medium",
+    "measurements_inferred_from_relative": false
+  },
+  "appearance": {
+    "summary": "The American robin (Turdus migratorius) is a migratory bird of the true thrush genus and Turdidae, the wider thrush family. It is named after the European robin because of its reddish-orange breast, though the two species are not closely related, with the European robin belonging to the Old World flycatcher family.",
+    "colors": {
+      "primary": ["brown", "white"],
+      "accent": ["black", "orange", "red", "rufous"]
+    },
+    "plumage": {
+      "adult": "The head varies from jet black to gray, with white eye arcs and white supercilia. The throat is white with black streaks, and the belly and undertail coverts are white. The adult has a brown back and a reddish-orange breast, varying from a rich red maroon to peachy orange.",
+      "adult_male": null,
+      "adult_female": "The sexes are similar, but females tend to be duller in color than males, with a brown tint to the head, brown upperparts, and less-bright underparts.",
+      "juvenile": "Juveniles are paler in color than adult males and have dark spots on their breasts and whitish wing coverts. First-year birds are not easily distinguishable from adults, but they tend to be duller, with first-year males resembling adult females, and a small percentage retain a few juvenile wing coverts or other feathers."
+    },
+    "sexually_dimorphic": false,
+    "field_marks": [
+      "white eye arcs",
+      "white supercilia",
+      "white throat",
+      "black streaks",
+      "white belly",
+      "white undertail coverts"
+    ]
+  },
+  "habitat": {
+    "primary": "Forest",
+    "density": "open",
+    "description": "The breeding habitat is woodland and more open farmland and urban areas. Its winter habitat is similar but includes more open areas."
+  },
+  "range": {
+    "summary": "The species breeds throughout most of North America, from Alaska and Canada southward to northern Florida and Mexico. While robins occasionally overwinter in the northern part of the United States and southern Canada, most migrate to winter south of Canada from Florida and the Gulf Coast to central Mexico, as well as along the Pacific Coast.",
+    "range_size_km2": 16455946,
+    "centroid": {
+      "lat": 50.87,
+      "lon": -106.8
+    },
+    "latitude": {
+      "min": 15.92,
+      "max": 70.58
+    },
+    "migration": "migratory",
+    "range_map": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/d/da/Turdus_migratorius_map.svg",
+      "page": "https://commons.wikimedia.org/wiki/File:Turdus_migratorius_map.svg",
+      "license": "CC BY-SA 4.0",
+      "credit": "Cephas"
+    }
+  },
+  "ecology": {
+    "diet": "Invertivore",
+    "trophic_level": "Omnivore",
+    "diet_notes": "The diet generally consists of around 40 percent small invertebrates (mainly insects), such as earthworms, beetle grubs, caterpillars, and grasshoppers, and 60 percent wild and cultivated fruits and berries. Their ability to switch to berries allows them to winter much farther north than most other North American thrushes.",
+    "lifestyle": "Generalist",
+    "clutch_size": 3.4,
+    "clutches_per_year": 2.5,
+    "egg_mass_g": 6.7,
+    "incubation_days": 13.0,
+    "fledging_days": 14.3,
+    "max_lifespan_years": 17.0
+  },
+  "population": {
+    "estimate": 561290332,
+    "estimate_ci95": {
+      "low": 141360196,
+      "high": 2187840521
+    },
+    "estimate_scope": "global",
+    "trend": {
+      "label": "stable",
+      "pct_per_year": 0.067,
+      "ci95": {
+        "low": -0.021,
+        "high": 0.155
+      },
+      "period": "1966-2023",
+      "region": "Survey-wide (core)",
+      "n_routes": 4472,
+      "reliability_flags": {
+        "credibility": null,
+        "sample_size": null,
+        "precision": null,
+        "abundance": null
+      }
+    }
+  },
+  "conservation": {
+    "iucn_status": "LC",
+    "iucn_status_label": "Least Concern"
+  },
+  "media": {
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/34859026/medium.jpg",
+    "image_page": "https://www.inaturalist.org/photos/34859026",
+    "image_license": "cc-by-nc",
+    "image_credit": "(c) John D Reynolds, some rights reserved (CC BY-NC), uploaded by John D Reynolds",
+    "image_source": "iNaturalist"
+  },
+  "sources": [
+    {
+      "name": "eBird/Clements taxonomy (Cornell Lab of Ornithology)",
+      "url": "https://api.ebird.org/v2/ref/taxonomy/ebird",
+      "license": "Free to use with attribution (eBird API terms)",
+      "used_for": ["common_name", "taxonomy", "external_ids.ebird_code"],
+      "record_url": "https://ebird.org/species/amerob"
+    },
+    {
+      "name": "AVONET (Tobias et al. 2022, Ecology Letters 25:581-597)",
+      "url": "https://doi.org/10.6084/m9.figshare.16586228",
+      "license": "CC BY 4.0",
+      "used_for": [
+        "size",
+        "habitat.primary",
+        "habitat.density",
+        "range",
+        "ecology.diet",
+        "ecology.trophic_level",
+        "ecology.lifestyle"
+      ]
+    },
+    {
+      "name": "Global abundance estimates for 9,700 bird species (Callaghan et al. 2021, PNAS)",
+      "url": "https://doi.org/10.5281/zenodo.4723365",
+      "license": "CC BY 4.0",
+      "used_for": ["population.estimate"]
+    },
+    {
+      "name": "North American Breeding Bird Survey, Analysis Results 1966-2023 (USGS)",
+      "url": "https://www.sciencebase.gov/catalog/item/67aba702d34e329fb20457b1",
+      "license": "CC0 1.0 (US public domain)",
+      "used_for": ["population.trend"]
+    },
+    {
+      "name": "Amniote life-history database (Myhrvold et al. 2015, Ecology 96:3109)",
+      "url": "https://doi.org/10.6084/m9.figshare.3563457",
+      "license": "CC0 1.0",
+      "used_for": [
+        "ecology.clutch_size",
+        "ecology.egg_mass_g",
+        "ecology.incubation_days",
+        "ecology.fledging_days",
+        "ecology.max_lifespan_years"
+      ]
+    },
+    {
+      "name": "iNaturalist taxa API",
+      "url": "https://api.inaturalist.org/v1/docs/",
+      "license": "Taxon data free to use; each photo carries its own license (see media)",
+      "used_for": ["external_ids.inaturalist_taxon", "media"],
+      "record_url": "https://www.inaturalist.org/taxa/12727"
+    },
+    {
+      "name": "Wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0 1.0",
+      "used_for": ["conservation", "range.range_map"],
+      "record_url": "https://www.wikidata.org/wiki/Q460967"
+    },
+    {
+      "name": "English Wikipedia",
+      "url": "https://en.wikipedia.org/",
+      "license": "CC BY-SA 4.0 (text excerpts; attribute the article URL)",
+      "used_for": [
+        "appearance",
+        "size.length_cm",
+        "size.wingspan_cm",
+        "habitat.description",
+        "range.summary",
+        "ecology.diet_notes"
+      ],
+      "record_url": "https://en.wikipedia.org/wiki/American_robin",
+      "revision": 1381598590
+    }
+  ],
+  "meta": {
+    "schema_version": "1.0",
+    "notes": [],
+    "matched_names": {
+      "ebird": "Turdus migratorius",
+      "avonet": "Turdus migratorius",
+      "callaghan": "Turdus migratorius",
+      "bbs": "American Robin",
+      "amniote": "Turdus migratorius",
+      "inaturalist": "Turdus migratorius",
+      "wikipedia": "American robin"
+    }
+  }
+}

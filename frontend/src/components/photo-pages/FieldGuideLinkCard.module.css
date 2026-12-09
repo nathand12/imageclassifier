@@ -1,0 +1,8 @@
+.link {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

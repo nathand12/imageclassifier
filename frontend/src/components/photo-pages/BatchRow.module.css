@@ -1,0 +1,86 @@
+/* A row fades in when it appears and each time its state changes (BatchUploadCard gives it
+   a new key then). Rows far outside the scrolling box are not laid out or painted. */
+.item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 52px;
+  animation: arrive var(--fade) ease-out;
+}
+@keyframes arrive {
+  from {
+    opacity: 0.25;
+  }
+}
+.row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 4px 8px;
+  border-bottom: 2px solid var(--row);
+  color: inherit;
+  text-decoration: none;
+}
+.link:hover {
+  background: var(--row);
+}
+.link:focus-visible {
+  outline-offset: -3px;
+}
+.thumb {
+  display: block;
+  width: 44px;
+  height: 33px;
+  object-fit: cover;
+  background: var(--no-photo);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+/* The photo being uploaded: its empty picture box breathes slowly. */
+.busy {
+  animation: breathe 1.4s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to {
+    background: var(--tab);
+  }
+}
+.name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-hand);
+  font-size: 19px;
+  line-height: 1.2;
+}
+.state {
+  max-width: 14em;
+  text-align: right;
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--ink-soft);
+}
+.found {
+  color: var(--ink);
+  font-weight: 700;
+}
+.review {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.failed {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.retry {
+  min-height: 44px;
+  padding: 0 6px;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -1,0 +1,16 @@
+.text {
+  font-family: var(--font-hand);
+  line-height: 1.25;
+}
+.sm {
+  font-size: 18px;
+}
+.md {
+  font-size: 20px;
+}
+.lg {
+  font-size: 22px;
+}
+.italic {
+  font-style: italic;
+}

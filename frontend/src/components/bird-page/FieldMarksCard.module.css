@@ -1,0 +1,12 @@
+.list {
+  margin: 0;
+  padding-left: 22px;
+}
+.plumage {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--ink-label);
+}
