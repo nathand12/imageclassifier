@@ -1,3 +1,6 @@
+import numpy as np
+from PIL import Image, ImageFilter
+
 from species_info import photos
 
 
@@ -88,3 +91,31 @@ def test_sex_comes_from_the_observation_annotation():
     assert photos._sex({"annotations": [{"controlled_attribute_id": 9,
                                          "controlled_value_id": 10}]}) == "female"
     assert photos._sex({}) is None
+
+
+def test_lead_with_moves_one_photo_and_keeps_the_rest_in_order():
+    chosen = [{"page": "a"}, {"page": "b"}, {"page": "c"}]
+    assert [p["page"] for p in photos.lead_with(chosen, "c")] == ["c", "a", "b"]
+    assert photos.lead_with(chosen, None) == chosen
+    assert photos.lead_with(chosen, "gone") == chosen
+
+
+def _bird_image(low: int, high: int) -> Image.Image:
+    """Stripes, 400 px wide: strong edges when low and high differ."""
+    stripes = np.where(np.arange(400) // 8 % 2, low, high).astype("uint8")
+    return Image.fromarray(np.tile(stripes, (300, 1)))
+
+
+def test_clarity_prefers_sharp_large_and_well_lit_birds():
+    box = {"x1": 0, "y1": 0, "x2": 400, "y2": 300}
+    good = _bird_image(60, 200)
+    assert photos.clarity(good, box, 400) > 0.6
+    assert photos.clarity(good.filter(ImageFilter.GaussianBlur(6)), box, 400) < 0.1
+    assert photos.clarity(_bird_image(0, 20), box, 400) == 0  # too dark
+    small = {"x1": 0, "y1": 0, "x2": 60, "y2": 60}
+    assert photos.clarity(good, small, 400) < photos.clarity(good, box, 400)
+
+
+def test_quality_needs_both_a_sure_name_and_a_clear_picture():
+    assert photos.quality({"score": 0.9, "clarity": 0.9}) > photos.quality({"score": 1, "clarity": 0.3})
+    assert photos.quality({"score": 0.2, "clarity": 1}) < photos.quality({"score": 0.9, "clarity": 0.5})

@@ -3,7 +3,7 @@ name = "species-info"
 version = "0.1.0"
 description = "Builds species_info.json (traits, range, population, appearance) for the bird classifier's species from open datasets"
 requires-python = ">=3.11"
-dependencies = ["requests>=2.31", "openpyxl>=3.1"]
+dependencies = ["requests>=2.31", "openpyxl>=3.1", "numpy>=1.26", "pillow>=10"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5"]

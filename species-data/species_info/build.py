@@ -11,7 +11,7 @@ from species_info import photos
 from species_info import text as tx
 from species_info.http import Http
 from species_info.names import label_to_scientific
-from species_info.sources import bulk, web
+from species_info.sources import bulk, states, web
 
 SCHEMA_VERSION = "1.0"
 ALL_SOURCES = {**bulk.SOURCES, **web.SOURCES}
@@ -81,6 +81,7 @@ class Builder:
         self.callaghan = bulk.Callaghan(http)
         self.bbs = bulk.BreedingBirdSurvey(http)
         self.amniote = bulk.Amniote(http)
+        self.states = states.load()
 
     def _common_guess(self, label: str) -> str | None:
         """English name before iNaturalist is consulted: eBird's, else the classifier's."""
@@ -174,6 +175,7 @@ class Builder:
                     chosen = photos.most_visible(scored) or pool[:1]
             else:
                 chosen = pool[: photos.MAX_PHOTOS]
+            chosen = photos.lead_with(chosen, self.overrides.get(label, {}).get("photo_first"))
             found[label]["photos"] = [photos.finish(p) for p in chosen]
             stats[f"{len(chosen)} photos"] += 1
             if i % 25 == 0 or i == len(labels):
@@ -277,6 +279,7 @@ class Builder:
                 "primary": av.get("habitat"),
                 "density": av.get("habitat_density"),
                 "description": tx.habitat_sentences(habitat_text, exclude=range_summary),
+                "also": ov.get("habitat_also", []),
             },
             "range": {
                 "summary": range_summary,
@@ -289,6 +292,8 @@ class Builder:
                 else None,
                 "migration": av.get("migration"),
                 "range_map": range_map,
+                # State or province -> reports, only where the bird is regularly seen.
+                "states": self.states.get(str(inat.get("id")), {}),
             },
             "ecology": {
                 "diet": av.get("trophic_niche"),

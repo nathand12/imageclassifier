@@ -1,10 +1,15 @@
 {
-  "_comment": "Per-label fixes for names that differ between sources. former_names: older scientific names, used for every source. split_from: parent species, used only for AVONET traits (noted in meta.notes). Also: scientific_name, inaturalist, ebird, avonet (scientific names), bbs (English name), wikipedia (article title).",
+  "_comment": "Per-label fixes for names that differ between sources. former_names: older scientific names, used for every source. split_from: parent species, used only for AVONET traits (noted in meta.notes). Also: scientific_name, inaturalist, ebird, avonet (scientific names), bbs (English name), wikipedia (article title). habitat_also: further habitats besides the one AVONET gives (it never says Desert). photo_first: the page of the photo to lead with, where the measured order opens with a poor one.",
   "Aechmophorus_clarkii": {
     "bbs": "Western & Clark's Grebe"
   },
   "Aechmophorus_occidentalis": {
     "bbs": "Western & Clark's Grebe"
+  },
+  "Amphispiza_bilineata": {
+    "habitat_also": [
+      "Desert"
+    ]
   },
   "Anarhynchus_mongolus": {
     "split_from": "Charadrius mongolus"
@@ -27,12 +32,33 @@
   "Ardea_ibis": {
     "split_from": "Bubulcus ibis"
   },
+  "Artemisiospiza_belli": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Artemisiospiza_nevadensis": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
   "Astur_atricapillus": {
-    "split_from": "Accipiter gentilis"
+    "split_from": "Accipiter gentilis",
+    "photo_first": "https://www.inaturalist.org/photos/12651287"
   },
   "Astur_cooperii": {
     "former_names": [
       "Accipiter cooperii"
+    ]
+  },
+  "Athene_cunicularia": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Auriparus_flaviceps": {
+    "habitat_also": [
+      "Desert"
     ]
   },
   "Botaurus_exilis": {
@@ -40,24 +66,139 @@
       "Ixobrychus exilis"
     ]
   },
+  "Callipepla_gambelii": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Callipepla_squamata": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Calothorax_lucifer": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Calypte_costae": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Campylorhynchus_brunneicapillus": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Cardinalis_sinuatus": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Chordeiles_acutipennis": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Colaptes_chrysoides": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Columbina_inca": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Corvus_cryptoleucus": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
   "Daptrius_chimachima": {
     "former_names": [
       "Milvago chimachima"
     ]
   },
+  "Dryobates_scalaris": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
   "Empidonax_difficilis": {
     "bbs": "Cordilleran & Pacific-slope Flycatcher"
+  },
+  "Eremophila_alpestris": {
+    "habitat_also": [
+      "Desert"
+    ]
   },
   "Euthlypis_lachrymosa": {
     "former_names": [
       "Basileuterus lachrymosus"
     ]
   },
+  "Falco_mexicanus": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Geococcyx_californianus": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
   "Gygis_candida": {
     "split_from": "Gygis alba"
   },
+  "Icterus_parisorum": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Lanius_ludovicianus": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
   "Larus_vegae": {
     "split_from": "Larus argentatus"
+  },
+  "Leiothlypis_luciae": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Melanerpes_uropygialis": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Melozone_aberti": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Melozone_fusca": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Micrathene_whitneyi": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Myiarchus_cinerascens": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Myiarchus_tyrannulus": {
+    "habitat_also": [
+      "Desert"
+    ]
   },
   "Nannus_hiemalis": {
     "former_names": [
@@ -72,9 +213,45 @@
   "Numenius_hudsonicus": {
     "split_from": "Numenius phaeopus"
   },
+  "Parabuteo_unicinctus": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
   "Periporphyrus_celaeno": {
     "former_names": [
       "Rhodothraupis celaeno"
+    ],
+    "photo_first": "https://www.inaturalist.org/photos/159112581"
+  },
+  "Peucaea_carpalis": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Phainopepla_nitens": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Phalaenoptilus_nuttallii": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Polioptila_melanura": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Pterocles_exustus": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Pyrocephalus_rubinus": {
+    "habitat_also": [
+      "Desert"
     ]
   },
   "Ramosomyia_violiceps": {
@@ -83,9 +260,24 @@
       "Amazilia violiceps"
     ]
   },
+  "Salpinctes_obsoletus": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Sayornis_saya": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
   "Setophaga_aestiva": {
     "split_from": "Setophaga petechia",
     "bbs": "Yellow Warbler"
+  },
+  "Spizella_breweri": {
+    "habitat_also": [
+      "Desert"
+    ]
   },
   "Strix_virgata": {
     "former_names": [
@@ -93,15 +285,162 @@
     ]
   },
   "Sturnella_lilianae": {
-    "split_from": "Sturnella magna"
+    "split_from": "Sturnella magna",
+    "habitat_also": [
+      "Desert"
+    ]
   },
   "Sula_brewsteri": {
     "split_from": "Sula leucogaster"
+  },
+  "Toxostoma_bendirei": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Toxostoma_crissale": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Toxostoma_curvirostre": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Toxostoma_lecontei": {
+    "habitat_also": [
+      "Desert"
+    ]
   },
   "Tyto_furcata": {
     "split_from": "Tyto alba"
   },
   "Vireo_swainsoni": {
     "split_from": "Vireo gilvus"
+  },
+  "Vireo_vicinior": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Zenaida_asiatica": {
+    "habitat_also": [
+      "Desert"
+    ]
+  },
+  "Buteo_swainsoni": {
+    "photo_first": "https://www.inaturalist.org/photos/413285358"
+  },
+  "Leuconotopicus_borealis": {
+    "photo_first": "https://www.inaturalist.org/photos/620663870"
+  },
+  "Sitta_pygmaea": {
+    "photo_first": "https://www.inaturalist.org/photos/157189241"
+  },
+  "Asio_otus": {
+    "photo_first": "https://www.inaturalist.org/photos/56530053"
+  },
+  "Pitangus_sulphuratus": {
+    "photo_first": "https://www.inaturalist.org/photos/180567882"
+  },
+  "Chaetura_pelagica": {
+    "photo_first": "https://www.inaturalist.org/photos/693430012"
+  },
+  "Catharus_bicknelli": {
+    "photo_first": "https://www.inaturalist.org/photos/10433664"
+  },
+  "Himatione_sanguinea": {
+    "photo_first": "https://www.inaturalist.org/photos/171738733"
+  },
+  "Leiothlypis_peregrina": {
+    "photo_first": "https://www.inaturalist.org/photos/759751064"
+  },
+  "Sturnella_magna": {
+    "photo_first": "https://www.inaturalist.org/photos/641763682"
+  },
+  "Vermivora_chrysoptera": {
+    "photo_first": "https://www.inaturalist.org/photos/133390073"
+  },
+  "Paroreomyza_montana": {
+    "photo_first": "https://www.inaturalist.org/photos/171723756"
+  },
+  "Calidris_subruficollis": {
+    "photo_first": "https://www.inaturalist.org/photos/158954074"
+  },
+  "Uria_lomvia": {
+    "photo_first": "https://www.inaturalist.org/photos/588697352"
+  },
+  "Pagophila_eburnea": {
+    "photo_first": "https://www.inaturalist.org/photos/101349388"
+  },
+  "Hydrobates_leucorhous": {
+    "photo_first": "https://www.inaturalist.org/photos/332865331"
+  },
+  "Thectocercus_acuticaudatus": {
+    "photo_first": "https://www.inaturalist.org/photos/355685518"
+  },
+  "Bulweria_bulwerii": {
+    "photo_first": "https://www.inaturalist.org/photos/519395662"
+  },
+  "Gallinago_delicata": {
+    "photo_first": "https://www.inaturalist.org/photos/358271076"
+  },
+  "Melopsittacus_undulatus": {
+    "photo_first": "https://www.inaturalist.org/photos/554029690"
+  },
+  "Zosterops_simplex": {
+    "photo_first": "https://www.inaturalist.org/photos/628161864"
+  },
+  "Psittacara_mitratus": {
+    "photo_first": "https://www.inaturalist.org/photos/412458192"
+  },
+  "Setophaga_discolor": {
+    "photo_first": "https://www.inaturalist.org/photos/189730921"
+  },
+  "Colaptes_auratus": {
+    "photo_first": "https://www.inaturalist.org/photos/675989599"
+  },
+  "Turdus_rufopalliatus": {
+    "photo_first": "https://www.inaturalist.org/photos/750484648"
+  },
+  "Heliomaster_constantii": {
+    "photo_first": "https://www.inaturalist.org/photos/213484837"
+  },
+  "Cygnus_atratus": {
+    "photo_first": "https://www.inaturalist.org/photos/741432212"
+  },
+  "Psittacara_erythrogenys": {
+    "photo_first": "https://www.inaturalist.org/photos/616159363"
+  },
+  "Fregata_minor": {
+    "photo_first": "https://www.inaturalist.org/photos/5344029"
+  },
+  "Clangula_hyemalis": {
+    "photo_first": "https://www.inaturalist.org/photos/603900924"
+  },
+  "Setophaga_pinus": {
+    "photo_first": "https://www.inaturalist.org/photos/636267810"
+  },
+  "Nyctidromus_albicollis": {
+    "photo_first": "https://www.inaturalist.org/photos/181676113"
+  },
+  "Falco_columbarius": {
+    "photo_first": "https://www.inaturalist.org/photos/613182970"
+  },
+  "Botaurus_lentiginosus": {
+    "photo_first": "https://www.inaturalist.org/photos/483295286"
+  },
+  "Euodice_cantans": {
+    "photo_first": "https://www.inaturalist.org/photos/75857402"
+  },
+  "Cyanocorax_morio": {
+    "photo_first": "https://www.inaturalist.org/photos/432073674"
+  },
+  "Cypseloides_niger": {
+    "photo_first": "https://www.inaturalist.org/photos/3536729"
+  },
+  "Tringa_solitaria": {
+    "photo_first": "https://www.inaturalist.org/photos/216126337"
   }
 }

@@ -7,19 +7,23 @@ whose license allows commercial use and that carry a credit are considered (``we
 With a model service URL, every candidate is run through the project's own detector and
 classifier (``POST /classify``). A photo counts as clear when the detector finds the bird at a
 useful size and the classifier names the right species with confidence: if the model cannot
-tell what it is, a person flicking through the field guide probably can't either. Results are
-cached in ``<cache>/photo_scores`` so a rebuild does not classify again.
+tell what it is, a person flicking through the field guide probably can't either. The bird must
+also look good to a person: `clarity` measures how sharp, large and well lit it is. Results are
+cached in ``<cache>`` so a rebuild does not classify again.
 """
 
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import numpy as np
 import requests
+from PIL import Image
 
 from species_info.http import Http
 from species_info.sources import web
@@ -29,6 +33,8 @@ MAX_CANDIDATES = 16  # photos scored per species at most
 GOOD_ENOUGH = 0.8  # stop scoring once MAX_PHOTOS photos reach this score
 MIN_SCORE = 0.35  # below this a photo is not used when the model is available
 MAX_PER_PHOTOGRAPHER = 2
+UNKNOWN_CLARITY = 0.5  # photos that were not measured
+MALE_FIRST = 0.7  # a male photo leads when it is at least this good, compared with the best
 
 # iNaturalist annotation "Life Stage" (term 1) = "Adult" (value 2).
 ADULT = {"term_id": 1, "term_value_id": 2}
@@ -124,6 +130,14 @@ def thumb_url(photo: dict) -> str | None:
     return None
 
 
+def large_url(photo: dict) -> str | None:
+    """The ~1024 px version of an iNaturalist photo, None for other sources."""
+    url = photo.get("url") or ""
+    if photo.get("source") == "iNaturalist" and "/medium." in url:
+        return url.replace("/medium.", "/large.")
+    return None
+
+
 # --- scoring ----------------------------------------------------------------------------------
 
 
@@ -163,8 +177,39 @@ def score_result(result: dict, label: str) -> dict:
     crowd = 0.85 if others else 1.0
     score = conf * size * cut * crowd
     return {"score": round(score, 4), "visible": visible, "confidence": round(conf, 4),
-            "bird_frac": round(frac, 3),
+            "box": box, "width": width, "bird_frac": round(frac, 3),
             "edges": edges, "other_birds": others}
+
+
+def _ramp(value: float, low: float, high: float) -> float:
+    return min(1.0, max(0.0, (value - low) / (high - low)))
+
+
+def clarity(image: Image.Image, box: dict, width: int) -> float:
+    """How good the bird looks to a person, 0 to 1: sharp, large enough and well lit.
+
+    ``box`` is the bird's place in a version of the photo that is ``width`` pixels wide. The limits
+    were set by looking at the guide's photos in order of each measure.
+    """
+    zoom = image.width / width
+    crop = image.convert("L").crop(tuple(int(box[k] * zoom) for k in ("x1", "y1", "x2", "y2")))
+    size = min(crop.size)
+    crop.thumbnail((320, 320))  # so sharpness is judged at the size people see
+    grey = np.asarray(crop, dtype=float)
+    if min(grey.shape) < 20:
+        return 0.0
+    rim = min(grey.shape) // 10
+    inner = grey[rim:-rim, rim:-rim]
+    edges = np.abs(
+        4 * inner[1:-1, 1:-1]
+        - inner[:-2, 1:-1] - inner[2:, 1:-1] - inner[1:-1, :-2] - inner[1:-1, 2:]
+    )  # fmt: skip
+    # The strongest edges, against the bird's own contrast: a plain bird can be sharp too.
+    sharp = float(np.percentile(edges, 95)) / (float(inner.std()) + 8)
+    light = float(inner.mean())
+    lit = _ramp(light, 25, 75) * (1 - 0.5 * _ramp(light, 190, 240))
+    tall = 0.85 if image.height > 1.25 * image.width else 1.0  # leaves the wide box half empty
+    return round(_ramp(sharp, 0.2, 0.8) * (0.3 + 0.7 * _ramp(size, 100, 320)) * lit * tall, 4)
 
 
 class PhotoScorer:
@@ -173,6 +218,7 @@ class PhotoScorer:
     def __init__(self, model_url: str, cache_dir: Path, user_agent: str, workers: int = 4):
         self.model_url = model_url.rstrip("/")
         self.cache_dir = Path(cache_dir) / "photo_scores"
+        self.clarity_dir = Path(cache_dir) / "photo_clarity"
         self.workers = workers
         self.session = requests.Session()
         self.session.headers["User-Agent"] = user_agent
@@ -203,30 +249,64 @@ class PhotoScorer:
         path.write_text(json.dumps(result), encoding="utf-8")
         return result
 
+    def _clarity(self, photo: dict, result: dict) -> float | None:
+        """``clarity`` of the large version; None when there is none or it does not load."""
+        url = large_url(photo)
+        if url is None or not result.get("box"):
+            return None
+        path = self.clarity_dir / f"{hashlib.sha1(url.encode()).hexdigest()}.json"
+        if path.exists():
+            return json.loads(path.read_text(encoding="utf-8"))
+        try:
+            answer = self.session.get(url, timeout=60)
+            answer.raise_for_status()
+            value = clarity(Image.open(io.BytesIO(answer.content)), result["box"], result["width"])
+        except (requests.RequestException, OSError) as exc:
+            print(f"    no clarity for {url}: {exc}", flush=True)
+            return None
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(value), encoding="utf-8")
+        return value
+
+    def _judge(self, photo: dict, label: str) -> dict | None:
+        answer = self._classify(photo["url"])
+        if answer is None:
+            return None
+        result = score_result(answer, label)
+        if result["score"] >= MIN_SCORE:
+            value = self._clarity(photo, result)
+            result["clarity"] = UNKNOWN_CLARITY if value is None else value
+        return result
+
     def score(self, photos: list[dict], label: str) -> list[tuple[dict, dict]]:
         """(photo, score) pairs, scored in batches until enough clear photos are found."""
         scored: list[tuple[dict, dict]] = []
         with ThreadPoolExecutor(self.workers) as pool:
             for i in range(0, len(photos), self.workers):
                 batch = photos[i : i + self.workers]
-                results = pool.map(lambda p: self._classify(p["url"]), batch)
+                results = pool.map(lambda p: self._judge(p, label), batch)
                 for photo, result in zip(batch, results, strict=True):
                     if result is not None:
-                        scored.append((photo, score_result(result, label)))
-                if sum(s["score"] >= GOOD_ENOUGH for _, s in scored) >= MAX_PHOTOS:
+                        scored.append((photo, result))
+                if sum(quality(s) >= GOOD_ENOUGH for _, s in scored) >= MAX_PHOTOS:
                     break
         return scored
+
+
+def quality(result: dict) -> float:
+    """Recognisable and good to look at; a photo needs both."""
+    return result["score"] * (0.25 + 0.75 * result.get("clarity", UNKNOWN_CLARITY))
 
 
 def choose(scored: list[tuple[dict, dict]]) -> list[dict]:
     """Best photos first, at most MAX_PER_PHOTOGRAPHER from one person.
 
-    The clearest male photo, when there is one, always comes first.
+    The best male photo comes first, unless it is much worse than the best photo.
     """
     ranked = sorted((pair for pair in scored if pair[1]["score"] >= MIN_SCORE),
-                    key=lambda pair: -pair[1]["score"])
+                    key=lambda pair: -quality(pair[1]))
     males = [pair for pair in ranked if pair[0].get("sex") == "male"]
-    if males:
+    if males and quality(males[0][1]) >= MALE_FIRST * quality(ranked[0][1]):
         ranked.remove(males[0])
         ranked.insert(0, males[0])
     out: list[dict] = []
@@ -240,6 +320,11 @@ def choose(scored: list[tuple[dict, dict]]) -> list[dict]:
         if len(out) == MAX_PHOTOS:
             break
     return out
+
+
+def lead_with(chosen: list[dict], page: str | None) -> list[dict]:
+    """Moves the photo with this page to the front. Without such a photo nothing changes."""
+    return sorted(chosen, key=lambda photo: not page or photo.get("page") != page)
 
 
 def most_visible(scored: list[tuple[dict, dict]]) -> list[dict]:

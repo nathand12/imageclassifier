@@ -15,11 +15,12 @@ what each one supplied, and a link to the source's own page for that species whe
 | **Wikipedia (English)** | Summary, plumage text, colours, field marks, length, wingspan, habitat, range and diet text | CC BY-SA 4.0 | Each record links the exact article revision used (`sources[].record_url` and `revision`) |
 | **Wikimedia Commons** | Range-map images; photo when iNaturalist has no openly licensed one | Per file (`range.range_map.license`, `media.image_license`, usually CC BY-SA) | Credit `range.range_map.credit` and `media.image_credit` |
 
-The app itself uses two more, outside `species_info.json`:
+The app itself uses a few more, outside `species_info.json`:
 
 | Source | Supplies | License | Citation / link |
 |---|---|---|---|
 | **iNaturalist** | How many observations of each species there are per 5° square, used to rule out birds that do not live where a photo was taken | Counts only, no photos or observer data | [iNaturalist API](https://api.inaturalist.org/v1/docs/) |
+| **iNaturalist** | How many research-grade reports of each species there are per US state and Canadian province (`state_counts.json`), used for where a bird lives | Counts only, no photos or observer data | [iNaturalist API](https://api.inaturalist.org/v1/docs/) |
 | **GeoNames** | US and Canadian towns with their position, for choosing where a photo was taken | CC BY 4.0 | [geonames.org](https://www.geonames.org/) |
 
 ## Using the data
@@ -33,7 +34,8 @@ The app itself uses two more, outside `species_info.json`:
   commercial use: public domain, CC0, CC BY or CC BY-SA. Candidates are iNaturalist's most-faved
   research-grade observations (adults first; dead, juvenile and feather/track observations
   skipped), the taxon's curated and default photos, and the species' Wikidata/Commons image.
-  With `--model-url` the bird model ranks them and up to four clear photos are kept.
+  With `--model-url` the bird model ranks them by how sure it is, how sharp, large and well lit the
+  bird is, and up to four are kept. `photo_first` in `overrides.json` names a better lead photo.
 
 ## Considered but not used
 
