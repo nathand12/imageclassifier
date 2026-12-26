@@ -24,10 +24,9 @@
 }
 .paper {
   display: grid;
-  grid-template: minmax(0, 1fr) / minmax(
-      0,
-      min(calc(var(--sidebar) * var(--window, 1)), 50vw)
-    ) 12px minmax(0, 1fr);
+  grid-template:
+    minmax(0, 1fr) / minmax(0, min(calc(var(--sidebar) * var(--window, 1)), 50vw))
+    12px minmax(0, 1fr);
   min-height: 0;
   background: var(--paper);
   border-radius: var(--radius-paper);

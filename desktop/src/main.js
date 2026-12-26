@@ -92,11 +92,8 @@ function createWindow() {
     if (isMainFrame && code !== ERR_ABORTED) openApp(window)
   })
 
-  // Back and forward buttons on a mouse (Windows and Linux).
-  window.on('app-command', (_event, command) => {
-    if (command === 'browser-backward') webContents.navigationHistory.goBack()
-    if (command === 'browser-forward') webContents.navigationHistory.goForward()
-  })
+  // The back and forward buttons of a mouse need nothing here: the page handles them itself, and
+  // an 'app-command' listener would go back a second time.
 
   openApp(window)
 }

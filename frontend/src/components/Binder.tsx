@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
-import { useLocation, useSearchParams } from 'react-router'
+import { useRef, type CSSProperties, type ReactNode } from 'react'
+import { usePageScroll } from '../hooks/usePageScroll'
 import { usePreferences } from '../lib/preferences'
 import styles from './Binder.module.css'
 import { Splitter } from './Splitter'
@@ -15,17 +15,10 @@ type Props = {
 // The binder fills the window. Its cover is the frame around the paper: the side tabs and the
 // bottom tabs lie on it, and it takes the bird's color. The two pages scroll, each on its own.
 export function Binder({ coverColor, dashboard, sideTabs, bottomTabs, children }: Props) {
-  const { pathname } = useLocation()
-  const [params] = useSearchParams()
-  const page = params.get('page')
   const rightPage = useRef<HTMLElement>(null)
   const { sidebarWidth } = usePreferences()
 
-  // A new route, or a new page of a list, starts at the top. (This runs before the frame moves
-  // focus to the page's heading, which is at the top, so focusing it scrolls nothing.)
-  useLayoutEffect(() => {
-    if (rightPage.current) rightPage.current.scrollTop = 0
-  }, [pathname, page])
+  usePageScroll(rightPage)
 
   return (
     <div

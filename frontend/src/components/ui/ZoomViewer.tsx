@@ -18,6 +18,7 @@ type Props = {
   preview?: string // a smaller version, shown until `src` has loaded
   alt: string
   size?: { width: number; height: number } // the picture's pixels; read from the picture without it
+  start?: Area // begins zoomed in on this part instead of showing the whole picture
   tools?: (zoom: Zoom) => ReactNode // more buttons, before the zoom buttons
   overlay?: (scale: number) => ReactNode // drawn over the picture; scale = screen px per picture px
   caption?: ReactNode // under the picture
@@ -34,13 +35,22 @@ const STEP = 1.5 // one press of + or -
 const FILL = 0.5 // `fill` makes the area this much of the window
 const DRAG_STARTS = 4 // screen pixels; a smaller movement is still a click
 
+const SMALL = 640 // pixels on the long side
+
+// "6240 × 4160 pixels". Says when a picture has no more detail to show.
+function pixels({ width, height }: { width: number; height: number }): string {
+  const small = Math.max(width, height) <= SMALL ? ' (a small picture)' : ''
+  return `${width} × ${height} pixels${small}`
+}
+
 const clamp = (zoom: number, max: number) => Math.min(max, Math.max(1, zoom))
 
 // A picture in the whole window. Zoom 1 shows all of it; the wheel, the buttons and + - 0 change
 // that. A zoomed picture moves by dragging or scrolling. A modal <dialog> brings Escape and the
 // focus handling.
 export function ZoomViewer(props: Props) {
-  const { label, title, src, preview, alt, size, tools, overlay, caption, onKey, onClose } = props
+  const { label, title, src, preview, alt, size, start, tools, overlay, caption, onKey, onClose } =
+    props
   const dialog = useRef<HTMLDialogElement>(null)
   const area = useRef<HTMLDivElement>(null) // the part that scrolls
   const stage = useRef<HTMLDivElement>(null) // the picture with its overlay
@@ -48,6 +58,8 @@ export function ZoomViewer(props: Props) {
   const [areaSize, setAreaSize] = useState({ width: 0, height: 0 })
   const [view, setView] = useState<View>(WHOLE)
   const [natural, setNatural] = useState({ width: 4, height: 3 })
+  const [loadedSrc, setLoadedSrc] = useState('') // the picture that is shown in full quality
+  const [started, setStarted] = useState(!start)
 
   const picture = size ?? natural
   // Screen pixels per picture pixel when the whole picture is in view.
@@ -136,6 +148,12 @@ export function ZoomViewer(props: Props) {
     },
   }
 
+  // Once the size of the window is known (allowed during render, React re-runs it at once).
+  if (start && !started && areaSize.width > 0) {
+    setStarted(true)
+    zoom.fill(start)
+  }
+
   function handleKey(event: KeyboardEvent) {
     if (event.ctrlKey || event.metaKey || event.altKey) return
     if (event.key === '+' || event.key === '=') zoomBy(STEP)
@@ -169,6 +187,9 @@ export function ZoomViewer(props: Props) {
         <p className={styles.title} aria-live="polite">
           {title}
         </p>
+        <span className={styles.pixels}>
+          {loadedSrc === src ? pixels(size ?? natural) : 'Loading the full picture…'}
+        </span>
         <div className={styles.buttons}>
           {tools?.(zoom)}
           <PillButton onClick={() => zoomBy(1 / STEP)} disabled={view.zoom <= 1}>
@@ -204,9 +225,10 @@ export function ZoomViewer(props: Props) {
             src={src}
             alt={alt}
             draggable={false}
-            onLoad={({ currentTarget: image }) =>
+            onLoad={({ currentTarget: image }) => {
               setNatural({ width: image.naturalWidth, height: image.naturalHeight })
-            }
+              setLoadedSrc(src)
+            }}
           />
           {overlay?.(scale)}
         </div>

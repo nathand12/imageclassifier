@@ -1,4 +1,42 @@
+.head {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+.back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 40%;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  border: var(--border-strip);
+  border-radius: var(--radius-strip);
+  background: #fff;
+  font-family: var(--font-hand);
+  font-size: 19px;
+  line-height: 1.1;
+  text-align: left;
+}
+.back > :first-child {
+  font-size: 28px;
+  line-height: 0.8;
+}
+.back:hover {
+  background: var(--row);
+}
+.where {
+  display: none;
+}
+@container (min-width: 560px) {
+  .where {
+    display: inline;
+  }
+}
 .strip {
+  flex: 1;
+  min-width: 0;
   border: var(--border-strip);
   border-radius: var(--radius-strip);
   background: var(--paper);

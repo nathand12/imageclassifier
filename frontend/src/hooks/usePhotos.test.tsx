@@ -12,6 +12,7 @@ const filter = (over: Partial<PhotoFilter> = {}): PhotoFilter => ({
   species: null,
   q: '',
   sort: 'uploaded',
+  page: 1,
   ...over,
 })
 
@@ -25,7 +26,6 @@ describe('usePhotos', () => {
     await waitFor(() => expect(result.current.status).toBe('ready'))
     expect(result.current.total).toBe(4)
     expect(result.current.items).toHaveLength(4)
-    expect(result.current.hasMore).toBe(false)
   })
 
   it('starts again when the filter changes', async () => {
@@ -40,15 +40,16 @@ describe('usePhotos', () => {
     expect(result.current.items.map((p) => p.id)).toEqual([3])
   })
 
-  it('appends the next page with loadMore', async () => {
+  it('shows one page at a time and keeps the total while the next one loads', async () => {
     await signIn()
-    const { result } = renderHook(() => usePhotos(filter(), 2))
-    await waitFor(() => expect(result.current.status).toBe('ready'))
-    expect(result.current.items).toHaveLength(2)
-    expect(result.current.hasMore).toBe(true)
-    act(() => result.current.loadMore())
-    await waitFor(() => expect(result.current.items).toHaveLength(4))
-    expect(result.current.hasMore).toBe(false)
+    const { result, rerender } = renderHook(({ page }) => usePhotos(filter({ page }), 3), {
+      initialProps: { page: 1 },
+    })
+    await waitFor(() => expect(result.current.items).toHaveLength(3))
+    rerender({ page: 2 })
+    expect(result.current.status).toBe('loading')
+    expect(result.current.total).toBe(4)
+    await waitFor(() => expect(result.current.items).toHaveLength(1))
   })
 
   it('looks again until a photo is identified', async () => {

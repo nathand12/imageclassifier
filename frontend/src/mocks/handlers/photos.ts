@@ -1,5 +1,13 @@
 import { delay, http, HttpResponse } from 'msw'
-import type { BirdTag, Detection, Photo, PhotoSpecies, PhotoSummary } from '../../types/api'
+import type {
+  BirdTag,
+  Detection,
+  Photo,
+  PhotoCounts,
+  PhotoSpecies,
+  PhotoSummary,
+  ReviewItem,
+} from '../../types/api'
 import { findBird } from '../fixtures/birds'
 import { placeholderSvg } from '../placeholderImage'
 import { BOXES, PLACES, confirmedOf, makeDetection } from '../seed'
@@ -178,7 +186,43 @@ export const photoHandlers = [
       .filter((p) => !q || matchesText(p, q))
       .sort(order)
       .map(summaryOf)
-    return HttpResponse.json(pageOf(matches, paging.limit, paging.offset))
+    const page = Number(url.searchParams.get('page') ?? 1)
+    const offset = paging.offset || (page - 1) * paging.limit
+    return HttpResponse.json(pageOf(matches, paging.limit, offset))
+  }),
+
+  http.get('/api/photos/counts', ({ request }) => {
+    const failed = check(request)
+    if (failed) return failed
+    const { photos } = userData(currentUserId())
+    const count = (show: string) => photos.filter((photo) => matchesShow(photo, show)).length
+    const counts: PhotoCounts = {
+      all: photos.length,
+      review: count('review'),
+      spotted: count('spotted'),
+      nobird: count('nobird'),
+      birds: photos.flatMap(tagsOf).filter(isUnsure).length,
+    }
+    return HttpResponse.json(counts)
+  }),
+
+  http.get('/api/detections/waiting', ({ request }) => {
+    const failed = check(request)
+    if (failed) return failed
+    const items: ReviewItem[] = userData(currentUserId()).photos.flatMap((photo) =>
+      photo.detections
+        .filter((d) => d.needs_review && d.review_status === 'UNREVIEWED')
+        .map((detection) => ({
+          detection,
+          crop: detection.box,
+          original_name: photo.original_name,
+          width: photo.width,
+          height: photo.height,
+          taken_at: photo.taken_at,
+          place: photo.place,
+        })),
+    )
+    return HttpResponse.json({ items, total: items.length, next_cursor: null })
   }),
 
   // Before /api/photos/:id, which would take "species" for an id.

@@ -45,7 +45,9 @@ export function Identify({ single, uploads }: Props) {
   useEffect(() => {
     if (!photo) return
     reset()
-    if (waiting) navigate(`/photos/${photo.id}`)
+    if (!waiting) return
+    navigate('/photos', { replace: true }) // back leads to the photos, not to an empty upload page
+    navigate(`/photos/${photo.id}`)
   }, [photo, reset, waiting, navigate])
 
   // One photo: check it and show its preview. The upload waits for "IDENTIFY IT.".
@@ -69,7 +71,8 @@ export function Identify({ single, uploads }: Props) {
       pick(files[0])
       return
     }
-    const { photos, skipped } = sortPhotoFiles(files)
+    const sorted = sortPhotoFiles(files)
+    const { photos } = sorted
     if (photos.length === 0) {
       setNote(null)
       setMessage(NO_PHOTOS)
@@ -77,16 +80,15 @@ export function Identify({ single, uploads }: Props) {
     }
     if (photos.length === 1 && !folder) {
       pick(photos[0])
-      setNote(skippedLine(skipped) || null)
+      setNote(skippedLine(sorted) || null)
       return
     }
     const added = uploads.add(photos, place)
     if (added > 0) setReveal((n) => n + 1)
     const already = photos.length - added
-    const lines = [
-      skippedLine(skipped),
-      already > 0 ? `${already} already in the list` : '',
-    ].filter(Boolean)
+    const lines = [skippedLine(sorted), already > 0 ? `${already} already in the list` : ''].filter(
+      Boolean,
+    )
     setMessage(null)
     setNote(lines.join('. ') || null)
   }
@@ -103,7 +105,7 @@ export function Identify({ single, uploads }: Props) {
 
   return (
     <>
-      <HeaderStrip title="Identify · new photo" />
+      <HeaderStrip title="Identify · new photo" documentTitle="Identify" />
       <PageColumns
         left={
           <>

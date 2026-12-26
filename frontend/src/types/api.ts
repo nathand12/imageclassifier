@@ -193,6 +193,7 @@ export type Guess = {
   species_id: string | null // null if the label is not in the species table
   scientific_name: string // the label with spaces when the species is unknown
   colors: BirdColors
+  photo?: BirdPhoto | null // from the guide, to compare with
 }
 
 export type ConfirmedSpecies = {
@@ -272,6 +273,20 @@ export type PhotoSpecies = {
 export type Place = { name: string; latitude: number; longitude: number }
 
 export type PhotoListResponse = Page<PhotoSummary>
+
+// How many photos each PhotoShow has; `birds` is the number of birds that wait for a review.
+export type PhotoCounts = Record<PhotoShow | 'birds', number>
+
+// One bird that waits for the user's yes or no.
+export type ReviewItem = {
+  detection: Detection
+  crop: Box // the part of the photo that /api/detections/{id}/crop shows
+  original_name: string
+  width: number // of the whole photo
+  height: number
+  taken_at: string | null
+  place: string | null
+}
 
 // Body of PATCH /api/detections/{id}.
 export type ReviewRequest = { action: ReviewAction; species?: string }

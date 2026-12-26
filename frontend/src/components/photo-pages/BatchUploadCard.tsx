@@ -49,7 +49,7 @@ export function BatchUploadCard({ uploads, reveal }: Props) {
         {counts.failed > 0 && <PillButton onClick={uploads.retryFailed}>Retry failed</PillButton>}
         {!active && <PillButton onClick={uploads.clear}>Clear</PillButton>}
         <span className={styles.links}>
-          {counts.needReview > 0 && <TextLink to="/photos?show=review">Review</TextLink>}
+          {counts.needReview > 0 && <TextLink to="/review">Review</TextLink>}
           <TextLink to="/photos">My photos</TextLink>
         </span>
       </div>

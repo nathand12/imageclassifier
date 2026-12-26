@@ -8,6 +8,8 @@
   border: 0;
   overflow: hidden;
   background: var(--slate);
+  /* The page around it may be enlarged (see Binder); 100vw is the window only without that. */
+  zoom: calc(1 / (var(--text-size, 1) * var(--window, 1)));
 }
 .viewer[open] {
   display: flex;
@@ -29,6 +31,10 @@
   font-weight: 600;
   font-size: 18px;
   color: var(--ink);
+}
+.pixels {
+  font-size: 14px;
+  color: var(--ink-soft);
 }
 .buttons {
   display: flex;

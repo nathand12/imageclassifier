@@ -69,6 +69,16 @@ describe('sortPhotoFiles', () => {
     expect(sorted.skipped).toBe(3)
   })
 
+  it("leaves out the app's own small versions when the photos themselves are there", () => {
+    const photo = '0a1b2c3d-1111-2222-3333-444455556666.jpg'
+    const small = 'ffffffff-1111-2222-3333-444455556666-thumb.jpg'
+    const names = (files: File[]) => sortPhotoFiles(files).photos.map((each) => each.name)
+    const all = [file(photo), file(small), file('robin-thumb.jpg')]
+    expect(names(all)).toEqual([photo, 'robin-thumb.jpg']) // the last is the user's own name
+    expect(sortPhotoFiles(all)).toMatchObject({ copies: 1, skipped: 0 })
+    expect(names([file(small)])).toEqual([small]) // the only version there is
+  })
+
   it('gives a file without a type the type of its name, and keeps its date', () => {
     const bare = new File(['xyz'], 'robin.JPG', { type: '', lastModified: 1234 })
     const [photo] = sortPhotoFiles([bare]).photos
@@ -80,10 +90,19 @@ describe('sortPhotoFiles', () => {
 })
 
 describe('skippedLine', () => {
+  const line = (skipped: number, copies = 0) => skippedLine({ skipped, copies })
+
+  it('names the small copies', () => {
+    expect(line(0, 1)).toBe('1 small copy skipped')
+    expect(line(1, 87)).toBe(
+      '1 file skipped: not JPEG or PNG, or over 20 MB. 87 small copies skipped',
+    )
+  })
+
   it('writes one short line', () => {
-    expect(skippedLine(0)).toBe('')
-    expect(skippedLine(1)).toBe('1 file skipped: not JPEG or PNG, or over 20 MB')
-    expect(skippedLine(3)).toBe('3 files skipped: not JPEG or PNG, or over 20 MB')
+    expect(line(0)).toBe('')
+    expect(line(1)).toBe('1 file skipped: not JPEG or PNG, or over 20 MB')
+    expect(line(3)).toBe('3 files skipped: not JPEG or PNG, or over 20 MB')
   })
 })
 

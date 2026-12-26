@@ -12,12 +12,14 @@ import { BirdPage } from './components/bird-page/BirdPage'
 import { Identify } from './components/photo-pages/Identify'
 import { MyPhotos } from './components/photo-pages/MyPhotos'
 import { PhotoNotes } from './components/photo-pages/PhotoNotes'
+import { Review } from './components/review/Review'
 import { Browse } from './components/pages/Browse'
 import { HowToUse } from './components/pages/HowToUse'
 import { MySightings } from './components/pages/MySightings'
 import { NotFound } from './components/pages/NotFound'
 import { Settings } from './components/pages/Settings'
 import type { SignedInAuth } from './hooks/useAuth'
+import { BackProvider } from './hooks/BackProvider'
 import { useBirdTotal } from './hooks/useBirdTotal'
 import { useFocusHeading } from './hooks/useFocusHeading'
 import { useRecentBirds } from './hooks/useRecentBirds'
@@ -31,6 +33,14 @@ import type { BirdTheme } from './types/view'
 type Props = { auth: SignedInAuth }
 
 export function SignedInApp({ auth }: Props) {
+  return (
+    <BackProvider>
+      <Pages auth={auth} />
+    </BackProvider>
+  )
+}
+
+function Pages({ auth }: Props) {
   const { pathname } = useLocation()
   const openId = useMatch('/birds/:id')?.params.id ?? null
 
@@ -131,6 +141,10 @@ export function SignedInApp({ auth }: Props) {
         <Route path="/about" element={<HowToUse />} />
         <Route path="/identify" element={<Identify single={single} uploads={uploads} />} />
         <Route path="/photos" element={<MyPhotos />} />
+        <Route
+          path="/review"
+          element={<Review onSightingsChanged={() => void sightings.reload()} />}
+        />
         <Route
           path="/photos/:id"
           element={

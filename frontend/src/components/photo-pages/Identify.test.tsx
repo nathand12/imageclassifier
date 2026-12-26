@@ -231,10 +231,7 @@ describe('Identify, folder upload', () => {
       'aria-valuenow',
       '4',
     )
-    expect(batch.getByRole('link', { name: 'Review' })).toHaveAttribute(
-      'href',
-      '/photos?show=review',
-    )
+    expect(batch.getByRole('link', { name: 'Review' })).toHaveAttribute('href', '/review')
     expect(batch.getByRole('link', { name: 'My photos' })).toHaveAttribute('href', '/photos')
     expect(batch.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument()
     expect(screen.getByText('Finished. 3 of 4 photos identified.')).toBeInTheDocument()

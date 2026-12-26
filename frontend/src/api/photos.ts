@@ -2,13 +2,16 @@
 
 import type {
   Detection,
+  Page,
   Photo,
+  PhotoCounts,
   PhotoListResponse,
   PhotoShow,
   PhotoSort,
   PhotoSpecies,
   Place,
   ReviewAction,
+  ReviewItem,
   ReviewRequest,
 } from '../types/api'
 import { apiUrl, request, uploadFile } from './http'
@@ -43,10 +46,10 @@ export type PhotoSearch = {
   q?: string // a species, scientific name, place or file name
   sort?: PhotoSort // default "uploaded"
   limit?: number // default 24, at most 100
-  cursor?: string | null
+  page?: number // 1 is the first
 }
 
-// GET /api/photos?show=&species=&q=&sort=&limit=&cursor=
+// GET /api/photos?show=&species=&q=&sort=&limit=&page=
 export function listPhotos(
   search: PhotoSearch = {},
   signal?: AbortSignal,
@@ -58,10 +61,20 @@ export function listPhotos(
       q: search.q,
       sort: search.sort,
       limit: search.limit,
-      cursor: search.cursor,
+      page: search.page,
     },
     signal,
   })
+}
+
+// GET /api/photos/counts
+export function fetchPhotoCounts(signal?: AbortSignal): Promise<PhotoCounts> {
+  return request<PhotoCounts>('/api/photos/counts', { signal })
+}
+
+// GET /api/detections/waiting. The birds the model was unsure about, newest photo first.
+export function listWaitingBirds(signal?: AbortSignal): Promise<Page<ReviewItem>> {
+  return request<Page<ReviewItem>>('/api/detections/waiting', { query: { limit: 500 }, signal })
 }
 
 // GET /api/photos/species. The species on the user's photos, A to Z.
@@ -102,6 +115,11 @@ export function deletePhoto(id: number | string): Promise<void> {
 // Addresses for <img src>. The browser sends the session cookie by itself.
 export function photoFileUrl(id: number | string): string {
   return apiUrl(`/api/photos/${id}/file`)
+}
+
+// The bird and its surroundings, cut from the original photo.
+export function birdCropUrl(detectionId: number): string {
+  return apiUrl(`/api/detections/${detectionId}/crop`)
 }
 
 // A JPEG, at most 400 px on its long side.

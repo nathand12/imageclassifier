@@ -6,6 +6,7 @@ import type { RecentBird } from '../types/view'
 
 export const RECENT_KEY = 'fieldguide.recent.v1'
 export const PLACE_KEY = 'fieldguide.place.v1'
+export const DOUBTS_KEY = 'fieldguide.doubts.v1'
 export const MAX_RECENT = 30 // enough to fill the side tabs and the stack below them
 
 export function readText(key: string): string | null {
@@ -70,4 +71,18 @@ export function loadPlace(): string | null {
 
 export function savePlace(place: string | null): void {
   writeText(PLACE_KEY, place ?? '')
+}
+
+// The birds the user said "no" to in the review and has not named yet.
+export function loadDoubts(): number[] {
+  try {
+    const parsed: unknown = JSON.parse(readText(DOUBTS_KEY) ?? '[]')
+    return Array.isArray(parsed) ? parsed.filter((id) => typeof id === 'number') : []
+  } catch {
+    return []
+  }
+}
+
+export function saveDoubts(ids: number[]): void {
+  writeText(DOUBTS_KEY, JSON.stringify(ids))
 }

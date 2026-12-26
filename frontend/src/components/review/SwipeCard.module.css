@@ -1,0 +1,95 @@
+.place {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 4 / 3;
+  min-height: 180px;
+  max-height: calc(100dvh - 430px); /* one column: yes and no stay in view below it */
+}
+.card {
+  position: relative;
+  flex: 1;
+  border: var(--border-sticker);
+  border-radius: var(--radius-sticker);
+  background: var(--slate);
+  overflow: hidden;
+  user-select: none;
+}
+.swipes {
+  touch-action: pan-y; /* a finger still scrolls the page up and down */
+}
+.swipes button {
+  cursor: grab;
+}
+.dragged,
+.dragged button {
+  cursor: grabbing;
+  z-index: 1;
+}
+.card > img,
+.overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.halo,
+.box {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.75);
+  stroke-width: 5px;
+  vector-effect: non-scaling-stroke;
+}
+.box {
+  stroke: var(--bird-pop);
+  stroke-width: 2px;
+}
+.stamp {
+  position: absolute;
+  top: 24px;
+  padding: 4px 22px;
+  border: 5px solid currentColor;
+  border-radius: 14px;
+  background: var(--paper);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 40px;
+  pointer-events: none;
+}
+.yes {
+  left: 24px;
+  color: #2c6e49;
+  transform: rotate(-8deg);
+}
+.no {
+  right: 24px;
+  color: var(--error);
+  transform: rotate(8deg);
+}
+.gone {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0; /* where nothing may move, it is simply gone */
+  animation: fly 240ms ease-in;
+}
+@keyframes fly {
+  from {
+    transform: translateX(var(--from));
+    opacity: 1;
+  }
+  to {
+    transform: translateX(var(--to));
+    opacity: 0;
+  }
+}
+@container (min-width: 500px) {
+  .place {
+    aspect-ratio: auto;
+    max-height: none;
+  }
+}

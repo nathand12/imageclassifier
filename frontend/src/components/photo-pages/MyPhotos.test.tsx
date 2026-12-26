@@ -101,17 +101,17 @@ describe('MyPhotos', () => {
     signInTestUser()
     renderApp('/photos')
     await header('My photos · 4')
-    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'true')
 
-    await user.click(screen.getByRole('button', { name: 'No bird' }))
+    await user.click(screen.getByRole('button', { name: /^No bird/ }))
     expect(await header('My photos · 1')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'No bird' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /^No bird/ })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getAllByRole('link', { name: /no_bird_test/ })).toHaveLength(1)
 
-    await user.click(screen.getByRole('button', { name: 'Needs review' }))
+    await user.click(screen.getByRole('button', { name: /^Needs review/ }))
     expect(await screen.findByRole('link', { name: /Blue Jay/ })).toBeInTheDocument() // photo 2
 
-    await user.click(screen.getByRole('button', { name: 'Spotted' }))
+    await user.click(screen.getByRole('button', { name: /^Spotted/ }))
     expect(await header('My photos · 2')).toBeInTheDocument() // photos 1 and 2
   })
 
@@ -119,7 +119,7 @@ describe('MyPhotos', () => {
     signInTestUser()
     renderApp('/photos?show=nobird')
     expect(await header('My photos · 1')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'No bird' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /^No bird/ })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('a filter with no matches says so and "Show all" brings everything back', async () => {
@@ -132,7 +132,7 @@ describe('MyPhotos', () => {
     await user.click(await screen.findByRole('button', { name: 'Delete photo' }))
     await user.click(screen.getByRole('button', { name: 'Yes, delete it' }))
     await header('My photos · 3')
-    await user.click(screen.getByRole('button', { name: 'No bird' }))
+    await user.click(screen.getByRole('button', { name: /^No bird/ }))
     expect(await screen.findByText('Nothing here.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Show all' }))
     expect(await header('My photos · 3')).toBeInTheDocument()
@@ -150,20 +150,33 @@ describe('MyPhotos', () => {
     )
   })
 
-  it('shows Load more while pages remain', async () => {
+  it('counts the photos behind each filter and the birds that wait for a review', async () => {
+    const user = userEvent.setup()
+    signInTestUser()
+    renderApp('/photos')
+    await header('My photos · 4')
+    expect(await screen.findByRole('button', { name: /^Needs review ?1$/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^No bird ?1$/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'REVIEW 1 BIRD.' }))
+    expect(await header('Review · 1 left')).toBeInTheDocument()
+  })
+
+  it('has pages, and another search starts at the first one', async () => {
     signInTestUser()
     const { state } = await import('../../mocks/state')
     const data = state.data.get(1)!
     const template = data.photos[2]
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 60; i++) {
       data.photos.push({ ...template, id: 500 + i, original_name: `extra${i}.jpg` })
     }
     const user = userEvent.setup()
     renderApp('/photos')
-    expect(await header('My photos · 34')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Load more' }))
-    await screen.findByRole('link', { name: /extra0\.jpg/ })
-    await screen.findByRole('link', { name: /extra29\.jpg/ })
-    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
+    expect(await header('My photos · 64')).toBeInTheDocument()
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByText('Page 2 of 2')).toBeInTheDocument()
+    await waitFor(() => expect(document.querySelectorAll('article')).toHaveLength(16))
+    await user.click(screen.getByRole('button', { name: /^Needs review/ }))
+    expect(await header('My photos · 1')).toBeInTheDocument()
   })
 })

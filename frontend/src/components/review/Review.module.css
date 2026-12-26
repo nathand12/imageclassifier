@@ -1,0 +1,57 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+.columns {
+  display: grid;
+  gap: 14px;
+}
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.task {
+  font-family: var(--font-hand);
+  font-size: 20px;
+}
+
+/* The same bar as on the folder upload. */
+.track {
+  flex: 1 1 40px;
+  height: 10px;
+  background: var(--row);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+.bar {
+  height: 100%;
+  background: var(--slate-active);
+  transition: width var(--fade) ease-out;
+}
+/* Picture and answers side by side, as high as the page: nothing to scroll between two birds. */
+@container (min-width: 500px) {
+  .columns {
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) 250px;
+  }
+}
+@container (min-width: 680px) {
+  .columns {
+    grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  }
+}
+@container (max-width: 499px) {
+  .count {
+    display: none; /* the bar says it too */
+  }
+}
+@container (min-width: 1300px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) 420px;
+  }
+}

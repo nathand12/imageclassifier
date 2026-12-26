@@ -87,6 +87,7 @@ export type GuessView = {
   scientificName: string
   speciesId: string | null // null when the species table does not know it
   percent: number // 0 to 100, whole number
+  photo: CreditedImage | null // from the guide
 }
 
 export type ConfidenceWord = 'Confident' | 'Check this one'

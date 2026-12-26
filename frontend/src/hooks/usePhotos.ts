@@ -1,95 +1,69 @@
-// A paged list of the user's photos for My photos. Starts again when the search changes,
-// throws away answers that belong to an older one, and keeps asking while a photo on the list
-// is still being identified.
+// One page of the user's photos for My photos. Starts again when the search changes, throws away
+// answers that belong to an older one, and keeps asking while a photo on the page is still being
+// identified.
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { isAbortError } from '../api/http'
-import { listPhotos } from '../api/photos'
+import { listPhotos, type PhotoSearch } from '../api/photos'
 import type { PhotoShow, PhotoSort, PhotoSummary } from '../types/api'
 
 const PENDING_POLL_MS = 3000
+const NONE: PhotoSummary[] = []
 
 export type PhotoFilter = {
   show: PhotoShow
   species: string | null // a species id
   q: string
   sort: PhotoSort
+  page: number // 1 is the first
 }
 
 export type PhotosResult = {
   status: 'loading' | 'error' | 'ready'
-  items: PhotoSummary[]
-  total: number // photos matching the filter, not only the loaded ones
-  hasMore: boolean
-  loadingMore: boolean // true while "Load more" runs
-  loadMore: () => void
+  items: PhotoSummary[] // empty while loading
+  total: number // photos on all pages; the last known number while loading
   retry: () => void // repeats the request that failed
 }
 
-type ListState = {
-  key: string // which filter these results belong to
-  status: 'loading' | 'error' | 'ready'
+type Answer = {
+  key: string // which search it belongs to
+  status: 'error' | 'ready'
   items: PhotoSummary[]
   total: number
-  nextCursor: string | null
-  loadingMore: boolean
-}
-
-function emptyState(key: string): ListState {
-  return { key, status: 'loading', items: [], total: 0, nextCursor: null, loadingMore: false }
 }
 
 export function usePhotos(filter: PhotoFilter, pageSize = 24): PhotosResult {
-  const { show, species, q, sort } = filter
-  const key = JSON.stringify([show, species, q, sort, pageSize])
-  const [state, setState] = useState<ListState>(() => emptyState(key))
+  const key = JSON.stringify({ ...filter, limit: pageSize })
+  const [answer, setAnswer] = useState<Answer | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const moreController = useRef<AbortController | null>(null)
 
-  // A new filter: start from an empty list (allowed during render, React re-runs it at once).
-  if (state.key !== key) setState(emptyState(key))
-
-  // First page.
   useEffect(() => {
     const controller = new AbortController()
-    listPhotos({ show, species, q, sort, limit: pageSize }, controller.signal)
-      .then((page) =>
-        setState((s) =>
-          s.key !== key
-            ? s
-            : {
-                ...s,
-                status: 'ready',
-                items: page.items,
-                total: page.total,
-                nextCursor: page.next_cursor,
-              },
-        ),
-      )
+    listPhotos(JSON.parse(key) as PhotoSearch, controller.signal)
+      .then(({ items, total }) => setAnswer({ key, status: 'ready', items, total }))
       .catch((error) => {
-        if (!isAbortError(error)) setState((s) => (s.key !== key ? s : { ...s, status: 'error' }))
+        if (!isAbortError(error)) setAnswer({ key, status: 'error', items: NONE, total: 0 })
       })
-    return () => {
-      controller.abort()
-      moreController.current?.abort() // a "Load more" of the old filter must not land
-    }
-  }, [key, attempt, show, species, q, sort, pageSize])
+    return () => controller.abort()
+  }, [key, attempt])
+
+  const current = answer?.key === key ? answer : null
+  const items = current?.items ?? NONE
 
   // A photo that is still being identified: look again until it is done. Only the cards that
   // are already there change, so nothing moves under the user's pointer.
-  const pending = state.items.some((photo) => photo.status === 'PENDING')
-  const shown = Math.min(100, state.items.length)
+  const pending = items.some((photo) => photo.status === 'PENDING')
   useEffect(() => {
     if (!pending) return
     const controller = new AbortController()
     const timer = setInterval(() => {
-      listPhotos({ show, species, q, sort, limit: shown }, controller.signal)
+      listPhotos(JSON.parse(key) as PhotoSearch, controller.signal)
         .then((page) => {
           const fresh = new Map(page.items.map((photo) => [photo.id, photo]))
-          setState((s) =>
-            s.key !== key
-              ? s
-              : { ...s, items: s.items.map((photo) => fresh.get(photo.id) ?? photo) },
+          setAnswer((old) =>
+            old?.key !== key
+              ? old
+              : { ...old, items: old.items.map((photo) => fresh.get(photo.id) ?? photo) },
           )
         })
         .catch(() => {
@@ -100,53 +74,12 @@ export function usePhotos(filter: PhotoFilter, pageSize = 24): PhotosResult {
       clearInterval(timer)
       controller.abort()
     }
-  }, [pending, shown, key, show, species, q, sort])
-
-  const loadMore = useCallback(() => {
-    if (state.nextCursor === null || state.loadingMore) return
-    const controller = new AbortController()
-    moreController.current = controller
-    setState((s) => ({ ...s, loadingMore: true, status: 'ready' }))
-    listPhotos(
-      { show, species, q, sort, limit: pageSize, cursor: state.nextCursor },
-      controller.signal,
-    )
-      .then((page) =>
-        setState((s) =>
-          s.key !== key
-            ? s
-            : {
-                ...s,
-                loadingMore: false,
-                items: [...s.items, ...page.items],
-                total: page.total,
-                nextCursor: page.next_cursor,
-              },
-        ),
-      )
-      .catch((error) => {
-        if (!isAbortError(error)) {
-          setState((s) => (s.key !== key ? s : { ...s, loadingMore: false, status: 'error' }))
-        }
-      })
-  }, [key, show, species, q, sort, pageSize, state.nextCursor, state.loadingMore])
+  }, [pending, key])
 
   const retry = useCallback(() => {
-    if (state.items.length > 0) {
-      loadMore()
-    } else {
-      setState((s) => ({ ...s, status: 'loading' }))
-      setAttempt((n) => n + 1)
-    }
-  }, [state.items.length, loadMore])
+    setAnswer(null)
+    setAttempt((n) => n + 1)
+  }, [])
 
-  return {
-    status: state.status,
-    items: state.items,
-    total: state.total,
-    hasMore: state.nextCursor !== null,
-    loadingMore: state.loadingMore,
-    loadMore,
-    retry,
-  }
+  return { status: current?.status ?? 'loading', items, total: answer?.total ?? 0, retry }
 }

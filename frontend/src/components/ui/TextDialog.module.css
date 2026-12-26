@@ -1,6 +1,8 @@
 .dialog {
-  width: min(720px, calc(100vw - 32px));
-  max-height: calc(100dvh - 48px);
+  /* The text is as large as on the page (see Binder), and the sheet stays inside the window. */
+  --enlarged: calc(var(--text-size, 1) * var(--window, 1));
+  width: min(720px, calc((100vw - 32px) / var(--enlarged)));
+  max-height: calc((100dvh - 48px) / var(--enlarged));
   margin: auto;
   padding: 0;
   border: var(--border-sticker);

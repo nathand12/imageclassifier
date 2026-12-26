@@ -120,7 +120,7 @@ export function PhotoNotesReady({
     try {
       await remove()
       onSightingsChanged() // its linked sightings are gone too
-      navigate('/photos')
+      navigate('/photos', { replace: true }) // back must not lead to the deleted photo
     } catch (error) {
       setDeleteMessage(errorMessage(error, "That didn't delete. Try again."))
       setSaving(false)

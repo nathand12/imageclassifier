@@ -12,6 +12,7 @@ import type {
 } from '../types/view'
 import { photoFileUrl, photoThumbUrl } from '../api/photos'
 import { getBirdTheme } from './colors'
+import { toCreditedPhoto } from './toBirdView'
 
 function toGuessView(guess: Detection['top'][number]): GuessView {
   return {
@@ -20,6 +21,7 @@ function toGuessView(guess: Detection['top'][number]): GuessView {
     scientificName: guess.scientific_name,
     speciesId: guess.species_id,
     percent: Math.round(guess.confidence * 100),
+    photo: toCreditedPhoto(guess.photo),
   }
 }
 
