@@ -1,11 +1,13 @@
 package com.example.imageclassifier.repository;
 
+import com.example.imageclassifier.dto.BirdFilter;
 import com.example.imageclassifier.dto.BirdPhotoDto;
 import com.example.imageclassifier.dto.BirdSummaryDto;
 import com.example.imageclassifier.dto.ColorsDto;
 import com.example.imageclassifier.model.SpeciesInfo;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -66,36 +68,43 @@ public class SpeciesRepository {
         return jdbc.sql("select count(*) from species").query(Long.class).single();
     }
 
-    /** q and habitat are "" when not used. */
-    public long countBirds(String q, String habitat) {
+    public long countBirds(BirdFilter filter, long userId) {
         return jdbc.sql("select count(*) from species where " + FILTER)
-                .params(filterParams(q, habitat))
+                .params(filterParams(filter, userId))
                 .query(Long.class).single();
     }
 
-    public List<BirdSummaryDto> searchBirds(String q, String habitat, int limit, long offset) {
+    public List<BirdSummaryDto> searchBirds(BirdFilter filter, long userId, int limit, long offset) {
         return jdbc.sql("""
-                        select id, common_name, scientific_name, family_common, habitat_primary,
-                               cast(colors as text) as colors,
-                               cast(coalesce(data #> '{media,photos,0}',
-                                   case when data #>> '{media,image_url}' is not null then jsonb_build_object(
-                                       'url', data #>> '{media,image_url}',
-                                       'thumb_url', null,
-                                       'page', data #>> '{media,image_page}',
-                                       'license', data #>> '{media,image_license}',
-                                       'credit', data #>> '{media,image_credit}',
-                                       'source', data #>> '{media,image_source}',
-                                       'sex', null) end) as text) as photo
+                        select %s,
+                               (select coalesce(sum(cast(value as bigint)), 0)
+                                from jsonb_each_text(data #> '{range,states}')
+                                where :states = '' or key = any(string_to_array(:states, ','))) as reports
                         from species where %s
-                        order by common_name, id
-                        limit :limit offset :offset""".formatted(FILTER))
-                .params(filterParams(q, habitat))
+                        order by %s
+                        limit :limit offset :offset""".formatted(SUMMARY, FILTER, filter.order().sql))
+                .params(filterParams(filter, userId))
                 .param("limit", limit)
                 .param("offset", offset)
-                .query((rs, row) -> new BirdSummaryDto(rs.getString("id"), rs.getString("common_name"),
-                        rs.getString("scientific_name"), rs.getString("family_common"),
-                        rs.getString("habitat_primary"), readColors(rs.getString("colors")), readPhoto(rs.getString("photo"))))
+                .query(this::toSummary)
                 .list();
+    }
+
+    public List<String> families() {
+        return jdbc.sql("select distinct family_common from species where family_common is not null order by 1")
+                .query(String.class).list();
+    }
+
+    /** Hashing the id with the date gives a new, well-mixed order every day. Only birds with a photo. */
+    public Optional<BirdSummaryDto> dailyBird(LocalDate date, List<String> states) {
+        return jdbc.sql("""
+                        select %s from species
+                        where data #>> '{media,photos,0,url}' is not null and (:states = '' or %s)
+                        order by md5(id || :date) limit 1""".formatted(SUMMARY, IN_STATES))
+                .param("states", String.join(",", states))
+                .param("date", date.toString())
+                .query(this::toSummary)
+                .optional();
     }
 
     // ---- import support ----------------------------------------------------------------------
@@ -143,13 +152,51 @@ public class SpeciesRepository {
 
     // ---- helpers -----------------------------------------------------------------------------
 
+    private static final String SUMMARY = """
+            id, common_name, scientific_name, family_common, habitat_primary, cast(colors as text) as colors,
+            """ + photoSql("data") + " as photo";
+
+    private static final String IN_STATES =
+            "jsonb_exists_any(data #> '{range,states}', string_to_array(:states, ','))";
+
+    // Most birds have one habitat; "also" lists further ones, such as Desert.
     private static final String FILTER = """
             (:q = '' or lower(common_name) like :pattern escape '\\' or lower(scientific_name) like :pattern escape '\\')
-            and (:habitat = '' or lower(habitat_primary) = lower(:habitat))""";
+            and (:habitat = '' or lower(habitat_primary) = lower(:habitat)
+                 or jsonb_exists(data #> '{habitat,also}', initcap(:habitat)))
+            and (:states = '' or %s)
+            and (:family = '' or family_common = :family)
+            and (:color = '' or jsonb_exists(colors -> 'primary', :color))
+            and (:size = '' or data #>> '{size,size_class}' = :size)
+            and (:seen = '' or cast(:seen as boolean) = exists (
+                 select 1 from sighting where sighting.species_id = species.id and sighting.user_id = :userId))"""
+            .formatted(IN_STATES);
 
-    private Map<String, Object> filterParams(String q, String habitat) {
-        String escaped = q.toLowerCase().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-        return Map.of("q", q, "pattern", "%" + escaped + "%", "habitat", habitat);
+    /** The first photo in a species record, as JSON text; null when there is none. */
+    static String photoSql(String data) {
+        return """
+                cast(coalesce(%1$s #> '{media,photos,0}',
+                    case when %1$s #>> '{media,image_url}' is not null then jsonb_build_object(
+                        'url', %1$s #>> '{media,image_url}',
+                        'thumb_url', null,
+                        'page', %1$s #>> '{media,image_page}',
+                        'license', %1$s #>> '{media,image_license}',
+                        'credit', %1$s #>> '{media,image_credit}',
+                        'source', %1$s #>> '{media,image_source}',
+                        'sex', null) end) as text)""".formatted(data);
+    }
+
+    private Map<String, Object> filterParams(BirdFilter filter, long userId) {
+        String escaped = filter.q().toLowerCase().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        return Map.of("q", filter.q(), "pattern", "%" + escaped + "%", "habitat", filter.habitat(),
+                "states", String.join(",", filter.states()), "family", filter.family(), "color", filter.color(),
+                "size", filter.size(), "seen", filter.seen() == null ? "" : filter.seen().toString(), "userId", userId);
+    }
+
+    private BirdSummaryDto toSummary(ResultSet rs, int row) throws SQLException {
+        return new BirdSummaryDto(rs.getString("id"), rs.getString("common_name"),
+                rs.getString("scientific_name"), rs.getString("family_common"),
+                rs.getString("habitat_primary"), readColors(rs.getString("colors")), readPhoto(rs.getString("photo")));
     }
 
     private SpeciesInfo toInfo(ResultSet rs, int row) throws SQLException {

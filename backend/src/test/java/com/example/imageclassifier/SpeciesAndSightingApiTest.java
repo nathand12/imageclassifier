@@ -114,6 +114,71 @@ class SpeciesAndSightingApiTest extends ApiTestBase {
         client.get("/api/birds?cursor=x").andExpect(status().isBadRequest());
     }
 
+    @Test
+    void birdsPageWithANumber() throws Exception {
+        TestClient client = signedInClient("ann");
+        String second = client.get("/api/birds?limit=5&cursor=5").andReturn().getResponse().getContentAsString();
+        client.get("/api/birds?limit=5&page=2").andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].id").value(json.readTree(second).get("items").get(0).get("id").asString()));
+        client.get("/api/birds?page=0").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void birdsFilterByWhereTheyLive() throws Exception {
+        TestClient client = signedInClient("ann");
+        client.get("/api/birds?q=cardinal&states=OH").andExpect(jsonPath("$.items[*].id").value(hasItem("cardinalis_cardinalis")));
+        client.get("/api/birds?q=cardinal&states=AK").andExpect(jsonPath("$.items[*].id").value(not(hasItem("cardinalis_cardinalis"))));
+        // any of the states is enough
+        client.get("/api/birds?q=cardinal&states=AK,OH").andExpect(jsonPath("$.items[*].id").value(hasItem("cardinalis_cardinalis")));
+        client.get("/api/birds?states=ZZ").andExpect(jsonPath("$.total").value(0));
+    }
+
+    @Test
+    void aBirdIsAlsoFoundByItsSecondHabitat() throws Exception {
+        TestClient client = signedInClient("ann");
+        client.get("/api/birds?habitat=Desert&limit=100")
+                .andExpect(jsonPath("$.items[*].id").value(hasItem("geococcyx_californianus")));
+    }
+
+    @Test
+    void birdsFilterByFamilyColourSizeAndSeen() throws Exception {
+        TestClient client = signedInClient("ann");
+        client.get("/api/birds/families").andExpect(jsonPath("$").value(hasItem("Hummingbirds")));
+        client.get("/api/birds?family=Hummingbirds&limit=1").andExpect(jsonPath("$.items[0].family_common").value("Hummingbirds"));
+        client.get("/api/birds?q=northern cardinal&color=red&size=small").andExpect(jsonPath("$.total").value(1));
+        client.get("/api/birds?q=northern cardinal&color=blue").andExpect(jsonPath("$.total").value(0));
+
+        client.post("/api/sightings", Map.of("species_id", "turdus_migratorius"));
+        client.get("/api/birds?seen=true").andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].id").value("turdus_migratorius"));
+        client.get("/api/birds?seen=false").andExpect(jsonPath("$.total").value(853));
+        signedInClient("bob").get("/api/birds?seen=true").andExpect(jsonPath("$.total").value(0));
+    }
+
+    @Test
+    void birdsCanBeSorted() throws Exception {
+        TestClient client = signedInClient("ann");
+        client.get("/api/birds?family=Hummingbirds&sort=largest&limit=1").andExpect(status().isOk());
+        client.get("/api/birds?q=swan&sort=largest&limit=1").andExpect(jsonPath("$.items[0].id").value("cygnus_buccinator"));
+        // Common in Ohio is not common in Hawaii.
+        client.get("/api/birds?states=OH&sort=common&limit=30").andExpect(jsonPath("$.items[*].id").value(hasItem("cardinalis_cardinalis")));
+        client.get("/api/birds?states=OH&sort=rare&limit=30").andExpect(jsonPath("$.items[*].id").value(not(hasItem("cardinalis_cardinalis"))));
+        for (String sort : new String[] {"name", "name_desc", "family", "smallest"}) {
+            client.get("/api/birds?limit=1&sort=" + sort).andExpect(status().isOk());
+        }
+        client.get("/api/birds?sort=sideways").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void theBirdOfTheDayStaysTheSameAllDay() throws Exception {
+        TestClient client = signedInClient("ann");
+        String first = client.get("/api/birds/daily?date=2026-12-26").andExpect(status().isOk())
+                .andExpect(jsonPath("$.photo.url").isNotEmpty()).andReturn().getResponse().getContentAsString();
+        assertEquals(first, client.get("/api/birds/daily?date=2026-12-26").andReturn().getResponse().getContentAsString());
+        client.get("/api/birds/daily?date=2026-12-26&states=HI").andExpect(status().isOk());
+        client.get("/api/birds/daily?date=today").andExpect(status().isBadRequest());
+    }
+
     // ---- sightings -------------------------------------------------------------------------------
 
     @Test
@@ -130,7 +195,8 @@ class SpeciesAndSightingApiTest extends ApiTestBase {
                 .andExpect(jsonPath("$.items[0].count").value(2))
                 .andExpect(jsonPath("$.items[0].manual_count").value(2))
                 .andExpect(jsonPath("$.items[0].first_seen").isNotEmpty())
-                .andExpect(jsonPath("$.items[0].colors.primary").isArray());
+                .andExpect(jsonPath("$.items[0].colors.primary").isArray())
+                .andExpect(jsonPath("$.items[0].photo.url").isNotEmpty());
 
         client.delete("/api/sightings/latest?species_id=turdus_migratorius")
                 .andExpect(status().isOk())

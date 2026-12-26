@@ -22,14 +22,14 @@ public class SightingQuery {
 
     public List<SightingRowDto> rowsFor(long userId) {
         return jdbc.sql("""
-                        select s.species_id, sp.common_name, cast(sp.colors as text) as colors,
+                        select s.species_id, sp.common_name, cast(sp.colors as text) as colors, %s as photo,
                                count(*) as total,
                                count(*) filter (where s.detection_id is null) as manual,
                                min(s.seen_at) as first_seen, max(s.seen_at) as last_seen
                         from sighting s join species sp on sp.id = s.species_id
                         where s.user_id = :userId
-                        group by s.species_id, sp.common_name, sp.colors
-                        order by last_seen desc, s.species_id""")
+                        group by s.species_id, sp.id
+                        order by last_seen desc, s.species_id""".formatted(SpeciesRepository.photoSql("sp.data")))
                 .param("userId", userId)
                 .query(this::toRow)
                 .list();
@@ -40,6 +40,6 @@ public class SightingQuery {
                 rs.getInt("total"), rs.getInt("manual"),
                 rs.getObject("first_seen", OffsetDateTime.class).toInstant().truncatedTo(java.time.temporal.ChronoUnit.SECONDS),
                 rs.getObject("last_seen", OffsetDateTime.class).toInstant().truncatedTo(java.time.temporal.ChronoUnit.SECONDS),
-                species.readColors(rs.getString("colors")));
+                species.readColors(rs.getString("colors")), species.readPhoto(rs.getString("photo")));
     }
 }
