@@ -7,6 +7,7 @@ import { Binder } from './components/Binder'
 import { BottomTabs } from './components/BottomTabs'
 import { SideTabs } from './components/SideTabs'
 import { Dashboard } from './components/dashboard/Dashboard'
+import { ProgressNote } from './components/dashboard/ProgressNote'
 import { BirdPage } from './components/bird-page/BirdPage'
 import { Identify } from './components/photo-pages/Identify'
 import { MyPhotos } from './components/photo-pages/MyPhotos'
@@ -15,6 +16,7 @@ import { Browse } from './components/pages/Browse'
 import { HowToUse } from './components/pages/HowToUse'
 import { MySightings } from './components/pages/MySightings'
 import { NotFound } from './components/pages/NotFound'
+import { Settings } from './components/pages/Settings'
 import type { SignedInAuth } from './hooks/useAuth'
 import { useBirdTotal } from './hooks/useBirdTotal'
 import { useFocusHeading } from './hooks/useFocusHeading'
@@ -22,6 +24,7 @@ import { useRecentBirds } from './hooks/useRecentBirds'
 import { useSingleUpload } from './hooks/useSingleUpload'
 import { useSightings } from './hooks/useSightings'
 import { useUploadQueue } from './hooks/useUploadQueue'
+import { usePreferences } from './lib/preferences'
 import { countUploads } from './lib/uploadQueue'
 import type { BirdTheme } from './types/view'
 
@@ -32,7 +35,8 @@ export function SignedInApp({ auth }: Props) {
   const openId = useMatch('/birds/:id')?.params.id ?? null
 
   const sightings = useSightings()
-  const { recent, remember } = useRecentBirds()
+  const { recent, remember, clear } = useRecentBirds()
+  const { birdColors } = usePreferences()
   const totalBirds = useBirdTotal()
   // Both live here so an upload survives changing pages.
   const single = useSingleUpload()
@@ -54,7 +58,7 @@ export function SignedInApp({ auth }: Props) {
     theme: null,
   })
   if (themeState.path !== pathname) setThemeState({ path: pathname, theme: null })
-  const theme = themeState.path === pathname ? themeState.theme : null
+  const theme = birdColors && themeState.path === pathname ? themeState.theme : null
   const onTheme = useCallback(
     (next: BirdTheme | null) => setThemeState((s) => ({ path: s.path, theme: next })),
     [],
@@ -69,15 +73,23 @@ export function SignedInApp({ auth }: Props) {
         <Dashboard
           user={auth.user}
           sightings={sightings.sightings}
-          totalBirds={totalBirds}
           unfinishedUploads={unfinished}
           onLogout={auth.logout}
         />
       }
       sideTabs={
-        <SideTabs recent={recent} openId={openId} openPop={openId ? (theme?.pop ?? null) : null} />
+        <SideTabs
+          recent={recent}
+          openId={openId}
+          openPop={openId ? (theme?.pop ?? null) : null}
+          onClear={clear}
+        />
       }
-      bottomTabs={<BottomTabs disabled={false} fieldNotesId={recent[0]?.id ?? null} />}
+      bottomTabs={
+        <BottomTabs disabled={false} fieldNotesId={openId ?? recent[0]?.id ?? null}>
+          <ProgressNote spotted={Object.keys(sightings.sightings).length} total={totalBirds} />
+        </BottomTabs>
+      }
     >
       <Routes>
         <Route path="/" element={<Browse sightings={sightings.sightings} />} />
@@ -96,7 +108,25 @@ export function SignedInApp({ auth }: Props) {
         />
         <Route
           path="/sightings"
-          element={<MySightings sightings={sightings.sightings} loaded={sightings.loaded} />}
+          element={
+            <MySightings
+              sightings={sightings.sightings}
+              loaded={sightings.loaded}
+              total={totalBirds}
+            />
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <Settings
+              user={auth.user}
+              recentCount={recent.length}
+              onClearRecent={clear}
+              unfinishedUploads={unfinished}
+              onLogout={auth.logout}
+            />
+          }
         />
         <Route path="/about" element={<HowToUse />} />
         <Route path="/identify" element={<Identify single={single} uploads={uploads} />} />

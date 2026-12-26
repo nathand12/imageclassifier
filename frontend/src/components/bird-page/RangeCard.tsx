@@ -1,50 +1,25 @@
-import { useState } from 'react'
 import type { BirdView } from '../../types/view'
-import { Pill } from '../ui/Pill'
-import { ClampedText } from './ClampedText'
-import { CreditLine } from './CreditLine'
-import { PaperCard } from './PaperCard'
-import styles from './RangeCard.module.css'
+import { FixedCard } from '../ui/FixedCard'
+import { Text } from './Text'
 
-type Props = { range: BirdView['range']; commonName: string }
+type Props = { range: BirdView['range'] }
 
-// "where it lives": migration, two texts, and the range map when its license is allowed.
-export function RangeCard({ range, commonName }: Props) {
-  const [mapFailed, setMapFailed] = useState(false)
-  const map = mapFailed ? null : range.map
-  if (!range.migration && !range.habitatText && !range.summary && !map) return null
+const MIGRATION: Record<string, string> = {
+  sedentary: 'Stays all year',
+  migratory: 'Migrates',
+  partial: 'Some migrate, some stay',
+}
 
+// Where the bird lives, in words. The map has its own card.
+export function RangeCard({ range }: Props) {
+  const migration = range.migration && (MIGRATION[range.migration] ?? range.migration)
+  const known = migration || range.habitatText || range.summary || range.foundIn
   return (
-    <PaperCard heading="where it lives">
-      {range.migration && (
-        <div>
-          <Pill>{range.migration}</Pill>
-        </div>
-      )}
-      {range.habitatText && <ClampedText text={range.habitatText} />}
-      {range.summary && <ClampedText text={range.summary} />}
-      {map && (
-        <figure className={styles.figure}>
-          {/* A map is shown whole, never cropped. */}
-          <img
-            className={styles.map}
-            src={map.url}
-            alt={`Range map of ${commonName}`}
-            loading="lazy"
-            onError={() => setMapFailed(true)}
-          />
-          <figcaption>
-            <CreditLine
-              prefix="Map"
-              credit={map.credit}
-              source={map.source}
-              sourceUrl={map.pageUrl}
-              license={map.licenseLabel}
-              licenseUrl={map.licenseUrl}
-            />
-          </figcaption>
-        </figure>
-      )}
-    </PaperCard>
+    <FixedCard label="WHERE IT LIVES" area="where" empty={known ? '' : 'Nothing recorded yet.'}>
+      {migration && <Text>{migration}.</Text>}
+      {range.habitatText && <Text>{range.habitatText}</Text>}
+      {range.foundIn && <Text>{range.foundIn}</Text>}
+      {range.summary && <Text>{range.summary}</Text>}
+    </FixedCard>
   )
 }

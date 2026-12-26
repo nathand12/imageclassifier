@@ -10,7 +10,7 @@ const SHOWN = 5
 
 // A short list of quick matches under the search box, each a link to the bird.
 export function SearchResults({ q }: Props) {
-  const result = useBirdSearch(q, null, SHOWN)
+  const result = useBirdSearch({ q, limit: SHOWN })
 
   if (result.status === 'loading') return <p className={styles.note}>Searching…</p>
   if (result.status === 'error') return <p className={styles.note}>The search didn't load.</p>

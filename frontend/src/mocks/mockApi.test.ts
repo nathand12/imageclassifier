@@ -52,7 +52,7 @@ describe('mock API', () => {
     expect(first.items).toHaveLength(10)
     expect(first.next_cursor).toBe('10')
     expect(first.total).toBeGreaterThan(24)
-    const second = await searchBirds({ limit: 10, cursor: first.next_cursor })
+    const second = await searchBirds({ limit: 10, page: 2 })
     expect(second.items[0].id).not.toBe(first.items[0].id)
     const robins = await searchBirds({ q: 'TURDUS MIGR' })
     expect(robins.items.map((b) => b.id)).toEqual(['turdus_migratorius'])

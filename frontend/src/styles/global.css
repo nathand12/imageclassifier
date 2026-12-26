@@ -26,7 +26,6 @@
 
 :root {
   /* Neutral palette */
-  --page: #ece9e4;
   --paper: #fcfbf7;
   --ink: #2a2f35;
   --ink-soft: #4f5862;
@@ -56,7 +55,6 @@
   --font-hand: 'Patrick Hand', 'Comic Sans MS', cursive;
 
   /* Radii */
-  --radius-cover: 30px;
   --radius-paper: 20px;
   --radius-card: 20px;
   --radius-sticker: 24px;
@@ -69,13 +67,6 @@
   --border-strip: 2px solid var(--ink);
   --border-picture: 2px solid var(--ink);
   --shadow-sticker: 4px 5px 0 rgba(40, 40, 40, 0.1);
-
-  /* Tilts (degrees): each card gets a fixed one */
-  --tilt-a: -1.5deg;
-  --tilt-b: -1deg;
-  --tilt-c: 0.8deg;
-  --tilt-d: -2deg;
-  --tilt-e: 1deg;
 
   --fade: 300ms;
   --slide: 200ms; /* things that move: the side tabs */
@@ -93,7 +84,7 @@ html {
 
 body {
   margin: 0;
-  background: var(--page);
+  background: var(--slate);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 15px;
@@ -167,7 +158,21 @@ button:disabled {
     --bird-soft2 var(--fade) ease;
 }
 
-/* Reduced motion: no fades, nothing moves. */
+/* The setting "Bird colors" is off: every page stays neutral. */
+[data-colors='off'] .bird-theme {
+  --bird-deep: #2f3a44 !important;
+  --bird-pop: #3e4a56 !important;
+  --bird-soft: #e6e9ec !important;
+  --bird-soft2: #f3eedf !important;
+}
+
+/* The setting "Motion" is off, or the computer asks for less: no fades, nothing moves. */
+[data-motion='off'] *,
+[data-motion='off'] *::before,
+[data-motion='off'] *::after {
+  transition: none !important;
+  animation: none !important;
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

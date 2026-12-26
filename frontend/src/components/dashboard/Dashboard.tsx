@@ -1,9 +1,9 @@
 import { Link, useLocation } from 'react-router'
 import type { User } from '../../types/api'
 import type { Sightings } from '../../types/view'
-import { ProgressNote } from './ProgressNote'
+import { DailyBirdCard } from './DailyBirdCard'
+import { LastSpotted } from './LastSpotted'
 import { SearchBox } from './SearchBox'
-import { HabitatFilter } from './HabitatFilter'
 import { StickyNote } from './StickyNote'
 import { LogOutRow } from './LogOutRow'
 import styles from './Dashboard.module.css'
@@ -11,47 +11,40 @@ import styles from './Dashboard.module.css'
 type Props = {
   user: User | null // null: signed out, only the title and the sticky note show
   sightings?: Sightings
-  totalBirds?: number | null // birds in the guide; null while unknown
   unfinishedUploads?: number // photos that logging out would drop
   onLogout?: () => Promise<void>
 }
 
 // What the sticky note says on each page: a hint for the page that is open.
 function noteFor(pathname: string): string {
-  if (pathname === '/') return 'SEARCH BY NAME, OR PICK A HABITAT.'
+  if (pathname === '/') return 'PICK A STATE TO SEE THE BIRDS THAT LIVE THERE.'
   if (pathname.startsWith('/birds/')) return 'SPOTTED THIS ONE? LOG IT ON THE PAGE.'
   if (pathname === '/identify') return 'DROP ONE PHOTO, OR A WHOLE FOLDER.'
   if (pathname === '/photos') return 'LOOKING FOR ONE BIRD? SEARCH BY ITS NAME.'
   if (pathname.startsWith('/photos/')) return 'RIGHT BIRD? CONFIRM IT. WRONG? CORRECT IT.'
   if (pathname === '/sightings') return 'EVERY BIRD YOU HAVE LOGGED SO FAR.'
+  if (pathname === '/settings') return 'CHANGES ARE SAVED RIGHT AWAY.'
   return 'SNAP A BIRD, IDENTIFY IT, LOG EVERY SIGHTING.'
 }
 
-// The left page. Always neutral: it never uses bird colors. It follows the page that is
-// open: the habitat filter shows only on Browse (it filters that list and nothing else),
-// and the sticky note gives a hint for the page.
-export function Dashboard({
-  user,
-  sightings = {},
-  totalBirds = null,
-  unfinishedUploads = 0,
-  onLogout,
-}: Props) {
+const TODAY = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+
+// The left page. Always neutral: it never uses bird colors. Search, the bird of the day and
+// the birds seen last, with a hint for the page that is open.
+export function Dashboard({ user, sightings = {}, unfinishedUploads = 0, onLogout }: Props) {
   const { pathname } = useLocation()
-  const onBrowse = pathname === '/'
   return (
     <div className={styles.dashboard}>
       <header>
-        <p className={styles.volume}>VOL. 1 · POCKET GUIDE</p>
+        <p className={styles.today}>{TODAY.format(new Date())}</p>
         <p className={styles.title}>Bird Classifier</p>
-        <p className={styles.subtitle}>a field guide made from your photos</p>
       </header>
 
       {user && (
         <>
           <SearchBox />
-          {onBrowse && <HabitatFilter />}
-          <ProgressNote spotted={Object.keys(sightings).length} total={totalBirds} />
+          <DailyBirdCard />
+          <LastSpotted sightings={sightings} />
         </>
       )}
 

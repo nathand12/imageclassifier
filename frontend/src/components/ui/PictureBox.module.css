@@ -23,3 +23,15 @@
 .dimmed {
   opacity: 0.5;
 }
+/* Two columns (PageColumns): the picture takes what is left of the height of the page. */
+@container (min-width: 640px) {
+  .fill {
+    flex: 1 1 300px;
+    aspect-ratio: auto;
+    min-height: 300px;
+  }
+  .fill > img {
+    position: absolute;
+    inset: 0;
+  }
+}

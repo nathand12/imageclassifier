@@ -1,111 +1,50 @@
-// A paged bird search. Starts again when q or habitat changes,
-// and throws away answers that belong to an older search.
+// One page of a bird search. Runs again when any part of the search changes, and throws away
+// answers that belong to an older search.
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { isAbortError } from '../api/http'
-import { searchBirds } from '../api/birds'
+import { searchBirds, type BirdSearch } from '../api/birds'
 import type { BirdSummary } from '../types/api'
+
+type Answer = {
+  key: string // which search it belongs to
+  status: 'error' | 'ready'
+  items: BirdSummary[]
+  total: number
+}
 
 export type BirdSearchResult = {
   status: 'loading' | 'error' | 'ready'
-  items: BirdSummary[]
-  total: number
-  hasMore: boolean
-  loadingMore: boolean // true while "Load more" is running
-  loadMore: () => void
-  retry: () => void // repeats the request that failed
+  items: BirdSummary[] // empty while loading
+  total: number // the last known total while loading, so a page count does not jump
+  retry: () => void
 }
 
-type SearchState = {
-  key: string // which search these results belong to
-  status: 'loading' | 'error' | 'ready'
-  items: BirdSummary[]
-  total: number
-  nextCursor: string | null
-  loadingMore: boolean
-}
-
-function emptyState(key: string): SearchState {
-  return { key, status: 'loading', items: [], total: 0, nextCursor: null, loadingMore: false }
-}
-
-export function useBirdSearch(q: string, habitat: string | null, pageSize = 24): BirdSearchResult {
-  const key = `${q}\u0000${habitat ?? ''}\u0000${pageSize}`
-  const [state, setState] = useState<SearchState>(() => emptyState(key))
+export function useBirdSearch(search: BirdSearch = {}): BirdSearchResult {
+  const key = JSON.stringify(search)
+  const [answer, setAnswer] = useState<Answer | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const moreController = useRef<AbortController | null>(null)
 
-  // A new search: start from an empty list (allowed during render, React re-runs it at once).
-  if (state.key !== key) setState(emptyState(key))
-
-  // First page.
   useEffect(() => {
     const controller = new AbortController()
-    searchBirds({ q, habitat, limit: pageSize }, controller.signal)
-      .then((page) =>
-        setState((s) =>
-          s.key !== key
-            ? s
-            : {
-                ...s,
-                status: 'ready',
-                items: page.items,
-                total: page.total,
-                nextCursor: page.next_cursor,
-              },
-        ),
-      )
+    searchBirds(JSON.parse(key) as BirdSearch, controller.signal)
+      .then((page) => setAnswer({ key, status: 'ready', items: page.items, total: page.total }))
       .catch((error) => {
-        if (!isAbortError(error)) setState((s) => (s.key !== key ? s : { ...s, status: 'error' }))
+        if (!isAbortError(error)) setAnswer({ key, status: 'error', items: [], total: 0 })
       })
-    return () => {
-      controller.abort()
-      moreController.current?.abort() // a "Load more" of the old search must not land
-    }
-  }, [key, attempt, q, habitat, pageSize])
-
-  const loadMore = useCallback(() => {
-    if (state.nextCursor === null || state.loadingMore) return
-    const controller = new AbortController()
-    moreController.current = controller
-    setState((s) => ({ ...s, loadingMore: true, status: 'ready' }))
-    searchBirds({ q, habitat, limit: pageSize, cursor: state.nextCursor }, controller.signal)
-      .then((page) =>
-        setState((s) =>
-          s.key !== key
-            ? s
-            : {
-                ...s,
-                loadingMore: false,
-                items: [...s.items, ...page.items],
-                total: page.total,
-                nextCursor: page.next_cursor,
-              },
-        ),
-      )
-      .catch((error) => {
-        if (!isAbortError(error)) {
-          setState((s) => (s.key !== key ? s : { ...s, loadingMore: false, status: 'error' }))
-        }
-      })
-  }, [key, q, habitat, pageSize, state.nextCursor, state.loadingMore])
+    return () => controller.abort()
+  }, [key, attempt])
 
   const retry = useCallback(() => {
-    if (state.items.length > 0) {
-      loadMore()
-    } else {
-      setState((s) => ({ ...s, status: 'loading' }))
-      setAttempt((n) => n + 1)
-    }
-  }, [state.items.length, loadMore])
+    setAnswer(null)
+    setAttempt((n) => n + 1)
+  }, [])
 
+  const current = answer?.key === key ? answer : null
   return {
-    status: state.status,
-    items: state.items,
-    total: state.total,
-    hasMore: state.nextCursor !== null,
-    loadingMore: state.loadingMore,
-    loadMore,
+    status: current?.status ?? 'loading',
+    items: current?.items ?? [],
+    total: answer?.total ?? 0,
     retry,
   }
 }

@@ -1,0 +1,12 @@
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.text {
+  padding: 0 8px;
+  font-family: var(--font-display);
+  font-weight: 600;
+}

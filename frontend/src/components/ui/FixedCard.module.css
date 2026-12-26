@@ -1,0 +1,74 @@
+.card {
+  /* The grid must not ask how tall the text is. */
+  contain: size layout paint;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: var(--border-tint);
+  border-radius: var(--radius-card);
+}
+.paper {
+  background: var(--paper);
+}
+.soft {
+  background: var(--bird-soft);
+}
+.soft2 {
+  background: var(--bird-soft2);
+}
+.deep {
+  background: var(--bird-deep);
+  color: #fff;
+}
+.head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+}
+.label {
+  flex: 1;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: var(--ink-label);
+}
+.deep .label {
+  color: #fff;
+}
+.more {
+  flex: none;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-pill);
+  background: none;
+  font-weight: 700;
+  font-size: 13px;
+}
+.more:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.cut {
+  mask-image: linear-gradient(#000 calc(100% - 32px), transparent);
+}
+.content {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.empty {
+  font-family: var(--font-hand);
+  font-size: 18px;
+  opacity: 0.75;
+}

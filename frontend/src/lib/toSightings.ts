@@ -3,6 +3,7 @@
 import type { SightingRow } from '../types/api'
 import type { Sightings } from '../types/view'
 import { getBirdTheme } from './colors'
+import { toCreditedPhoto } from './toBirdView'
 
 export function toSightings(rows: SightingRow[]): Sightings {
   const result: Sightings = {}
@@ -14,6 +15,7 @@ export function toSightings(rows: SightingRow[]): Sightings {
       pop: getBirdTheme(row.colors, row.species_id).pop,
       firstSeen: row.first_seen,
       lastSeen: row.last_seen,
+      photo: toCreditedPhoto(row.photo),
     }
   }
   return result

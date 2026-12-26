@@ -9,14 +9,20 @@ import { useBirdSearch } from './useBirdSearch'
 const signIn = () => loginUser({ email: TEST_USER.email, password: TEST_USER.password })
 
 describe('useBirdSearch', () => {
-  it('loads a first page, then appends the next one', async () => {
+  it('loads one page, then another', async () => {
     await signIn()
-    const { result } = renderHook(() => useBirdSearch('', null, 10))
+    const { result, rerender } = renderHook(({ page }) => useBirdSearch({ limit: 10, page }), {
+      initialProps: { page: 1 },
+    })
     await waitFor(() => expect(result.current.status).toBe('ready'))
     expect(result.current.items).toHaveLength(10)
-    expect(result.current.hasMore).toBe(true)
-    act(() => result.current.loadMore())
-    await waitFor(() => expect(result.current.items).toHaveLength(20))
+    const first = result.current.items[0].id
+    const total = result.current.total
+    rerender({ page: 2 })
+    expect(result.current).toMatchObject({ status: 'loading', items: [], total }) // no jump
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    expect(result.current.items).toHaveLength(10)
+    expect(result.current.items[0].id).not.toBe(first)
   })
 
   it('discards the answer to an older search', async () => {
@@ -42,7 +48,7 @@ describe('useBirdSearch', () => {
         })
       }),
     )
-    const { result, rerender } = renderHook(({ q }) => useBirdSearch(q, null), {
+    const { result, rerender } = renderHook(({ q }) => useBirdSearch({ q }), {
       initialProps: { q: 'slow' },
     })
     rerender({ q: 'fast' })
@@ -58,7 +64,7 @@ describe('useBirdSearch', () => {
         once: true,
       }),
     )
-    const { result } = renderHook(() => useBirdSearch('', null))
+    const { result } = renderHook(() => useBirdSearch())
     await waitFor(() => expect(result.current.status).toBe('error'))
     act(() => result.current.retry())
     await waitFor(() => expect(result.current.status).toBe('ready'))

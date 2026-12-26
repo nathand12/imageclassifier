@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import { findBird } from '../fixtures/birds'
+import { findBird, toSummary } from '../fixtures/birds'
 import { state, userData } from '../state'
 import { check, currentUserId, problem } from './helpers'
 
@@ -18,6 +18,7 @@ export function sightingRows(userId: number) {
       manual_count: list.filter((r) => r.kind === 'manual').length,
       first_seen: times[0],
       last_seen: times[times.length - 1],
+      photo: bird ? toSummary(bird).photo : null,
       colors: bird?.appearance.colors ?? { primary: [], accent: [] },
     }
   })

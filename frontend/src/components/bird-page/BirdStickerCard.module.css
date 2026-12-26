@@ -1,12 +1,24 @@
-.header {
+.card {
+  grid-area: photo;
+  contain: size layout;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: var(--border-sticker);
+  border-radius: var(--radius-sticker);
+  background: var(--bird-soft);
+}
+.card > * {
+  flex: none;
+}
+.family {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 24px;
-}
-.family {
   font-family: var(--font-hand);
-  font-size: 20px;
+  font-size: 18px;
   color: var(--ink-soft);
 }
 .name {
@@ -21,5 +33,8 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
+}
+.colors span {
+  font-size: 17px;
 }

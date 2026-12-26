@@ -1,29 +1,37 @@
-import type { BirdView } from '../../types/view'
+import type { BirdView, Sightings } from '../../types/view'
 import { ColorDot } from '../ui/ColorDot'
 import { HandwrittenText } from '../ui/HandwrittenText'
 import { Pill } from '../ui/Pill'
-import { StickerCard } from '../ui/StickerCard'
 import { BirdPhoto } from './BirdPhoto'
 import styles from './BirdStickerCard.module.css'
+import { SightingCounter } from './SightingCounter'
 
-type Props = { bird: BirdView }
+type Props = {
+  bird: BirdView
+  sightings: Sightings
+  onAdd: (birdId: string) => void
+  onRemove: (birdId: string) => void
+  error: string | null // why a sighting was not saved
+}
 
-// The main card: family, photo, names, color key. Always shown.
-export function BirdStickerCard({ bird }: Props) {
+// The main card: names, photos, color key and the sighting counter.
+export function BirdStickerCard({ bird, sightings, onAdd, onRemove, error }: Props) {
   return (
-    <StickerCard tilt={-1.5} frame="soft">
-      <div className={styles.header}>
-        <ColorDot color="var(--bird-pop)" size={14} />
-        {bird.familyCommon && <span className={styles.family}>{bird.familyCommon}</span>}
-      </div>
+    <section className={styles.card}>
+      <header>
+        <p className={styles.family}>
+          <ColorDot color="var(--bird-pop)" size={14} />
+          {bird.familyCommon}
+        </p>
+        <h2 className={styles.name}>{bird.commonName}</h2>
+        {bird.scientificName !== bird.commonName && (
+          <HandwrittenText as="p" italic>
+            {bird.scientificName}
+          </HandwrittenText>
+        )}
+      </header>
       {/* key: a new bird gets a fresh photo box, so an earlier load error is forgotten */}
       <BirdPhoto key={bird.id} photos={bird.photos} commonName={bird.commonName} />
-      <h2 className={styles.name}>{bird.commonName}</h2>
-      {bird.scientificName !== bird.commonName && (
-        <HandwrittenText as="p" italic size="lg">
-          {bird.scientificName}
-        </HandwrittenText>
-      )}
       {bird.colorKey.length > 0 && (
         <ul className={styles.colors} aria-label="Colors">
           {bird.colorKey.map((color) => (
@@ -36,6 +44,13 @@ export function BirdStickerCard({ bird }: Props) {
           ))}
         </ul>
       )}
-    </StickerCard>
+      <SightingCounter
+        birdId={bird.id}
+        sightings={sightings}
+        onAdd={onAdd}
+        onRemove={onRemove}
+        error={error}
+      />
+    </section>
   )
 }

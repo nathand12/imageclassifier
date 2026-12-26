@@ -1,6 +1,7 @@
 // Turns raw numbers and words into the strings the screen shows.
 // Pure functions; format.test.ts has the robin's numbers.
 
+import type { Units } from './preferences'
 import type { MinMax } from '../types/api'
 
 const IN_PER_CM = 1 / 2.54
@@ -158,4 +159,11 @@ export function truncate(text: string, max: number): string {
 // the real line count depends on the screen width.
 export function isLongText(text: string, limit = 240): boolean {
   return text.length > limit
+}
+
+// Sizes are written as "9.1–11 in (23–28 cm)". Keeps the half the user wants to see.
+export function inUnits(text: string, units: Units): string {
+  const both = /^(.*) \((.*)\)$/.exec(text)
+  if (!both || units === 'both') return text
+  return units === 'us' ? both[1] : both[2]
 }

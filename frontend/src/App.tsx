@@ -7,11 +7,13 @@ import { RequireAuth } from './components/RequireAuth'
 import { SignedOutFrame } from './components/SignedOutFrame'
 import { Login } from './components/pages/Login'
 import { Register } from './components/pages/Register'
+import { useAppearance } from './hooks/useAppearance'
 import { useAuth } from './hooks/useAuth'
 import { SignedInApp } from './SignedInApp'
 
 export function App() {
   const auth = useAuth()
+  useAppearance()
 
   return (
     <Routes>

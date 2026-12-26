@@ -15,6 +15,7 @@ import { GuessCard } from './GuessCard'
 import { OtherGuessesCard } from './OtherGuessesCard'
 import { PhotoCard } from './PhotoCard'
 import { PhotoDetailsCard } from './PhotoDetailsCard'
+import styles from './PhotoNotesReady.module.css'
 import { ReviewRow } from './ReviewRow'
 
 type Props = {
@@ -129,7 +130,7 @@ export function PhotoNotesReady({
   const seen = bird?.speciesId ? (sightings[bird.speciesId]?.count ?? 0) : 0
 
   return (
-    <div className="bird-theme" style={themeStyle(theme)}>
+    <div className={`bird-theme ${styles.page}`} style={themeStyle(theme)}>
       <HeaderStrip title={headerTitle(photo, bird?.name ?? null)} documentTitle="Photo notes" />
       <PageColumns
         left={

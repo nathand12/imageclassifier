@@ -5,6 +5,10 @@ import { renderApp, signInTestUser } from '../../test/renderApp'
 
 const header = (name: string) => screen.findByRole('heading', { level: 1, name })
 
+// The card whose link has this name.
+const cardOf = (name: RegExp) =>
+  screen.getByRole('link', { name }).closest('article') as HTMLElement
+
 describe('MyPhotos', () => {
   it('shows the count in the header and one link per photo', async () => {
     signInTestUser()
@@ -23,17 +27,17 @@ describe('MyPhotos', () => {
     signInTestUser()
     renderApp('/photos')
     await header('My photos · 4')
-    const several = within(screen.getByRole('link', { name: /Blue Jay/ }))
+    const several = within(cardOf(/Blue Jay/))
     expect(several.getByText('American Robin')).toBeInTheDocument()
     expect(several.getByText('Northern Cardinal')).toBeInTheDocument()
     expect(several.getByText('Jan 19, 2027')).toBeInTheDocument()
     expect(several.getByText('Needs review')).toBeInTheDocument() // the unsure jay
-    const one = within(screen.getByRole('link', { name: /Seattle/ }))
+    const one = within(cardOf(/^Photo notes: American Robin$/))
     expect(one.getByText('Jan 18, 2027')).toBeInTheDocument() // taken, not uploaded
     expect(one.getByText('Spotted')).toBeInTheDocument()
-    const failed = screen.getByRole('link', { name: /failed_test/ })
+    const failed = cardOf(/failed_test/)
     expect(within(failed).getByText("Didn't finish")).toBeInTheDocument()
-    const none = screen.getByRole('link', { name: /no_bird_test/ })
+    const none = cardOf(/no_bird_test/)
     expect(within(none).getByText('No bird')).toBeInTheDocument()
   })
 
@@ -46,8 +50,8 @@ describe('MyPhotos', () => {
 
     await user.type(screen.getByLabelText('Search my photos'), 'cardinal')
     expect(await header('My photos · 1')).toBeInTheDocument()
-    const card = screen.getByRole('link', { name: /Northern Cardinal/ })
-    const box = card.querySelector('svg rect')
+    const card = screen.getByRole('link', { name: /^Photo notes: .*Northern Cardinal/ })
+    const box = cardOf(/^Photo notes: .*Northern Cardinal/).querySelector('svg rect')
     expect(box).toHaveAttribute('x', '400') // the cardinal's box, not the robin's
     expect(box).toHaveAttribute('width', '700')
 

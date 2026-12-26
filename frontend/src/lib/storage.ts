@@ -8,7 +8,7 @@ export const RECENT_KEY = 'fieldguide.recent.v1'
 export const PLACE_KEY = 'fieldguide.place.v1'
 export const MAX_RECENT = 30 // enough to fill the side tabs and the stack below them
 
-function readText(key: string): string | null {
+export function readText(key: string): string | null {
   try {
     return window.localStorage.getItem(key)
   } catch {
@@ -16,7 +16,7 @@ function readText(key: string): string | null {
   }
 }
 
-function writeText(key: string, value: string): void {
+export function writeText(key: string, value: string): void {
   try {
     window.localStorage.setItem(key, value)
   } catch {

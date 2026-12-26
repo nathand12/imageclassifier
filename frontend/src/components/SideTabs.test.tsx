@@ -16,7 +16,7 @@ const birds = (count: number): RecentBird[] =>
 function show(openId: string | null, recent = birds(8)) {
   render(
     <MemoryRouter>
-      <SideTabs recent={recent} openId={openId} openPop="#B5501A" />
+      <SideTabs recent={recent} openId={openId} onClear={() => {}} openPop="#B5501A" />
     </MemoryRouter>,
   )
 }

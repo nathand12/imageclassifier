@@ -1,0 +1,40 @@
+.cover,
+.corner {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.cover {
+  inset: 0;
+}
+.corner {
+  top: 0;
+  right: 0;
+  width: 46px;
+  height: 46px;
+  z-index: 1; /* above the link that covers a card */
+}
+.cover:focus-visible,
+.corner:focus-visible {
+  outline-offset: -3px;
+}
+.icon {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.cover:hover .icon,
+.corner:hover .icon {
+  background: var(--ink);
+  color: var(--paper);
+}

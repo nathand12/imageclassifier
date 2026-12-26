@@ -1,4 +1,8 @@
 .card {
+  position: relative;
+  /* Cards out of view are not laid out or painted. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -10,8 +14,6 @@
   background: var(--paper);
   border: var(--border-tint);
   border-radius: var(--radius-card);
-  text-decoration: none;
-  color: inherit;
 }
 .card:hover {
   background: var(--row);
@@ -26,6 +28,21 @@
   font-weight: 600;
   font-size: 18px;
   line-height: 1.2;
+  text-decoration: none;
+}
+.name::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+/* The ring goes around the whole card. */
+.name:focus-visible {
+  outline: none;
+}
+.name:focus-visible::after {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+  border-radius: var(--radius-card);
 }
 .detail {
   font-family: var(--font-hand);

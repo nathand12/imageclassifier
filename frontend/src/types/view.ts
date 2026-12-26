@@ -23,6 +23,7 @@ export type HabitatView = {
 // A picture with its credit. Used for the bird photo and the range map.
 export type CreditedImage = {
   url: string
+  largeUrl?: string // about 1024 px, for the bird page and the whole window
   thumbUrl?: string // small version for cards and thumbnails
   pageUrl: string | null // where the image lives (the source link)
   credit: string | null // "(c) Jane Doe"
@@ -63,6 +64,7 @@ export type BirdView = {
     migration: string | null
     habitatText: string | null // habitat.description
     summary: string | null
+    foundIn: string | null // "Regularly seen in 31 US states: ..."
     map: CreditedImage | null // null unless allowed
   }
   status: {
@@ -71,7 +73,7 @@ export type BirdView = {
     trend: string | null // "Stable, +0.07% a year (1966–2023)"
   }
   life: string[] // "About 3.4 eggs per clutch", ...
-  habitats: HabitatView[] // today one item; tabs only when more than one
+  habitats: HabitatView[] // the main one first; tabs only when more than one
   taxonomyLine: string | null // "Passeriformes · Turdidae · Turdus"
   sources: SourceView[]
 }
@@ -157,6 +159,7 @@ export type Sighting = {
   pop: string // the bird's pop shade
   firstSeen: string // ISO
   lastSeen: string // ISO
+  photo: CreditedImage | null // from the guide
 }
 export type Sightings = Record<string, Sighting>
 

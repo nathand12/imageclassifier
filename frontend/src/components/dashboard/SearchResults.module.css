@@ -24,3 +24,17 @@
   font-size: 18px;
   color: var(--ink-soft);
 }
+.heading {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--ink-label);
+}
+.date {
+  margin-left: auto;
+  font-size: 16px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}

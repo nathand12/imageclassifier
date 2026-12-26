@@ -1,0 +1,217 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from 'react'
+import { PillButton } from './PillButton'
+import styles from './ZoomViewer.module.css'
+
+type Area = { x1: number; y1: number; x2: number; y2: number } // pixels of the picture
+
+// What the buttons of a viewer can do with the picture.
+export type Zoom = {
+  fill: (area: Area) => void // zoom in until the area fills half of the window
+  center: (area: Area) => void // move a zoomed picture to the area; the whole picture stays put
+}
+
+type Props = {
+  label: string // names the window for screen readers
+  title: ReactNode // at the start of the bar
+  src: string
+  preview?: string // a smaller version, shown until `src` has loaded
+  alt: string
+  size?: { width: number; height: number } // the picture's pixels; read from the picture without it
+  tools?: (zoom: Zoom) => ReactNode // more buttons, before the zoom buttons
+  overlay?: (scale: number) => ReactNode // drawn over the picture; scale = screen px per picture px
+  caption?: ReactNode // under the picture
+  onKey?: (key: string) => void // keys the viewer itself does not use
+  onClose: () => void
+}
+
+// A spot of the picture (0 to 1 across and down) and the place on screen it should be at.
+type Anchor = { across: number; down: number; screenX: number; screenY: number }
+type View = { zoom: number; anchor: Anchor | null }
+
+const WHOLE: View = { zoom: 1, anchor: null }
+const STEP = 1.5 // one press of + or -
+const FILL = 0.5 // `fill` makes the area this much of the window
+const DRAG_STARTS = 4 // screen pixels; a smaller movement is still a click
+
+const clamp = (zoom: number, max: number) => Math.min(max, Math.max(1, zoom))
+
+// A picture in the whole window. Zoom 1 shows all of it; the wheel, the buttons and + - 0 change
+// that. A zoomed picture moves by dragging or scrolling. A modal <dialog> brings Escape and the
+// focus handling.
+export function ZoomViewer(props: Props) {
+  const { label, title, src, preview, alt, size, tools, overlay, caption, onKey, onClose } = props
+  const dialog = useRef<HTMLDialogElement>(null)
+  const area = useRef<HTMLDivElement>(null) // the part that scrolls
+  const stage = useRef<HTMLDivElement>(null) // the picture with its overlay
+  const dragged = useRef(0) // how far the mouse moved since it was pressed
+  const [areaSize, setAreaSize] = useState({ width: 0, height: 0 })
+  const [view, setView] = useState<View>(WHOLE)
+  const [natural, setNatural] = useState({ width: 4, height: 3 })
+
+  const picture = size ?? natural
+  // Screen pixels per picture pixel when the whole picture is in view.
+  const fit = Math.min(areaSize.width / picture.width, areaSize.height / picture.height) || 1
+  const maxZoom = Math.max(4, 2 / fit) // at least up to two screen pixels per picture pixel
+  const scale = fit * view.zoom
+
+  useLayoutEffect(() => {
+    dialog.current?.showModal()
+    const measure = () => {
+      const box = area.current?.getBoundingClientRect()
+      if (box) setAreaSize({ width: box.width, height: box.height })
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
+
+  // After a change of zoom, scroll so that the anchor is back at its place on screen.
+  useLayoutEffect(() => {
+    if (!view.anchor || !area.current || !stage.current) return
+    const { across, down, screenX, screenY } = view.anchor
+    const box = stage.current.getBoundingClientRect()
+    area.current.scrollLeft += box.left + across * box.width - screenX
+    area.current.scrollTop += box.top + down * box.height - screenY
+  }, [view])
+
+  // The wheel zooms at the mouse. React's own wheel handler cannot stop the page from scrolling.
+  useEffect(() => {
+    const element = area.current
+    if (!element) return
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault()
+      const anchor = anchorAt(event.clientX, event.clientY)
+      const factor = Math.exp(-event.deltaY * 0.002)
+      setView((old) => ({ zoom: clamp(old.zoom * factor, maxZoom), anchor }))
+    }
+    element.addEventListener('wheel', onWheel, { passive: false })
+    return () => element.removeEventListener('wheel', onWheel)
+  }, [maxZoom])
+
+  function anchorAt(screenX: number, screenY: number): Anchor | null {
+    const box = stage.current?.getBoundingClientRect()
+    if (!box || !box.width || !box.height) return null
+    return {
+      across: (screenX - box.left) / box.width,
+      down: (screenY - box.top) / box.height,
+      screenX,
+      screenY,
+    }
+  }
+
+  function areaCenter() {
+    const box = area.current?.getBoundingClientRect()
+    return box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : { x: 0, y: 0 }
+  }
+
+  function zoomBy(factor: number) {
+    const center = areaCenter()
+    const anchor = anchorAt(center.x, center.y)
+    setView((old) => ({ zoom: clamp(old.zoom * factor, maxZoom), anchor }))
+  }
+
+  function show({ x1, y1, x2, y2 }: Area, zoom: number) {
+    const center = areaCenter()
+    const anchor = {
+      across: (x1 + x2) / 2 / picture.width,
+      down: (y1 + y2) / 2 / picture.height,
+      screenX: center.x,
+      screenY: center.y,
+    }
+    setView({ zoom: clamp(zoom, maxZoom), anchor })
+  }
+
+  const zoom: Zoom = {
+    fill: (part) =>
+      show(
+        part,
+        Math.min(
+          (areaSize.width * FILL) / ((part.x2 - part.x1) * fit),
+          (areaSize.height * FILL) / ((part.y2 - part.y1) * fit),
+        ),
+      ),
+    center: (part) => {
+      if (view.zoom > 1) show(part, view.zoom)
+    },
+  }
+
+  function handleKey(event: KeyboardEvent) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return
+    if (event.key === '+' || event.key === '=') zoomBy(STEP)
+    else if (event.key === '-') zoomBy(1 / STEP)
+    else if (event.key === '0') setView(WHOLE)
+    else onKey?.(event.key)
+  }
+
+  // Dragging with the mouse; a finger scrolls the picture by itself.
+  function handleMove(event: PointerEvent) {
+    if (event.pointerType !== 'mouse' || !(event.buttons & 1) || !area.current) return
+    dragged.current += Math.abs(event.movementX) + Math.abs(event.movementY)
+    area.current.scrollLeft -= event.movementX
+    area.current.scrollTop -= event.movementY
+  }
+
+  // Letting go after a drag must not press what is under the mouse.
+  function stopClickAfterDrag(event: MouseEvent) {
+    if (event.detail > 0 && dragged.current > DRAG_STARTS) event.stopPropagation()
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      className={styles.viewer}
+      aria-label={label}
+      onClose={onClose}
+      onKeyDown={handleKey}
+    >
+      <div className={styles.bar}>
+        <p className={styles.title} aria-live="polite">
+          {title}
+        </p>
+        <div className={styles.buttons}>
+          {tools?.(zoom)}
+          <PillButton onClick={() => zoomBy(1 / STEP)} disabled={view.zoom <= 1}>
+            Zoom out
+          </PillButton>
+          <PillButton onClick={() => zoomBy(STEP)} disabled={view.zoom >= maxZoom}>
+            Zoom in
+          </PillButton>
+          <PillButton onClick={() => setView(WHOLE)} disabled={view.zoom === 1}>
+            Whole picture
+          </PillButton>
+          <PillButton onClick={() => dialog.current?.close()}>Close</PillButton>
+        </div>
+      </div>
+      <div
+        ref={area}
+        className={`${styles.area} ${view.zoom > 1 ? styles.zoomed : ''}`}
+        onPointerDown={() => (dragged.current = 0)}
+        onPointerMove={handleMove}
+        onClickCapture={stopClickAfterDrag}
+      >
+        <div
+          ref={stage}
+          className={styles.stage}
+          style={{
+            width: picture.width * scale,
+            height: picture.height * scale,
+            backgroundImage: preview ? `url("${preview}")` : undefined,
+          }}
+        >
+          <img
+            key={src}
+            src={src}
+            alt={alt}
+            draggable={false}
+            onLoad={({ currentTarget: image }) =>
+              setNatural({ width: image.naturalWidth, height: image.naturalHeight })
+            }
+          />
+          {overlay?.(scale)}
+        </div>
+      </div>
+      {caption && <div className={styles.caption}>{caption}</div>}
+    </dialog>
+  )
+}

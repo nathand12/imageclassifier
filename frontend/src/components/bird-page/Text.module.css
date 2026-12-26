@@ -1,12 +1,13 @@
-.list {
-  margin: 0;
-  padding-left: 22px;
-}
-.plumage {
+.heading {
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 13px;
-  letter-spacing: 2px;
+  letter-spacing: 1.5px;
   text-transform: uppercase;
   color: var(--ink-label);
+}
+.text {
+  font-family: var(--font-hand);
+  font-size: 19px;
+  line-height: 1.3;
 }

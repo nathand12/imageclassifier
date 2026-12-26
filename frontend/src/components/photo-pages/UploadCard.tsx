@@ -44,7 +44,7 @@ export function UploadCard({ file, previewUrl, busy, message, note, onChoose }: 
   }
 
   return (
-    <StickerCard tilt={-1.5} frame="cool" label="new photo">
+    <StickerCard frame="cool" label="new photo">
       <label
         className={`${styles.pick} ${dragging ? styles.over : ''}`}
         onDragOver={(event) => {
@@ -64,7 +64,12 @@ export function UploadCard({ file, previewUrl, busy, message, note, onChoose }: 
           disabled={busy}
           onChange={(event) => handleChange(event, false)}
         />
-        <PictureBox dashed={!previewUrl} dimmed={busy} className={previewUrl ? styles.preview : ''}>
+        <PictureBox
+          fill
+          dashed={!previewUrl}
+          dimmed={busy}
+          className={previewUrl ? styles.preview : ''}
+        >
           {previewUrl && file ? (
             <img src={previewUrl} alt={`Preview: ${file.name}`} />
           ) : (

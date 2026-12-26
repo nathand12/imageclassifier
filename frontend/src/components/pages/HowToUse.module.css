@@ -1,13 +1,15 @@
 .steps {
   list-style: none;
-  margin: 16px 0 0;
-  padding: 8px;
+  flex: 1;
+  margin: 0;
+  padding: 0;
   display: grid;
-  gap: 18px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(max(240px, 34%), 1fr));
 }
 .steps > li {
   min-width: 0;
+  display: grid;
 }
 .number {
   font-family: var(--font-display);

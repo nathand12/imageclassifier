@@ -1,13 +1,17 @@
-import { TintedCard } from '../ui/TintedCard'
-import { ClampedText } from './ClampedText'
+import { FixedCard } from '../ui/FixedCard'
+import { Text } from './Text'
 
 type Props = { summary: string | null }
 
 export function AboutCard({ summary }: Props) {
-  if (!summary) return null
   return (
-    <TintedCard shade="soft2" label="ABOUT">
-      <ClampedText text={summary} />
-    </TintedCard>
+    <FixedCard
+      label="ABOUT"
+      area="about"
+      shade="soft2"
+      empty={summary ? '' : 'No description yet.'}
+    >
+      <Text>{summary}</Text>
+    </FixedCard>
   )
 }

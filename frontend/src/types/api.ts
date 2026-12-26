@@ -99,6 +99,7 @@ export type Bird = {
     primary: string | null // "Forest"
     density: string | null // "open"
     description: string | null
+    also?: string[] // further habitats, e.g. ["Desert"]
   }
   range: {
     summary: string | null
@@ -107,6 +108,7 @@ export type Bird = {
     latitude: MinMax | null
     migration: string | null // "migratory"
     range_map: ImageCredit | null
+    states?: Record<string, number> // "OH" -> reports, where the bird is regularly seen
   }
   ecology: {
     diet: string | null // "Invertivore"
@@ -284,6 +286,7 @@ export type SightingRow = {
   first_seen: string
   last_seen: string
   colors: BirdColors
+  photo?: BirdPhoto | null
 }
 
 export type SightingsResponse = { items: SightingRow[] }

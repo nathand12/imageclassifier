@@ -15,17 +15,17 @@ import { themeStyle } from '../../lib/colors'
 import type { BirdTheme, RecentBird, Sightings } from '../../types/view'
 import { HeaderStrip } from '../ui/HeaderStrip'
 import { LiveRegion } from '../ui/LiveRegion'
-import { PageColumns } from '../ui/PageColumns'
 import { PageMessage } from '../ui/PageMessage'
 import { PlaceholderBlocks } from '../ui/PlaceholderBlocks'
+import styles from './BirdPage.module.css'
 import { AboutCard } from './AboutCard'
 import { BirdStickerCard } from './BirdStickerCard'
 import { DietCard } from './DietCard'
 import { FieldMarksCard } from './FieldMarksCard'
 import { HabitatCard } from './HabitatCard'
 import { LifeCard } from './LifeCard'
+import { MapCard } from './MapCard'
 import { RangeCard } from './RangeCard'
-import { SightingCounter } from './SightingCounter'
 import { SizeCard } from './SizeCard'
 import { SourcesFooter } from './SourcesFooter'
 import { StatusCard } from './StatusCard'
@@ -39,7 +39,7 @@ export type Props = {
   onTheme: (theme: BirdTheme | null) => void // give the cover and the open side tab the bird's colors
 }
 
-// /birds/:id. Loads the bird, then lays out its cards in two columns.
+// /birds/:id. Loads the bird, then shows its cards, each at the same place for every bird.
 export function BirdPage({
   sightings,
   onAddSighting,
@@ -90,36 +90,28 @@ export function BirdPage({
   }
 
   return (
-    <div className="bird-theme" style={themeStyle(bird.theme)}>
+    <div className={`bird-theme ${styles.page}`} style={themeStyle(bird.theme)}>
       <HeaderStrip title={`Field notes · ${bird.commonName}`} documentTitle={bird.commonName} />
-      <PageColumns
-        left={
-          <>
-            <BirdStickerCard bird={bird} />
-            <SightingCounter
-              birdId={bird.id}
-              sightings={sightings}
-              onAdd={onAddSighting}
-              onRemove={onRemoveSighting}
-              error={sightingError}
-            />
-            <FieldMarksCard fieldMarks={bird.fieldMarks} plumage={bird.plumage} />
-            <AboutCard summary={bird.summary} />
-          </>
-        }
-        right={
-          <>
-            <SizeCard size={bird.size} />
-            <DietCard diet={bird.diet} />
-            <RangeCard range={bird.range} commonName={bird.commonName} />
-            <StatusCard status={bird.status} />
-            <LifeCard life={bird.life} />
-            <YourPhotosCard speciesId={bird.id} />
-            <HabitatCard key={bird.id} habitats={bird.habitats} />
-          </>
-        }
-        footer={<SourcesFooter taxonomyLine={bird.taxonomyLine} sources={bird.sources} />}
-      />
+      <div className={styles.cards}>
+        <BirdStickerCard
+          bird={bird}
+          sightings={sightings}
+          onAdd={onAddSighting}
+          onRemove={onRemoveSighting}
+          error={sightingError}
+        />
+        <FieldMarksCard fieldMarks={bird.fieldMarks} plumage={bird.plumage} />
+        <MapCard map={bird.range.map} commonName={bird.commonName} />
+        <HabitatCard key={bird.id} habitats={bird.habitats} />
+        <SizeCard size={bird.size} />
+        <AboutCard summary={bird.summary} />
+        <RangeCard range={bird.range} />
+        <DietCard diet={bird.diet} />
+        <LifeCard life={bird.life} />
+        <StatusCard status={bird.status} />
+        <YourPhotosCard speciesId={bird.id} />
+      </div>
+      <SourcesFooter taxonomyLine={bird.taxonomyLine} sources={bird.sources} />
     </div>
   )
 }

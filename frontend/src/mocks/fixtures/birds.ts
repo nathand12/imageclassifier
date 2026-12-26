@@ -102,7 +102,8 @@ const CC0_PHOTO: Bird = {
     colors: { primary: ['blue'], accent: ['yellow'] },
     summary: 'Made-up test bird with an allowed photo.',
   },
-  habitat: { primary: 'Wetland', density: 'dense', description: null },
+  habitat: { primary: 'Wetland', density: 'dense', description: null, also: ['Desert'] },
+  range: { ...ALL_NULL.range, states: { OH: 120, AZ: 40 } },
   media: {
     image_url: TEST_PHOTO_URL,
     image_page: 'https://example.com/test-photo',

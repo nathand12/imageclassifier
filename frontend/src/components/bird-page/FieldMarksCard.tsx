@@ -1,18 +1,18 @@
 import type { BirdView } from '../../types/view'
+import { FixedCard } from '../ui/FixedCard'
 import { HandwrittenText } from '../ui/HandwrittenText'
-import { ClampedText } from './ClampedText'
-import { PaperCard } from './PaperCard'
-import styles from './FieldMarksCard.module.css'
+import styles from './FactList.module.css'
+import { Text } from './Text'
 
 type Props = { fieldMarks: BirdView['fieldMarks']; plumage: BirdView['plumage'] }
 
-// "how to ID it": field marks as a list, then one paragraph per plumage.
+// Field marks as a list, then one paragraph per plumage.
 export function FieldMarksCard({ fieldMarks, plumage }: Props) {
-  if (fieldMarks.length === 0 && plumage.length === 0) return null
+  const known = fieldMarks.length > 0 || plumage.length > 0
   return (
-    <PaperCard heading="how to ID it">
+    <FixedCard label="HOW TO ID IT" area="marks" empty={known ? '' : 'No field marks yet.'}>
       {fieldMarks.length > 0 && (
-        <ul className={styles.list}>
+        <ul className={styles.bullets}>
           {fieldMarks.map((mark) => (
             <li key={mark}>
               <HandwrittenText>{mark}</HandwrittenText>
@@ -21,11 +21,10 @@ export function FieldMarksCard({ fieldMarks, plumage }: Props) {
         </ul>
       )}
       {plumage.map((row) => (
-        <div key={row.label}>
-          <h3 className={styles.plumage}>{row.label}</h3>
-          <ClampedText text={row.text} />
-        </div>
+        <Text key={row.label} heading={row.label}>
+          {row.text}
+        </Text>
       ))}
-    </PaperCard>
+    </FixedCard>
   )
 }

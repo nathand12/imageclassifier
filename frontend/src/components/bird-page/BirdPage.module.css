@@ -1,0 +1,60 @@
+/* Fills the paper. The cards share the height that is left; on a small window each row keeps a
+   minimum and the page scrolls. */
+.page {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* Every card has a fixed place, the same for every bird. Three layouts, by the page's width. */
+.cards {
+  --row: 132px;
+  flex: 1 0 auto;
+  display: grid;
+  gap: 12px;
+  grid-auto-rows: minmax(var(--row), 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'photo' 'photo' 'photo' 'photo' 'photo' 'marks' 'marks' 'about' 'size' 'map' 'map' 'where' 'diet'
+    'life' 'status' 'habitat' 'habitat' 'yours';
+}
+@container (min-width: 520px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'photo marks'
+      'photo marks'
+      'photo size'
+      'photo about'
+      'photo where'
+      'map diet'
+      'map life'
+      'habitat status'
+      'habitat yours';
+  }
+}
+@container (min-width: 800px) {
+  .cards {
+    grid-template-columns: 1.2fr 1fr 1fr;
+    grid-template-areas:
+      'photo marks map'
+      'photo marks map'
+      'photo about size'
+      'photo diet life'
+      'photo where status'
+      'habitat where yours'
+      'habitat where yours';
+  }
+}
+@container (min-width: 1250px) {
+  .cards {
+    grid-template-columns: 1.35fr 1fr 1fr 1fr;
+    grid-template-areas:
+      'photo marks map habitat'
+      'photo marks map habitat'
+      'photo marks where size'
+      'photo about where life'
+      'photo about diet status'
+      'photo yours diet status';
+  }
+}

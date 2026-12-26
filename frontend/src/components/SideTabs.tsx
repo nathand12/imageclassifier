@@ -11,16 +11,17 @@ type Props = {
   recent: RecentBird[] // the birds opened most recently, newest first
   openId: string | null // the bird whose page is open, if any
   openPop: string | null // that bird's pop shade once loaded; null keeps its tab neutral
+  onClear: () => void // empties the list
 }
 
 const HEX = /^#[0-9a-f]{3,8}$/i
 
-// Tabs on the right edge of the binder: the 30 birds opened most recently. The newest get
+// Tabs on the right edge of the paper: the birds opened most recently, 30 at most. The newest get
 // full tabs, as many as fit the height; the older ones go in a stack of slivers at the
 // bottom, and a sliver slides out with the bird's name when pointed at or focused.
 // Both groups are in alphabetical order.
-// Under 760 px they all become one row of pills below the binder (CSS only).
-export function SideTabs({ recent, openId, openPop }: Props) {
+// Under 760 px they all become one row of pills below the paper (CSS only).
+export function SideTabs({ recent, openId, openPop, onClear }: Props) {
   const [listRef, height] = useElementHeight<HTMLUListElement>()
 
   // Tabs glide to a new place when the window or the list changes, but not on the first
@@ -40,6 +41,17 @@ export function SideTabs({ recent, openId, openPop }: Props) {
 
   return (
     <div className={styles.wrap}>
+      {recent.length > 0 && (
+        <button
+          type="button"
+          className={styles.clear}
+          onClick={onClear}
+          aria-label="Clear recent birds"
+          title="Clear recent birds"
+        >
+          Clear
+        </button>
+      )}
       <nav aria-label="Recent birds" className={styles.nav}>
         <ul
           ref={listRef}

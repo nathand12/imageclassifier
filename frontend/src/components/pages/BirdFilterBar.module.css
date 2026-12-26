@@ -1,0 +1,22 @@
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 10px;
+}
+.toggle {
+  display: none;
+}
+@container (max-width: 639px) {
+  .bar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .toggle {
+    display: block;
+  }
+  .fields:not(.open) {
+    display: none;
+  }
+}

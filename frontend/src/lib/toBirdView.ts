@@ -15,6 +15,7 @@ import {
   formatYears,
 } from './format'
 import { getHabitat } from './habitats'
+import { foundIn } from './places'
 import { canShowImage, licenseLabel, licenseUrl } from './photoLicense'
 
 // An empty or blank string counts as missing.
@@ -45,11 +46,18 @@ function toRangeMap(map: ImageCredit | null): CreditedImage | null {
   }
 }
 
+// iNaturalist keeps every photo in several sizes; "medium" is 500 px and "large" is 1024.
+function largeUrl(url: string): string | undefined {
+  const large = url.replace(/\/medium\.(\w+)$/, '/large.$1')
+  return large === url ? undefined : large
+}
+
 // One photo, or null when its license is not allowed (or it has no address).
 export function toCreditedPhoto(photo: BirdPhoto | null | undefined): CreditedImage | null {
   if (!photo || !photo.url || !canShowImage(photo.license, photo.credit)) return null
   return {
     url: photo.url,
+    largeUrl: largeUrl(photo.url),
     thumbUrl: textOrNull(photo.thumb_url) ?? undefined,
     pageUrl: textOrNull(photo.page),
     credit: textOrNull(photo.credit),
@@ -121,7 +129,10 @@ function toConservation(conservation: Bird['conservation']): string | null {
 export function toBirdView(bird: Bird): BirdView {
   const colors = bird.appearance.colors
   const photos = toPhotos(bird.media)
-  const habitat = getHabitat(bird.habitat.primary, bird.habitat.density)
+  const habitats = [
+    getHabitat(bird.habitat.primary, bird.habitat.density),
+    ...(bird.habitat.also ?? []).map((name) => getHabitat(name)),
+  ]
   const taxonomy = [bird.taxonomy.order, bird.taxonomy.family, bird.taxonomy.genus].filter(Boolean)
 
   return {
@@ -152,6 +163,7 @@ export function toBirdView(bird: Bird): BirdView {
       migration: textOrNull(bird.range.migration),
       habitatText: textOrNull(bird.habitat.description),
       summary: textOrNull(bird.range.summary),
+      foundIn: foundIn(Object.keys(bird.range.states ?? {})),
       map: toRangeMap(bird.range.range_map),
     },
     status: {
@@ -164,7 +176,7 @@ export function toBirdView(bird: Bird): BirdView {
       trend: formatTrend(bird.population.trend),
     },
     life: toLifeLines(bird.ecology),
-    habitats: [{ photoId: habitat.photoId, label: habitat.label, name: habitat.name }],
+    habitats,
     taxonomyLine: taxonomy.length > 0 ? taxonomy.join(' · ') : null,
     sources: bird.sources.map((source) => ({
       name: source.name,

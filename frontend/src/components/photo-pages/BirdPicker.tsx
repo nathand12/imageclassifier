@@ -16,7 +16,7 @@ const SHOWN = 6
 export function BirdPicker({ disabled, onPick }: Props) {
   const [text, setText] = useState('')
   const q = useDebouncedValue(text.trim(), 250)
-  const result = useBirdSearch(q, null, SHOWN)
+  const result = useBirdSearch({ q, limit: SHOWN })
 
   return (
     <div className={styles.box}>

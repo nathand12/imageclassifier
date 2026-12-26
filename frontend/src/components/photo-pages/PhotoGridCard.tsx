@@ -1,8 +1,12 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
+import { photoFileUrl } from '../../api/photos'
 import { formatDate } from '../../lib/format'
 import type { PhotoCardView } from '../../types/view'
 import { ColorDot } from '../ui/ColorDot'
+import { EnlargeButton } from '../ui/EnlargeButton'
 import { PictureBox } from '../ui/PictureBox'
+import { ZoomViewer } from '../ui/ZoomViewer'
 import styles from './PhotoGridCard.module.css'
 
 type Props = {
@@ -11,15 +15,21 @@ type Props = {
 
 const TAGS_SHOWN = 3
 
-// One card of the My photos grid. The whole card is a single link to the photo's notes.
+// One card of the My photos grid. The link on its name covers the card and opens the photo's
+// notes; the button on the picture enlarges it.
 // After a search for a bird, the photo is shown whole with a box around each match.
 export function PhotoGridCard({ photo }: Props) {
+  const [open, setOpen] = useState(false)
+  const names = photo.tags.length
+    ? `Photo notes: ${photo.tags.map((tag) => tag.name).join(', ')}`
+    : `Photo notes: ${photo.fileName}`
   const searched = photo.boxes.length > 0
   const hidden = photo.tags.length - TAGS_SHOWN
   return (
-    <Link to={photo.href} className={styles.card}>
+    <article className={styles.card}>
+      <Link to={photo.href} className={styles.link} aria-label={names} />
       <PictureBox className={searched ? styles.whole : ''}>
-        <img src={photo.thumbUrl} alt="" loading="lazy" />
+        <img src={photo.thumbUrl} alt="" loading="lazy" decoding="async" />
         {searched && (
           // The same trick as on the photo's own page: the view box is the photo's size.
           <svg
@@ -43,6 +53,7 @@ export function PhotoGridCard({ photo }: Props) {
             })}
           </svg>
         )}
+        <EnlargeButton corner what={photo.fileName} onClick={() => setOpen(true)} />
       </PictureBox>
       {photo.tags.length === 0 && <span className={styles.name}>{photo.fileName}</span>}
       {photo.tags.slice(0, TAGS_SHOWN).map((tag) => (
@@ -57,6 +68,17 @@ export function PhotoGridCard({ photo }: Props) {
         {photo.place && <span>{photo.place}</span>}
       </span>
       <span className={styles.status}>{photo.statusWord}</span>
-    </Link>
+      {open && (
+        <ZoomViewer
+          label={`Enlarged photo: ${photo.fileName}`}
+          title={photo.fileName}
+          src={photoFileUrl(photo.id)}
+          preview={photo.thumbUrl}
+          alt={`Your photo: ${photo.fileName}`}
+          size={{ width: photo.width, height: photo.height }}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </article>
   )
 }

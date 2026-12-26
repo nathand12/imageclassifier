@@ -49,7 +49,7 @@ export function Register({ auth }: Props) {
       <HeaderStrip title="New field guide" />
       <div className={styles.center}>
         <div className={styles.card}>
-          <StickerCard tilt={-1} frame="cool" label="field guide pass">
+          <StickerCard frame="cool" label="field guide pass">
             <form ref={form} className={styles.form} onSubmit={submit}>
               <AuthField
                 label="Username"

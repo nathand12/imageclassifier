@@ -1,12 +1,33 @@
-/* Wide screens: Binder puts this inside a slot whose left edge is 8 px inside the cover's
-   right edge and which is as tall as the paper. The tabs stick out to the right. */
+/* Wide screens: a column on the cover, as tall as the paper. "Clear" is at the top. */
 .wrap {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   height: 100%;
+  padding-top: 14px;
 }
 .nav {
-  display: block;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
+}
+.clear {
+  width: 40px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 8px 8px 0;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 12px;
+}
+.clear:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+.clear:focus-visible,
+.tab:focus-visible {
+  outline-color: #fff;
 }
 .list {
   list-style: none;
@@ -76,7 +97,7 @@
     transition: opacity var(--slide) ease-out;
   }
   .open {
-    transform: translateX(10px); /* sticks out 10 px */
+    width: 44px; /* sticks out a little */
   }
 
   /* The stack: slivers that overlap like the tabs of folders in a drawer. Each one lies on
@@ -150,13 +171,20 @@
    scrolls sideways, so a long list does not push the page down. */
 @media (max-width: 759px) {
   .wrap {
-    display: flex;
-    flex-wrap: wrap;
+    flex-direction: row;
     align-items: center;
-    gap: 8px;
+    height: auto;
+    padding: 0;
+  }
+  .clear {
+    flex: none;
+    width: auto;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--radius-pill);
   }
   .nav {
-    flex: 1 1 100%;
+    flex: 1;
     min-width: 0;
     height: auto;
   }

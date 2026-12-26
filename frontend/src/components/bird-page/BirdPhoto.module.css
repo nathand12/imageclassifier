@@ -1,35 +1,58 @@
-/* The whole photo, letterboxed, so a tall or wide bird is never cropped. */
-.whole.whole > img {
-  object-fit: contain;
+.gallery {
+  flex: 1 1 0 !important; /* the rest of the card keeps its height */
+  min-height: 0;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
-
+.main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border: var(--border-picture);
+  border-radius: 12px;
+  background: var(--no-photo);
+  overflow: hidden;
+}
+.main > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* never crops a tall or wide bird */
+}
 .placeholder {
+  display: grid;
+  place-items: center;
   font-family: var(--font-hand);
   font-size: 22px;
   color: var(--ink-soft);
 }
-
 .strip {
-  display: flex;
-  gap: 8px;
-  margin: 8px 0 0;
+  flex: none;
+  height: 52px;
+  grid-template-rows: minmax(0, 1fr); /* the pictures never make it taller */
+  margin: 0;
   padding: 0;
   list-style: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 76px);
+  gap: 8px;
 }
 .thumb {
-  display: block;
-  width: 56px;
-  height: 42px;
+  width: 100%;
+  height: 100%;
   padding: 0;
   border: 2px solid transparent;
   border-radius: 8px;
   background: var(--no-photo);
   overflow: hidden;
   cursor: pointer;
-  opacity: 0.75;
 }
 .thumb:hover {
-  opacity: 1;
+  border-color: var(--ink-soft);
 }
 .thumb img {
   width: 100%;
@@ -37,9 +60,30 @@
   object-fit: cover;
   display: block;
 }
-.current {
+.current,
+.current:hover {
   border-color: var(--ink);
-  opacity: 1;
+}
+
+/* A tall card: a photo is about 4:3, so the room below it goes to the other photos. */
+@container (max-aspect-ratio: 1/1) {
+  .main:not(:only-child) {
+    flex: 0 0 auto;
+    aspect-ratio: 4 / 3;
+  }
+  .strip {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
+@container (max-aspect-ratio: 3/4) {
+  .strip {
+    grid-auto-flow: row;
+    grid-template: none / 1fr 1fr;
+    grid-auto-rows: minmax(0, 1fr);
+  }
 }
 
 /* "Male" / "Female" tag in the photo's corner. */

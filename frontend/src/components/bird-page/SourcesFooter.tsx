@@ -1,17 +1,22 @@
+import { useState } from 'react'
 import type { BirdView } from '../../types/view'
+import { TextButton } from '../ui/TextButton'
+import { TextDialog } from '../ui/TextDialog'
 import styles from './SourcesFooter.module.css'
 
 type Props = { taxonomyLine: BirdView['taxonomyLine']; sources: BirdView['sources'] }
 
-// "Sources and credits": every data source with its license. Required attribution.
+// The last line of the page. Every data source, with its license, is one click away.
 export function SourcesFooter({ taxonomyLine, sources }: Props) {
-  if (!taxonomyLine && sources.length === 0) return null
+  const [open, setOpen] = useState(false)
   return (
     <footer className={styles.footer}>
-      {taxonomyLine && <p className={styles.taxonomy}>{taxonomyLine}</p>}
+      <span className={styles.taxonomy}>{taxonomyLine}</span>
       {sources.length > 0 && (
-        <>
-          <h2 className={styles.heading}>Sources and credits</h2>
+        <TextButton onClick={() => setOpen(true)}>Sources and credits</TextButton>
+      )}
+      {open && (
+        <TextDialog title="Sources and credits" onClose={() => setOpen(false)}>
           <ul className={styles.list}>
             {sources.map((source) => (
               <li key={`${source.name}-${source.url}`}>
@@ -26,7 +31,7 @@ export function SourcesFooter({ taxonomyLine, sources }: Props) {
               </li>
             ))}
           </ul>
-        </>
+        </TextDialog>
       )}
     </footer>
   )

@@ -1,0 +1,36 @@
+.dialog {
+  width: min(720px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 0;
+  border: var(--border-sticker);
+  border-radius: var(--radius-sticker);
+  background: var(--paper);
+  color: var(--ink);
+}
+.dialog::backdrop {
+  background: rgba(30, 34, 38, 0.55);
+}
+.sheet {
+  padding: 18px 24px 24px;
+}
+.head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0 10px;
+  background: var(--paper);
+}
+.title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 22px;
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

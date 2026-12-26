@@ -1,19 +1,22 @@
 // /  (tab BROWSE). Neutral colors; the color dot is the only bird color.
-// `q` and `habitat` come from the address: /?q=robin&habitat=Forest
+// The whole search is in the address: /?q=robin&where=OH&habitat=Forest&sort=largest&page=2
 import { useSearchParams } from 'react-router'
 import { useBirdSearch } from '../../hooks/useBirdSearch'
+import { FILTERS, type FilterName } from '../../lib/birdFilters'
 import { getBirdTheme } from '../../lib/colors'
 import { getHabitat } from '../../lib/habitats'
+import { placeName, statesOf } from '../../lib/places'
+import { BIRD_SORTS, usePreferences } from '../../lib/preferences'
 import { toCreditedPhoto } from '../../lib/toBirdView'
 import type { Sightings } from '../../types/view'
 import { HeaderStrip } from '../ui/HeaderStrip'
 import { LiveRegion } from '../ui/LiveRegion'
 import { PageMessage } from '../ui/PageMessage'
-import { PillButton } from '../ui/PillButton'
+import { Pager } from '../ui/Pager'
 import { PlaceholderBlocks } from '../ui/PlaceholderBlocks'
 import type { BirdCardData } from './BirdCard'
 import { BirdCardGrid } from './BirdCardGrid'
-import styles from './Browse.module.css'
+import { BirdFilterBar } from './BirdFilterBar'
 
 export type Props = {
   sightings: Sightings // for "seen 3x" on a card
@@ -21,21 +24,44 @@ export type Props = {
 
 export function Browse({ sightings }: Props) {
   const [params, setParams] = useSearchParams()
+  const preferences = usePreferences()
   const q = params.get('q') ?? ''
-  const habitat = params.get('habitat')
-  const search = useBirdSearch(q, habitat)
-  const filtered = q !== '' || habitat !== null
+  const values = Object.fromEntries(
+    FILTERS.map((name) => [name, params.get(name) ?? '']),
+  ) as Record<FilterName, string>
+  const sort = BIRD_SORTS.find((s) => s.value === params.get('sort'))?.value ?? preferences.sort
+  const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1)
 
-  // "Browse · 854 birds" or "12 results for 'robin'"
+  const { where, ...filters } = values
+  const search = useBirdSearch({
+    q,
+    ...filters,
+    states: statesOf(where).join(','),
+    sort,
+    limit: preferences.pageSize,
+    page,
+  })
+  const pages = Math.ceil(search.total / preferences.pageSize)
+  const filtered = q !== '' || FILTERS.some((name) => values[name])
+
+  // Changes one part of the address and keeps the others. Another search starts at page 1.
+  function change(name: string, value: string) {
+    const next = new URLSearchParams(params)
+    if (value) next.set(name, value)
+    else next.delete(name)
+    if (name !== 'page') next.delete('page')
+    setParams(next)
+  }
+
+  // "Browse · 854 birds" or "12 results for 'robin' in Ohio"
   let title = 'Browse'
-  if (search.status === 'ready' || search.items.length > 0) {
+  if (search.status === 'ready' || search.total > 0) {
     if (!filtered) {
       title = `Browse · ${search.total} ${search.total === 1 ? 'bird' : 'birds'}`
     } else {
-      const word = search.total === 1 ? 'result' : 'results'
       const forQ = q ? ` for '${q}'` : ''
-      const inHabitat = habitat ? ` in ${habitat}` : ''
-      title = `${search.total} ${word}${forQ}${inHabitat}`
+      const place = placeName(where)
+      title = `${search.total} ${search.total === 1 ? 'result' : 'results'}${forQ}${place ? ` in ${place}` : ''}`
     }
   }
 
@@ -57,31 +83,29 @@ export function Browse({ sightings }: Props) {
     <>
       <HeaderStrip title={title} documentTitle="Browse" />
       <LiveRegion message={noResults ? 'No birds found.' : ''} />
-      <div className={styles.page}>
-        {search.status === 'loading' && search.items.length === 0 && (
-          <PlaceholderBlocks variant="grid" count={8} />
-        )}
-        {cards.length > 0 && <BirdCardGrid birds={cards} label="Birds" />}
-        {search.status === 'error' && (
-          <PageMessage
-            title="The bird list didn't load."
-            action={{ label: 'Try again', onClick: search.retry }}
-          />
-        )}
-        {noResults && (
-          <PageMessage
-            title={q ? `No birds match '${q}'.` : 'No birds match that filter.'}
-            action={{ label: 'Clear search', onClick: () => setParams({}) }}
-          />
-        )}
-        {search.hasMore && search.status !== 'error' && (
-          <div className={styles.more}>
-            <PillButton onClick={search.loadMore} disabled={search.loadingMore}>
-              {search.loadingMore ? 'Loading…' : 'Load more'}
-            </PillButton>
-          </div>
-        )}
-      </div>
+      <BirdFilterBar
+        values={values}
+        sort={sort}
+        onChange={change}
+        onClear={() => setParams(q ? { q } : {})}
+      />
+      {search.status === 'loading' && (
+        <PlaceholderBlocks variant="grid" count={preferences.pageSize} />
+      )}
+      {cards.length > 0 && <BirdCardGrid birds={cards} label="Birds" />}
+      {search.status === 'error' && (
+        <PageMessage
+          title="The bird list didn't load."
+          action={{ label: 'Try again', onClick: search.retry }}
+        />
+      )}
+      {noResults && (
+        <PageMessage
+          title={q ? `No birds match '${q}'.` : 'No birds match these filters.'}
+          action={{ label: 'Show all birds', onClick: () => setParams({}) }}
+        />
+      )}
+      <Pager page={page} pages={pages} onPage={(n) => change('page', n > 1 ? String(n) : '')} />
     </>
   )
 }

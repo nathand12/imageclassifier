@@ -14,6 +14,20 @@ async function openBird(id: string) {
   return view
 }
 
+// Every bird has the same cards, in the same places.
+const CARDS = [
+  'HOW TO ID IT',
+  'RANGE MAP',
+  'HABITAT',
+  'ABOUT',
+  'SIZE',
+  'WHAT IT EATS',
+  'WHERE IT LIVES',
+  'STATUS',
+  'NESTING AND LIFE',
+  'YOUR PHOTOS',
+]
+
 describe('BirdPage', () => {
   beforeEach(() => clearBirdCache())
   afterEach(() => vi.restoreAllMocks())
@@ -26,17 +40,7 @@ describe('BirdPage', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'American Robin' })).toBeInTheDocument()
     expect(screen.getByText('Turdus migratorius')).toBeInTheDocument()
     expect(screen.getByText('Thrushes and Allies')).toBeInTheDocument()
-    for (const name of [
-      'how to ID it',
-      'ABOUT',
-      'SIZE',
-      'WHAT IT EATS',
-      'where it lives',
-      'STATUS',
-      'NESTING AND LIFE',
-      'HABITAT',
-      'Sources and credits',
-    ]) {
+    for (const name of [...CARDS]) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument()
     }
     expect(screen.getByText('9.1–11 in (23–28 cm)')).toBeInTheDocument()
@@ -107,7 +111,7 @@ describe('BirdPage', () => {
     expect(screen.queryByText(/^Photo:/)).not.toBeInTheDocument()
   })
 
-  it('a bird with every optional field null shows no null text and no empty cards', async () => {
+  it('a bird with every optional field null has the same cards, says what is missing and shows no null text', async () => {
     const { container } = await openBird('test_all_null_bird')
     const text = container.textContent ?? ''
     expect(text).not.toMatch(/\bnull\b/)
@@ -118,41 +122,47 @@ describe('BirdPage', () => {
     ).toBeVisible()
     expect(screen.getByRole('button', { name: 'I SPOTTED IT.' })).toBeVisible()
     expect(screen.getByRole('heading', { level: 2, name: 'HABITAT' })).toBeVisible()
-    // Hidden:
-    for (const name of [
-      'how to ID it',
-      'ABOUT',
-      'SIZE',
-      'WHAT IT EATS',
-      'where it lives',
-      'STATUS',
-      'NESTING AND LIFE',
-      'YOUR PHOTOS',
-    ]) {
-      expect(screen.queryByRole('heading', { level: 2, name })).not.toBeInTheDocument()
+    for (const name of CARDS) {
+      const card = screen.getByRole('heading', { level: 2, name }).closest('section')
+      expect(card?.textContent?.replace(name, '')).not.toBe('')
     }
+    expect(screen.getByText('No field marks yet.')).toBeInTheDocument()
     for (const heading of screen.getAllByRole('heading')) {
       expect(heading).not.toBeEmptyDOMElement()
     }
   })
 
-  it('clamps long text and expands it with Show more / Show less', async () => {
-    // jsdom has no layout, so pretend the text is taller than 4 lines.
+  it('opens a long text over the page, so nothing on the page moves', async () => {
+    // jsdom has no layout, so pretend the text is taller than its card.
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(300)
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100)
     const user = userEvent.setup()
     await openBird('test_long_text_bird')
-    const more = screen.getAllByRole('button', { name: 'Show more' })
-    expect(more.length).toBeGreaterThanOrEqual(3)
-    await user.click(more[0])
-    expect(screen.getAllByRole('button', { name: 'Show less' })).toHaveLength(1)
-    await user.click(screen.getByRole('button', { name: 'Show less' }))
-    expect(screen.queryByRole('button', { name: 'Show less' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Read more: ABOUT' }))
+    const sheet = screen.getByRole('dialog', { name: 'ABOUT' })
+    expect(within(sheet).getByText(/^This is made-up test text/)).toBeInTheDocument()
+    await user.click(within(sheet).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('has no Show more button when the text fits', async () => {
+  it('has no Read more button when the text fits', async () => {
     await openBird('turdus_migratorius')
-    expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Read more/ })).not.toBeInTheDocument()
+  })
+
+  it.each(['the map', 'the habitat'])('enlarges %s', async (what) => {
+    const user = userEvent.setup()
+    await openBird('turdus_migratorius')
+    await user.click(screen.getByRole('button', { name: `Enlarge ${what}` }))
+    expect(screen.getByRole('dialog', { name: /^Enlarged picture/ })).toBeInTheDocument()
+  })
+
+  it('lists the sources and their licenses', async () => {
+    const user = userEvent.setup()
+    await openBird('turdus_migratorius')
+    await user.click(screen.getByRole('button', { name: 'Sources and credits' }))
+    const sheet = screen.getByRole('dialog', { name: 'Sources and credits' })
+    expect(within(sheet).getAllByRole('link').length).toBeGreaterThan(1)
   })
 
   it('an unknown habitat shows the sky photo with its credit', async () => {
@@ -181,7 +191,8 @@ describe('BirdPage', () => {
 
   it('shows YOUR PHOTOS for a bird the user photographed, linking to the photos', async () => {
     await openBird('turdus_migratorius')
-    const heading = await screen.findByRole('heading', { level: 2, name: 'YOUR PHOTOS' })
+    await screen.findByText(/^First photographed/)
+    const heading = screen.getByRole('heading', { level: 2, name: 'YOUR PHOTOS' })
     const card = heading.closest('section') as HTMLElement
     const hrefs = within(card)
       .getAllByRole('link')
@@ -190,10 +201,10 @@ describe('BirdPage', () => {
     expect(within(card).getByText('First photographed Jan 18, 2027')).toBeInTheDocument()
   })
 
-  it('does not show YOUR PHOTOS for a bird without a photo', async () => {
+  it('says so for a bird the user has no photo of', async () => {
     await openBird('test_cc0_photo_bird')
     await new Promise((resolve) => setTimeout(resolve, 150)) // let the photo request finish
-    expect(screen.queryByRole('heading', { name: 'YOUR PHOTOS' })).not.toBeInTheDocument()
+    expect(screen.getByText('None of this bird yet.')).toBeInTheDocument()
   })
 
   it('shows a message when the bird is not found', async () => {
@@ -207,7 +218,7 @@ describe('BirdPage', () => {
     const user = userEvent.setup()
     let calls = 0
     server.use(
-      http.get('/api/birds/:id', () => {
+      http.get('/api/birds/turdus_migratorius', () => {
         calls += 1
         return calls === 1
           ? HttpResponse.json({ detail: 'Boom' }, { status: 500 })
