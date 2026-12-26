@@ -1,0 +1,63 @@
+.viewer {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: var(--slate);
+}
+.viewer[open] {
+  display: flex;
+  flex-direction: column;
+}
+.bar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  background: var(--paper);
+  border-bottom: var(--border-strip);
+}
+.name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  color: var(--ink);
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+.zoomed {
+  overflow: auto;
+  cursor: grab;
+}
+.zoomed:active {
+  cursor: grabbing;
+}
+/* Auto margins center a small photo and, unlike justify-content, keep every edge of a big one reachable. */
+.stage {
+  position: relative;
+  flex: none;
+  margin: auto;
+}
+.stage > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}

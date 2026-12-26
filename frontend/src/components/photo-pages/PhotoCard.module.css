@@ -10,6 +10,31 @@
   object-fit: contain;
   background: var(--paper);
 }
+.enlarge {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.enlarge:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.enlargeLabel {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 10px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 14px;
+}
 .pills {
   max-height: 168px; /* three rows; a flock can have 30 birds, so the rest scrolls */
   overflow-y: auto;

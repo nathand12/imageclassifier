@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from 'react'
+import type { Box } from '../../types/api'
 import type { DetectionView } from '../../types/view'
 import styles from './BirdBoxes.module.css'
 
@@ -8,12 +9,20 @@ type Props = {
   detections: DetectionView[]
   selected: number // index of the selected bird
   onSelect: (index: number) => void
+  tagSize?: number // side of the number tag in photo pixels; default 1/20 of the photo
 }
 
 // One numbered box per bird, drawn over the photo. Each box is a keyboard-reachable button.
-export function BirdBoxes({ width, height, detections, selected, onSelect }: Props) {
+export function BirdBoxes({ width, height, detections, selected, onSelect, tagSize }: Props) {
   // The number tag grows with the photo, so it looks the same size on screen for any photo.
-  const tag = Math.round(Math.max(width, height) / 20)
+  const tag = tagSize ?? Math.round(Math.max(width, height) / 20)
+
+  // Outside the box, so it never covers a small bird: above it, else below, else in its corner.
+  function tagPlace({ x1, y1, y2 }: Box) {
+    const x = Math.max(0, Math.min(x1, width - tag))
+    if (y1 >= tag) return { x, y: y1 - tag }
+    return { x, y: y2 + tag <= height ? y2 : y1 }
+  }
 
   function handleKey(event: KeyboardEvent, index: number) {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -45,16 +54,15 @@ export function BirdBoxes({ width, height, detections, selected, onSelect }: Pro
           />
           <rect
             className={styles.tag}
-            x={bird.box.x1}
-            y={bird.box.y1}
+            {...tagPlace(bird.box)}
             width={tag}
             height={tag}
             rx={tag / 4}
           />
           <text
             className={styles.number}
-            x={bird.box.x1 + tag / 2}
-            y={bird.box.y1 + tag / 2}
+            x={tagPlace(bird.box).x + tag / 2}
+            y={tagPlace(bird.box).y + tag / 2}
             fontSize={tag * 0.7}
           >
             {bird.number}

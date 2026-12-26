@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { PhotoView } from '../../types/view'
 import { ColorDot } from '../ui/ColorDot'
 import { HandwrittenText } from '../ui/HandwrittenText'
@@ -5,6 +6,7 @@ import { PictureBox } from '../ui/PictureBox'
 import { PillButton } from '../ui/PillButton'
 import { StickerCard } from '../ui/StickerCard'
 import { BirdBoxes } from './BirdBoxes'
+import { PhotoViewer } from './PhotoViewer'
 import styles from './PhotoCard.module.css'
 
 type Props = {
@@ -16,6 +18,7 @@ type Props = {
 // The big tilted card: the whole photo with a box on every bird, the file name,
 // and one pill per bird (the same choice as the boxes, for people who find a pill easier).
 export function PhotoCard({ photo, selected, onSelect }: Props) {
+  const [enlarged, setEnlarged] = useState(false)
   return (
     <StickerCard tilt={-1.5} frame="soft">
       <p className={styles.label}>
@@ -24,6 +27,10 @@ export function PhotoCard({ photo, selected, onSelect }: Props) {
       </p>
       <PictureBox className={styles.stage}>
         <img src={photo.fileUrl} alt={`Your photo: ${photo.fileName}`} />
+        {/* Covers the photo, below the boxes: a click on a bird selects it, any other enlarges. */}
+        <button type="button" className={styles.enlarge} onClick={() => setEnlarged(true)}>
+          <span className={styles.enlargeLabel}>Enlarge</span>
+        </button>
         {photo.detections.length > 0 && (
           <BirdBoxes
             width={photo.width}
@@ -45,6 +52,14 @@ export function PhotoCard({ photo, selected, onSelect }: Props) {
             </li>
           ))}
         </ul>
+      )}
+      {enlarged && (
+        <PhotoViewer
+          photo={photo}
+          selected={selected}
+          onSelect={onSelect}
+          onClose={() => setEnlarged(false)}
+        />
       )}
     </StickerCard>
   )

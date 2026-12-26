@@ -73,6 +73,42 @@ describe('PhotoNotes', () => {
     expect(await header('Photo notes · Northern Cardinal')).toBeInTheDocument()
   })
 
+  it('the photo opens in the whole window, where birds can be stepped through', async () => {
+    const user = userEvent.setup()
+    signInTestUser()
+    renderApp('/photos/2')
+    await header('Photo notes · American Robin')
+    await user.click(screen.getByRole('button', { name: 'Enlarge' }))
+
+    const viewer = within(screen.getByRole('dialog', { name: /several_birds_test.jpg/ }))
+    expect(viewer.getByText('1 American Robin')).toBeInTheDocument()
+    await user.click(viewer.getByRole('button', { name: 'Next bird' }))
+    expect(viewer.getByText('2 Blue Jay')).toBeInTheDocument()
+
+    expect(viewer.getByRole('button', { name: 'Zoom out' })).toBeDisabled()
+    await user.click(viewer.getByRole('button', { name: 'Zoom in' }))
+    expect(viewer.getByRole('button', { name: 'Zoom out' })).toBeEnabled()
+    await user.keyboard('0')
+    expect(viewer.getByRole('button', { name: 'Zoom out' })).toBeDisabled()
+
+    await user.click(viewer.getByRole('button', { name: 'Hide boxes' }))
+    expect(viewer.queryByRole('button', { name: 'Bird 2: Blue Jay' })).not.toBeInTheDocument()
+
+    await user.click(viewer.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(await header('Photo notes · Blue Jay')).toBeInTheDocument() // the choice stays
+  })
+
+  it('a photo without birds can be enlarged too', async () => {
+    const user = userEvent.setup()
+    signInTestUser()
+    renderApp('/photos/3')
+    await user.click(await screen.findByRole('button', { name: 'Enlarge' }))
+    const viewer = within(screen.getByRole('dialog'))
+    expect(viewer.getByRole('button', { name: 'Zoom in' })).toBeEnabled()
+    expect(viewer.queryByRole('button', { name: 'Zoom to bird' })).not.toBeInTheDocument()
+  })
+
   it('confirm shows SPOTTED., and a sure bird was already in the sightings', async () => {
     const user = userEvent.setup()
     signInTestUser()
