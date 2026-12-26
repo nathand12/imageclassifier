@@ -6,6 +6,7 @@ import { PictureBox } from '../ui/PictureBox'
 import { StickerCard } from '../ui/StickerCard'
 import { TextButton } from '../ui/TextButton'
 import { CameraIcon } from '../ui/icons'
+import { checkPhotoFile } from './checkPhotoFile'
 import { filesFromDrop } from './collectPhotoFiles'
 import styles from './UploadCard.module.css'
 
@@ -17,12 +18,22 @@ type Props = {
   note: string | null // a calm remark about the last choice: "3 files skipped: ..."
   // Files were chosen or dropped. `folder` is true when they came out of a folder.
   onChoose: (files: File[], folder: boolean) => void
+  // The desktop app links a folder instead of copying it: one it asks for, or the dropped ones.
+  onAddFolder?: (dropped?: File[]) => void
 }
 
 // The big "new photo" card: the whole picture box is a label for a hidden file input,
 // so clicking it, tabbing to it and dropping files or a folder on it all work.
 // A second hidden input opens the browser's folder chooser.
-export function UploadCard({ file, previewUrl, busy, message, note, onChoose }: Props) {
+export function UploadCard({
+  file,
+  previewUrl,
+  busy,
+  message,
+  note,
+  onChoose,
+  onAddFolder,
+}: Props) {
   const input = useRef<HTMLInputElement>(null)
   const folderInput = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
@@ -38,7 +49,14 @@ export function UploadCard({ file, previewUrl, busy, message, note, onChoose }: 
     setDragging(false)
     if (busy) return
     // Started right here, inside the handler: the dropped items are gone once it returns.
+    const plain = Array.from(event.dataTransfer.files ?? [])
     void filesFromDrop(event.dataTransfer).then((dropped) => {
+      if (dropped.folder && onAddFolder) {
+        onAddFolder(plain)
+        const loose = plain.filter((each) => checkPhotoFile(each) === null)
+        if (loose.length > 0) onChoose(loose, true)
+        return
+      }
       if (dropped.files.length > 0) onChoose(dropped.files, dropped.folder)
     })
   }
@@ -104,7 +122,10 @@ export function UploadCard({ file, previewUrl, busy, message, note, onChoose }: 
               Choose another
             </TextButton>
           )}
-          <TextButton onClick={() => folderInput.current?.click()} disabled={busy}>
+          <TextButton
+            onClick={() => (onAddFolder ? onAddFolder() : folderInput.current?.click())}
+            disabled={busy}
+          >
             Choose a folder
           </TextButton>
         </span>

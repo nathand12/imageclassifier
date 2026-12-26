@@ -1,0 +1,55 @@
+.card {
+  border: var(--border-tint);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 2.5px;
+  color: var(--ink-label);
+}
+.text {
+  font-family: var(--font-hand);
+  font-size: 19px;
+  line-height: 1.2;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.folder {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 2px solid var(--row);
+}
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.offer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--cream);
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

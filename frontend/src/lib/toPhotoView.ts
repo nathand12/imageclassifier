@@ -55,6 +55,7 @@ export function toDetectionView(detection: Detection, index: number): DetectionV
 export function toPhotoView(photo: Photo): PhotoView {
   return {
     id: photo.id,
+    linkedSha256: photo.linked_sha256 ?? null,
     fileName: photo.original_name,
     uploadedAt: photo.uploaded_at,
     takenAt: photo.taken_at,
@@ -139,6 +140,7 @@ export function toPhotoCardView(summary: PhotoSummary, search = NO_SEARCH): Phot
     statusWord: getStatusWord(summary),
     width: summary.width,
     height: summary.height,
+    linkedSha256: summary.linked_sha256 ?? null,
     boxes: found.map((bird) => ({
       detectionId: bird.detection_id,
       box: outline(bird.box, summary.width, summary.height),

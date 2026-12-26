@@ -6,6 +6,7 @@ import type { RecentBird } from '../types/view'
 
 export const RECENT_KEY = 'fieldguide.recent.v1'
 export const PLACE_KEY = 'fieldguide.place.v1'
+export const DELETED_KEY = 'fieldguide.deletedphotos.v1'
 export const DOUBTS_KEY = 'fieldguide.doubts.v1'
 export const MAX_RECENT = 30 // enough to fill the side tabs and the stack below them
 
@@ -75,14 +76,27 @@ export function savePlace(place: string | null): void {
 
 // The birds the user said "no" to in the review and has not named yet.
 export function loadDoubts(): number[] {
-  try {
-    const parsed: unknown = JSON.parse(readText(DOUBTS_KEY) ?? '[]')
-    return Array.isArray(parsed) ? parsed.filter((id) => typeof id === 'number') : []
-  } catch {
-    return []
-  }
+  return loadList(DOUBTS_KEY).filter((id) => typeof id === 'number')
 }
 
 export function saveDoubts(ids: number[]): void {
   writeText(DOUBTS_KEY, JSON.stringify(ids))
+}
+
+// Photos (by content) that the user deleted here while they are still in a photo folder.
+export function loadDeletedPhotos(): string[] {
+  return loadList(DELETED_KEY).filter((sha256) => typeof sha256 === 'string')
+}
+
+export function addDeletedPhoto(sha256: string): void {
+  writeText(DELETED_KEY, JSON.stringify([...new Set([...loadDeletedPhotos(), sha256])]))
+}
+
+function loadList(key: string): unknown[] {
+  try {
+    const parsed: unknown = JSON.parse(readText(key) ?? '[]')
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
 }

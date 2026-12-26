@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { photoFileUrl } from '../../api/photos'
 import { formatDate } from '../../lib/format'
+import { largestPicture } from '../../lib/photoSource'
 import type { PhotoCardView } from '../../types/view'
 import { ColorDot } from '../ui/ColorDot'
 import { EnlargeButton } from '../ui/EnlargeButton'
@@ -72,7 +72,7 @@ export function PhotoGridCard({ photo }: Props) {
         <ZoomViewer
           label={`Enlarged photo: ${photo.fileName}`}
           title={photo.fileName}
-          src={photoFileUrl(photo.id)}
+          {...largestPicture(photo.id, photo.linkedSha256)}
           preview={photo.thumbUrl}
           alt={`Your photo: ${photo.fileName}`}
           size={{ width: photo.width, height: photo.height }}

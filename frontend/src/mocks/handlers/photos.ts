@@ -33,6 +33,9 @@ function tagOf(detection: Detection): BirdTag {
   }
 }
 
+// The mock does not read files: the name stands in for the content.
+const hashOf = (photo: Photo) => `sha-${photo.original_name}`
+
 function tagsOf(photo: Photo): BirdTag[] {
   return photo.detections.filter((d) => d.review_status !== 'REJECTED').map(tagOf)
 }
@@ -288,6 +291,32 @@ export const photoHandlers = [
     photo.model_version = 'mock'
     photo.detections = detectionsFor(photo.original_name.replace('fail', ''), photo.id)
     photo.detections.forEach((detection) => syncSighting(photo, detection))
+    return HttpResponse.json(photo)
+  }),
+
+  http.post('/api/photos/known', async ({ request }) => {
+    const failed = check(request)
+    if (failed) return failed
+    const { sha256 } = (await request.json()) as { sha256: string[] }
+    const items = userData(currentUserId()).photos.flatMap((photo) => {
+      const hash = hashOf(photo)
+      return sha256.includes(hash)
+        ? [{ sha256: hash, id: photo.id, linked: photo.linked_sha256 != null }]
+        : []
+    })
+    return HttpResponse.json({ items })
+  }),
+
+  http.post('/api/photos/:id/link', async ({ request, params }) => {
+    const failed = check(request)
+    if (failed) return failed
+    const photo = findPhoto(String(params.id))
+    if (!photo) return problem(404, NO_PHOTO)
+    const { sha256 } = (await request.json()) as { sha256: string }
+    if (sha256 !== hashOf(photo) || photo.status !== 'CLASSIFIED') {
+      return problem(409, 'That is not the same photo.')
+    }
+    photo.linked_sha256 = sha256
     return HttpResponse.json(photo)
   }),
 

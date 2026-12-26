@@ -110,6 +110,7 @@ export type DetectionView = {
 
 export type PhotoView = {
   id: number
+  linkedSha256: string | null // the original is in the user's own folder
   fileName: string
   uploadedAt: string // ISO
   takenAt: string | null
@@ -148,6 +149,7 @@ export type PhotoCardView = {
   width: number
   height: number
   boxes: CardBox[] // the birds that match the search; empty without one
+  linkedSha256: string | null // the original is in the user's own folder
 }
 
 // ---------- sightings and recent birds ----------

@@ -185,6 +185,7 @@ export function PhotoNotesReady({
         footer={
           <DeleteRow
             deleting={saving}
+            linked={photo.linkedSha256 !== null}
             message={deleteMessage}
             onDelete={() => void deletePhoto()}
           />

@@ -22,6 +22,7 @@ import type { SignedInAuth } from './hooks/useAuth'
 import { BackProvider } from './hooks/BackProvider'
 import { useBirdTotal } from './hooks/useBirdTotal'
 import { useFocusHeading } from './hooks/useFocusHeading'
+import { usePhotoFolders } from './hooks/usePhotoFolders'
 import { useRecentBirds } from './hooks/useRecentBirds'
 import { useSingleUpload } from './hooks/useSingleUpload'
 import { useSightings } from './hooks/useSightings'
@@ -52,6 +53,10 @@ function Pages({ auth }: Props) {
   const single = useSingleUpload()
   const uploads = useUploadQueue()
   const counts = useMemo(() => countUploads(uploads.items), [uploads.items])
+  // The number of finished photos, but only between batches.
+  const [settled, setSettled] = useState(0)
+  if (!uploads.running && !single.busy && settled !== counts.settled) setSettled(counts.settled)
+  const folders = usePhotoFolders(`${settled} ${pathname === '/identify'}`)
   const unfinished = counts.waiting + counts.uploading + (single.busy ? 1 : 0)
 
   // A bird the model is sure about joins the sightings during the upload: load them again.
@@ -139,7 +144,10 @@ function Pages({ auth }: Props) {
           }
         />
         <Route path="/about" element={<HowToUse />} />
-        <Route path="/identify" element={<Identify single={single} uploads={uploads} />} />
+        <Route
+          path="/identify"
+          element={<Identify single={single} uploads={uploads} folders={folders} />}
+        />
         <Route path="/photos" element={<MyPhotos />} />
         <Route
           path="/review"

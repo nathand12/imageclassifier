@@ -4,7 +4,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { SingleUpload } from '../../hooks/useSingleUpload'
+import type { PhotoFolders } from '../../hooks/usePhotoFolders'
 import type { UploadQueue } from '../../hooks/useUploadQueue'
+import type { FolderPhoto } from '../../lib/desktop'
 import { loadPlace, savePlace } from '../../lib/storage'
 import { countUploads, uploadAnnouncement } from '../../lib/uploadQueue'
 import { HeaderStrip } from '../ui/HeaderStrip'
@@ -16,6 +18,7 @@ import { skippedLine, sortPhotoFiles } from './collectPhotoFiles'
 import { DuplicateNote } from './DuplicateNote'
 import { HowItWorksCard } from './HowItWorksCard'
 import { IdentifyActions } from './IdentifyActions'
+import { PhotoFoldersCard } from './PhotoFoldersCard'
 import { PhotoPlaceCard } from './PhotoPlaceCard'
 import { PhotoTipCard } from './PhotoTipCard'
 import { RecentPhotosCard } from './RecentPhotosCard'
@@ -24,11 +27,12 @@ import { UploadCard } from './UploadCard'
 export type Props = {
   single: SingleUpload // the one photo in the big box
   uploads: UploadQueue // the folder upload queue
+  folders: PhotoFolders // the photo folders of the desktop app
 }
 
 const NO_PHOTOS = 'No JPEG or PNG photos in there.'
 
-export function Identify({ single, uploads }: Props) {
+export function Identify({ single, uploads, folders }: Props) {
   const navigate = useNavigate()
   const { file: chosen, busy } = single
   const [message, setMessage] = useState<string | null>(null)
@@ -93,6 +97,12 @@ export function Identify({ single, uploads }: Props) {
     setNote(lines.join('. ') || null)
   }
 
+  function identifyLinked(photos: FolderPhoto[]) {
+    if (uploads.add(photos, place) > 0) setReveal((n) => n + 1)
+  }
+
+  const addFolder = (dropped?: File[]) => void folders.add(dropped).then(identifyLinked)
+
   function identify() {
     setMessage(null)
     setNote(null)
@@ -116,6 +126,7 @@ export function Identify({ single, uploads }: Props) {
               message={message ?? single.error}
               note={note}
               onChoose={choose}
+              onAddFolder={folders.available ? addFolder : undefined}
             />
             {single.duplicateOf !== null && (
               <DuplicateNote
@@ -146,7 +157,16 @@ export function Identify({ single, uploads }: Props) {
         }
         right={
           <>
-            <HowItWorksCard />
+            {folders.available ? (
+              <PhotoFoldersCard
+                folders={folders}
+                busy={uploads.running}
+                onAdd={() => addFolder()}
+                onIdentify={() => identifyLinked(folders.fresh)}
+              />
+            ) : (
+              <HowItWorksCard />
+            )}
             <PhotoTipCard />
             <RecentPhotosCard reloadKey={uploaded} />
           </>

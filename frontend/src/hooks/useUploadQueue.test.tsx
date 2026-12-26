@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/http'
 import type { UploadOptions } from '../api/photos'
+import type { PhotoSource } from '../lib/photoSource'
 import type { Photo } from '../types/api'
 import { UPLOAD_CONCURRENCY, useUploadQueue } from './useUploadQueue'
 
@@ -28,7 +29,7 @@ function fakeUpload() {
   let most = 0
   let nextId = 100
 
-  const upload = vi.fn((file: File, signal: AbortSignal, options: UploadOptions) => {
+  const upload = vi.fn((file: PhotoSource, signal: AbortSignal, options: UploadOptions) => {
     void options // recorded by vi.fn, for the tests that look at it
     started.push(file.name)
     running++

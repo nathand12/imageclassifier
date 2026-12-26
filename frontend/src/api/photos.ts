@@ -2,6 +2,7 @@
 
 import type {
   Detection,
+  KnownPhoto,
   Page,
   Photo,
   PhotoCounts,
@@ -105,6 +106,32 @@ export function reviewDetection(
 // POST /api/photos/{id}/classify. Only for a FAILED photo (409 otherwise).
 export function reclassifyPhoto(id: number | string): Promise<Photo> {
   return request<Photo>(`/api/photos/${id}/classify`, { method: 'POST' })
+}
+
+const KNOWN_AT_ONCE = 2000
+
+// POST /api/photos/known. Which of these files (by content) the user already has.
+export async function knownPhotos(hashes: string[]): Promise<KnownPhoto[]> {
+  const known: KnownPhoto[] = []
+  for (let i = 0; i < hashes.length; i += KNOWN_AT_ONCE) {
+    const body = { sha256: hashes.slice(i, i + KNOWN_AT_ONCE) }
+    const { items } = await request<{ items: KnownPhoto[] }>('/api/photos/known', {
+      method: 'POST',
+      body,
+    })
+    known.push(...items)
+  }
+  return known
+}
+
+// POST /api/photos/{id}/link. The app deletes its copy, because the user has the same file.
+export function linkPhoto(id: number | string, sha256: string): Promise<Photo> {
+  return request<Photo>(`/api/photos/${id}/link`, { method: 'POST', body: { sha256 } })
+}
+
+// POST /api/photos/{id}/original. Gives the app a full copy of a linked photo again.
+export function sendOriginal(id: number | string, file: File): Promise<Photo> {
+  return uploadFile<Photo>(`/api/photos/${id}/original`, 'file', file)
 }
 
 // DELETE /api/photos/{id}. Answers 204.

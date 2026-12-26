@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { PhotoView } from '../../types/view'
+import { largestPicture } from '../../lib/photoSource'
 import { PillButton } from '../ui/PillButton'
 import { ZoomViewer, type Zoom } from '../ui/ZoomViewer'
 import { BirdBoxes } from './BirdBoxes'
@@ -30,8 +31,9 @@ export function PhotoViewer({ photo, selected, onSelect, onClose }: Props) {
     <ZoomViewer
       label={`Enlarged photo: ${photo.fileName}`}
       title={bird ? `${bird.number} ${bird.name}` : photo.fileName}
-      src={photo.fileUrl}
+      {...largestPicture(photo.id, photo.linkedSha256)}
       alt={`Your photo: ${photo.fileName}`}
+      preview={photo.thumbUrl}
       size={{ width: photo.width, height: photo.height }}
       tools={(zoom) =>
         bird && (

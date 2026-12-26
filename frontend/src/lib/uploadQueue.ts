@@ -2,6 +2,7 @@
 // ordered and put into words. The hook that runs the queue is hooks/useUploadQueue.ts.
 
 import type { Photo } from '../types/api'
+import type { PhotoSource } from './photoSource'
 
 // waiting -> uploading -> done | duplicate | failed. "duplicate": the user already has exactly
 // this photo, so it was not saved again. "failed" means the request failed (network or HTTP).
@@ -12,7 +13,7 @@ export type UploadItem = {
   id: number // made up by the queue; stable for the life of the row
   key: string // name + size + date, to spot the same file chosen twice
   name: string
-  file: File | null // let go once the photo is uploaded
+  file: PhotoSource | null // let go once the photo is uploaded
   place: string | null // where the user said it was taken
   keepDuplicate: boolean // the user asked to keep a second copy
   duplicateOf: number | null // id of the same photo in My photos, when state is "duplicate"
@@ -23,7 +24,7 @@ export type UploadItem = {
 }
 
 // Two files with the same name, size and date are taken to be the same photo.
-export function fileKey(file: File): string {
+export function fileKey(file: PhotoSource): string {
   return `${file.name}:${file.size}:${file.lastModified}`
 }
 

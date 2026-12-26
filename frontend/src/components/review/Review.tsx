@@ -1,9 +1,10 @@
 // /review. The birds the model was unsure about, one after the other. Round one: is it this bird,
 // yes or no? Round two: the right name for every "no". Swipe, click or use the keys.
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { birdCropUrl, photoFileUrl, photoThumbUrl } from '../../api/photos'
+import { birdCropUrl, photoThumbUrl } from '../../api/photos'
 import { useReview, type Answer } from '../../hooks/useReview'
 import { themeStyle } from '../../lib/colors'
+import { largestPicture } from '../../lib/photoSource'
 import { toDetectionView } from '../../lib/toPhotoView'
 import type { ReviewItem } from '../../types/api'
 import { HeaderStrip } from '../ui/HeaderStrip'
@@ -125,7 +126,7 @@ export function Review({ onSightingsChanged }: Props) {
         <ZoomViewer
           label={`Enlarged photo: ${enlarged.original_name}`}
           title={enlarged.original_name}
-          src={photoFileUrl(enlarged.detection.photo_id)}
+          {...largestPicture(enlarged.detection.photo_id, enlarged.linked_sha256 ?? null)}
           preview={photoThumbUrl(enlarged.detection.photo_id)}
           alt={`Your photo: ${enlarged.original_name}`}
           size={{ width: enlarged.width, height: enlarged.height }}

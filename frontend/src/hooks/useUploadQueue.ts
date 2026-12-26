@@ -4,8 +4,8 @@
 
 import { useEffect, useState } from 'react'
 import { ApiError, errorMessage, isAbortError } from '../api/http'
-import { uploadPhoto } from '../api/photos'
 import type { UploadOptions } from '../api/photos'
+import { identifyPhoto, type PhotoSource } from '../lib/photoSource'
 import { fileKey } from '../lib/uploadQueue'
 import type { UploadItem } from '../lib/uploadQueue'
 import type { Photo } from '../types/api'
@@ -16,7 +16,7 @@ export const UPLOAD_CONCURRENCY = 2
 const UPLOAD_FAILED = "That didn't upload."
 
 type Actions = {
-  add: (files: File[], place?: string | null) => number // returns how many were new (the same file twice is left out)
+  add: (files: PhotoSource[], place?: string | null) => number // returns how many were new (the same file twice is left out)
   stop: () => void // cancels the running uploads; they go back to waiting
   resume: () => void
   retry: (id: number) => void // one failed photo
@@ -33,7 +33,7 @@ type Shown = {
 export type UploadQueue = Shown & Actions & { running: boolean } // running: an upload is on its way
 
 type Settings = {
-  upload: (file: File, signal: AbortSignal, options: UploadOptions) => Promise<Photo>
+  upload: (file: PhotoSource, signal: AbortSignal, options: UploadOptions) => Promise<Photo>
   concurrency: number
 }
 
@@ -176,7 +176,7 @@ export function useUploadQueue(options: Options = {}): UploadQueue {
   const [queue] = useState(() =>
     createQueue(
       {
-        upload: options.upload ?? uploadPhoto,
+        upload: options.upload ?? identifyPhoto,
         concurrency: options.concurrency ?? UPLOAD_CONCURRENCY,
       },
       setShown,

@@ -17,7 +17,7 @@ export function sortPhotoFiles(files: File[]): Sorted {
   let skipped = 0
   for (const file of files) {
     if (checkPhotoFile(file) !== null) skipped++
-    else if (storageFolder && SMALL_COPY.test(file.name)) copies++
+    else if (storageFolder && isSmallCopy(file.name)) copies++
     else photos.push(withType(file))
   }
   return { photos, copies, skipped }
@@ -27,6 +27,8 @@ export function sortPhotoFiles(files: File[]): Sorted {
 // another uuid, "<uuid>-thumb.jpg".
 const STORED_PHOTO = /^[0-9a-f]{8}-[0-9a-f-]{27}\.(jpg|png)$/i
 const SMALL_COPY = /^[0-9a-f]{8}-[0-9a-f-]{27}-thumb\.jpg$/i
+
+export const isSmallCopy = (name: string): boolean => SMALL_COPY.test(name)
 
 // A file with an empty type gets the type its name promises, so the upload says what it is.
 // The copy shares the bytes of the original; nothing is read here.

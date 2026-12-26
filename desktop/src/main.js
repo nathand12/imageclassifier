@@ -1,7 +1,10 @@
 // The desktop window. It shows the web app that docker-compose.yaml serves, so the page and
 // /api share one origin and the session and CSRF cookies work exactly as in a browser.
-import { app, BrowserWindow, dialog, Menu, net, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, shell } from 'electron'
+import { stat } from 'node:fs/promises'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { PhotoFolders } from './photoFolders.js'
 
 const APP_URL = new URL(process.env.BIRD_APP_URL ?? 'http://localhost:8080')
 const WAITING_PAGE = path.join(import.meta.dirname, 'waiting.html')
@@ -9,6 +12,67 @@ const RETRY_MS = 2000
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null
+
+const photoFolders = new PhotoFolders(path.join(app.getPath('userData'), 'photo-folders.json'))
+
+// bird-photo://original/<sha256> is a photo in one of the user's folders. Only photos that were
+// found there can be asked for, so the page can never read another file.
+const PHOTO_SCHEME = 'bird-photo'
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: PHOTO_SCHEME,
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true },
+  },
+])
+
+async function servePhoto(request) {
+  const sha256 = new URL(request.url).pathname.slice(1)
+  const file = /^[0-9a-f]{64}$/.test(sha256) ? await photoFolders.find(sha256) : null
+  if (!file) return new Response(null, { status: 404 })
+  const response = await net.fetch(pathToFileURL(file).href)
+  return new Response(response.body, {
+    headers: {
+      'Content-Type': /\.png$/i.test(file) ? 'image/png' : 'image/jpeg',
+      'Access-Control-Allow-Origin': APP_URL.origin,
+    },
+  })
+}
+
+/** Answers the page's questions about the photo folders (see preload.cjs). */
+function answerPage() {
+  const handle = (channel, answer) =>
+    ipcMain.handle(channel, (event, ...args) => {
+      if (new URL(event.senderFrame.url).origin !== APP_URL.origin) throw new Error('Not allowed')
+      return answer(event, ...args)
+    })
+
+  // The folder comes from the system's own chooser or from a drop, never from the page itself.
+  handle('folders:add', async (event) => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(
+      BrowserWindow.fromWebContents(event.sender),
+      { title: 'Add a photo folder', properties: ['openDirectory'] },
+    )
+    if (canceled || filePaths.length === 0) return false
+    await photoFolders.add(filePaths[0])
+    return true
+  })
+  handle('folders:add-dropped', async (_event, paths) => {
+    let added = false
+    for (const dropped of paths) {
+      const info = dropped ? await stat(dropped).catch(() => null) : null // "" for a made-up file
+      if (!info?.isDirectory()) continue
+      await photoFolders.add(dropped)
+      added = true
+    }
+    return added
+  })
+  handle('folders:remove', (_event, folder) => photoFolders.remove(String(folder)))
+  handle('folders:scan', ({ sender }) =>
+    photoFolders.scan((done, total) => {
+      if (!sender.isDestroyed()) sender.send('folders:progress', done, total)
+    }),
+  )
+}
 
 /** True once both nginx and the backend behind it answer. */
 async function serverIsUp() {
@@ -51,6 +115,7 @@ function createWindow() {
     minHeight: 560,
     title: 'Bird Classifier',
     autoHideMenuBar: true,
+    webPreferences: { preload: path.join(import.meta.dirname, 'preload.cjs') },
   })
   const { webContents } = window
   mainWindow = window
@@ -146,7 +211,10 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   // Not a top-level await: Electron only becomes ready after this file has finished running.
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
+    await photoFolders.load()
+    protocol.handle(PHOTO_SCHEME, servePhoto)
+    answerPage()
     Menu.setApplicationMenu(createMenu())
     createWindow()
   })

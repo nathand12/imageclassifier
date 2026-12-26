@@ -94,6 +94,11 @@ npm run dist                  # build an installer for the system you are on, in
 
 It opens `http://localhost:8080`; set `BIRD_APP_URL` to use another address.
 
+**Photo folders.** In the desktop app you can add a folder of photos on the Identify page. The photos
+stay there: the app reads them for identifying and for the enlarged view, and stores only a preview, a
+thumbnail and a close-up of each bird. It knows a photo by its content, so moving or renaming it inside
+the folder is fine. In a browser, uploads are stored in full.
+
 ## Tests
 
 ```bash

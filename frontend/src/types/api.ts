@@ -229,6 +229,8 @@ export type Photo = {
   status: PhotoStatus
   model_version: string | null
   detections: Detection[]
+  // The original is in the user's own folder, under this hash; the app only has a preview.
+  linked_sha256?: string | null
 }
 
 // One bird on a My photos card: the species it is tagged as and where it is on the photo.
@@ -259,6 +261,7 @@ export type PhotoSummary = {
   colors: BirdColors | null
   review_status: ReviewStatus | null
   birds: BirdTag[] // every bird that is not REJECTED
+  linked_sha256?: string | null // as in Photo
 }
 
 // A species the user has photos of.
@@ -286,7 +289,12 @@ export type ReviewItem = {
   height: number
   taken_at: string | null
   place: string | null
+  linked_sha256?: string | null // as in Photo
 }
+
+// A file on the user's computer that is already one of their photos. Not linked: the app has a
+// full copy too.
+export type KnownPhoto = { sha256: string; id: number; linked: boolean }
 
 // Body of PATCH /api/detections/{id}.
 export type ReviewRequest = { action: ReviewAction; species?: string }

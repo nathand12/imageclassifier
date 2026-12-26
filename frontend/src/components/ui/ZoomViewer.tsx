@@ -15,6 +15,8 @@ type Props = {
   label: string // names the window for screen readers
   title: ReactNode // at the start of the bar
   src: string
+  fallback?: string // a smaller version for when `src` cannot be read
+  reduced?: boolean // `src` itself is a smaller version
   preview?: string // a smaller version, shown until `src` has loaded
   alt: string
   size?: { width: number; height: number } // the picture's pixels; read from the picture without it
@@ -35,6 +37,7 @@ const STEP = 1.5 // one press of + or -
 const FILL = 0.5 // `fill` makes the area this much of the window
 const DRAG_STARTS = 4 // screen pixels; a smaller movement is still a click
 
+const PREVIEW_ONLY = 'Preview. The full photo is in a folder that the app cannot reach now.'
 const SMALL = 640 // pixels on the long side
 
 // "6240 × 4160 pixels". Says when a picture has no more detail to show.
@@ -49,8 +52,21 @@ const clamp = (zoom: number, max: number) => Math.min(max, Math.max(1, zoom))
 // that. A zoomed picture moves by dragging or scrolling. A modal <dialog> brings Escape and the
 // focus handling.
 export function ZoomViewer(props: Props) {
-  const { label, title, src, preview, alt, size, start, tools, overlay, caption, onKey, onClose } =
-    props
+  const {
+    label,
+    title,
+    fallback,
+    reduced,
+    preview,
+    alt,
+    size,
+    start,
+    tools,
+    overlay,
+    caption,
+    onKey,
+    onClose,
+  } = props
   const dialog = useRef<HTMLDialogElement>(null)
   const area = useRef<HTMLDivElement>(null) // the part that scrolls
   const stage = useRef<HTMLDivElement>(null) // the picture with its overlay
@@ -59,8 +75,11 @@ export function ZoomViewer(props: Props) {
   const [view, setView] = useState<View>(WHOLE)
   const [natural, setNatural] = useState({ width: 4, height: 3 })
   const [loadedSrc, setLoadedSrc] = useState('') // the picture that is shown in full quality
+  const [missing, setMissing] = useState('') // the picture that could not be read
   const [started, setStarted] = useState(!start)
 
+  const lost = missing === props.src && fallback !== undefined
+  const src = lost ? fallback : props.src
   const picture = size ?? natural
   // Screen pixels per picture pixel when the whole picture is in view.
   const fit = Math.min(areaSize.width / picture.width, areaSize.height / picture.height) || 1
@@ -75,7 +94,13 @@ export function ZoomViewer(props: Props) {
     }
     measure()
     window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
+    // The bar above can take another line when its text changes. (Tests have no ResizeObserver.)
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    if (area.current) observer?.observe(area.current)
+    return () => {
+      window.removeEventListener('resize', measure)
+      observer?.disconnect()
+    }
   }, [])
 
   // After a change of zoom, scroll so that the anchor is back at its place on screen.
@@ -188,7 +213,11 @@ export function ZoomViewer(props: Props) {
           {title}
         </p>
         <span className={styles.pixels}>
-          {loadedSrc === src ? pixels(size ?? natural) : 'Loading the full picture…'}
+          {loadedSrc !== src
+            ? 'Loading the full picture…'
+            : lost || reduced
+              ? PREVIEW_ONLY
+              : pixels(size ?? natural)}
         </span>
         <div className={styles.buttons}>
           {tools?.(zoom)}
@@ -225,6 +254,7 @@ export function ZoomViewer(props: Props) {
             src={src}
             alt={alt}
             draggable={false}
+            onError={() => setMissing(src)}
             onLoad={({ currentTarget: image }) => {
               setNatural({ width: image.naturalWidth, height: image.naturalHeight })
               setLoadedSrc(src)
