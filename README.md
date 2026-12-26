@@ -9,7 +9,7 @@ detector. On a test set built to look like real camera shots (small, blurry, bac
 **85.1% top-1 and 92.8% top-5**.
 
 **Stack:** React + TypeScript (Vite) · Spring Boot 4 (Java 21) + PostgreSQL · PyTorch model served
-with FastAPI · Docker Compose
+with FastAPI · Docker Compose · Electron
 
 ## Demo
 
@@ -79,6 +79,19 @@ docker compose up -d --build  # then open http://localhost:8080
 
 On a machine without an NVIDIA GPU, delete the `deploy:` block of the `model` service in
 `docker-compose.yaml`.
+
+### Desktop app
+
+`desktop/` is an Electron window for the same app. It connects to the running stack, so start that first
+(if the server is not up yet, the window waits for it).
+
+```bash
+cd desktop && npm install
+npm start                     # open the app
+npm run dist                  # build an installer for the system you are on, into desktop/dist
+```
+
+It opens `http://localhost:8080`; set `BIRD_APP_URL` to use another address.
 
 ## Tests
 

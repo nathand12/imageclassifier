@@ -32,6 +32,7 @@ image-classifier-model/configs/local.toml
 !frontend/public/**
 !frontend/src/**
 !docs/screenshots/**
+!desktop/assets/**
 frontend/public/habitats/*
 !frontend/public/habitats/README.md
 !frontend/public/habitats/credits.json

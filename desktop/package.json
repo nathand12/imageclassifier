@@ -1,0 +1,33 @@
+{
+  "name": "bird-classifier-desktop",
+  "productName": "Bird Classifier",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Desktop window for the Bird Classifier app",
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "build": {
+    "appId": "com.example.imageclassifier.desktop",
+    "files": [
+      "src/**"
+    ],
+    "directories": {
+      "buildResources": "assets"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Graphics"
+    }
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  }
+}
