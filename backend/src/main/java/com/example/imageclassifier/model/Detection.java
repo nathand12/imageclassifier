@@ -52,4 +52,6 @@ public class Detection {
     /** Species id once CONFIRMED or CORRECTED. */
     private String confirmedSpecies;
     private Instant reviewedAt;
+    /** Of a linked photo: the bird, cut from the original. */
+    private String cropPath;
 }

@@ -31,6 +31,8 @@ public class Photo {
     /** Relative to app.upload-dir. */
     private String filePath;
     private String thumbPath;
+    /** The photo itself is in the user's own folder; filePath is a preview. */
+    private boolean linked;
     private Integer width;
     private Integer height;
     /** Camera clock, no time zone. */

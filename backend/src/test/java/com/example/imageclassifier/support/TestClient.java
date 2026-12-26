@@ -55,6 +55,12 @@ public class TestClient {
                 .file(new MockMultipartFile("file", fileName, contentType, bytes)), true);
     }
 
+    /** Sends a file in the form part "file" to any address. */
+    public ResultActions uploadTo(String url, String fileName, byte[] bytes) throws Exception {
+        return send(MockMvcRequestBuilders.multipart(url)
+                .file(new MockMultipartFile("file", fileName, "image/jpeg", bytes)), true);
+    }
+
     /** Uploads with extra form fields, given as name, value, name, value. */
     public ResultActions uploadWith(String fileName, byte[] bytes, String... fields) throws Exception {
         var request = MockMvcRequestBuilders.multipart("/api/photos")

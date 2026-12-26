@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface DetectionRepository extends JpaRepository<Detection, Long> {
 
@@ -21,6 +22,11 @@ public interface DetectionRepository extends JpaRepository<Detection, Long> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from Detection d where d.photoId = :photoId")
     void deleteByPhotoId(@Param("photoId") Long photoId);
+
+    @Transactional
+    @Modifying(clearAutomatically = true)
+    @Query("update Detection d set d.cropPath = :cropPath where d.id = :id")
+    int updateCropPath(@Param("id") Long id, @Param("cropPath") String cropPath);
 
     /** The birds the model was unsure about and nobody looked at yet, newest photo first. */
     @Query("""

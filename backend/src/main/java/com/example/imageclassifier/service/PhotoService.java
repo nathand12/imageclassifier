@@ -3,6 +3,7 @@ package com.example.imageclassifier.service;
 import com.example.imageclassifier.controller.ApiException;
 import com.example.imageclassifier.dto.PageResponse;
 import com.example.imageclassifier.dto.PhotoSummaryDto;
+import com.example.imageclassifier.model.Detection;
 import com.example.imageclassifier.model.Photo;
 import com.example.imageclassifier.model.PhotoStatus;
 import com.example.imageclassifier.model.Place;
@@ -76,14 +77,15 @@ public class PhotoService {
 
     /**
      * Changes where the photo was taken. The place helps the model, so it looks again, unless the
-     * user already reviewed a bird on this photo: a review is never thrown away.
+     * user already reviewed a bird on this photo: a review is never thrown away. Of a linked photo
+     * there is only a preview here, which is too small for the model.
      */
     public Photo changePlace(long userId, long photoId, String placeName) {
         Photo photo = requireOwned(userId, photoId);
         setPlace(photo, placeName == null || placeName.isBlank() ? null : requirePlace(placeName));
         photo = photos.save(photo);
         boolean reviewed = detections.existsByPhotoIdAndReviewStatusNot(photoId, ReviewStatus.UNREVIEWED);
-        return photo.getStatus() == PhotoStatus.CLASSIFIED && !reviewed
+        return photo.getStatus() == PhotoStatus.CLASSIFIED && !reviewed && !photo.isLinked()
                 ? classification.classifyAtNewPlace(photo) : photo;
     }
 
@@ -98,10 +100,12 @@ public class PhotoService {
         photo.setLongitude(place == null ? null : place.longitude());
     }
 
-    /** Deletes the photo and its files. Its detections and their sightings go with it (database cascade). */
+    /** Deletes the photo and the app's files, never a file in the user's own folder. Its detections and their sightings go with it (database cascade). */
     public void delete(long userId, long photoId) {
         Photo photo = requireOwned(userId, photoId);
+        List<Detection> birds = detections.findByPhotoIdInOrderByIdAsc(List.of(photoId));
         photos.delete(photo);
+        birds.forEach(bird -> storage.deleteQuietly(bird.getCropPath()));
         storage.deleteQuietly(photo.getFilePath());
         storage.deleteQuietly(photo.getThumbPath());
     }

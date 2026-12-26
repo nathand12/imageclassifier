@@ -66,6 +66,9 @@ public class ReviewService {
     public byte[] crop(long userId, long detectionId) {
         Detection bird = detections.findOwned(detectionId, userId).orElseThrow(ApiException::notFoundDetection);
         Photo photo = photos.findById(bird.getPhotoId()).orElseThrow(ApiException::notFoundDetection);
+        if (storage.exists(bird.getCropPath())) {
+            return storage.read(bird.getCropPath());
+        }
         byte[] original = storage.read(photo.getFilePath());
         BoxDto box = new BoxDto(bird.getBoxX1(), bird.getBoxY1(), bird.getBoxX2(), bird.getBoxY2());
         try {

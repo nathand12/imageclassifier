@@ -67,7 +67,8 @@ public class PhotoMapper {
                         photo.getHeight(),
                         photo.getStatus().name(),
                         photo.getModelVersion(),
-                        byPhoto.get(photo.getId()).stream().map(d -> toDetectionDto(d, speciesById)).toList()))
+                        byPhoto.get(photo.getId()).stream().map(d -> toDetectionDto(d, speciesById)).toList(),
+                        linkOf(photo)))
                 .toList();
     }
 
@@ -78,8 +79,13 @@ public class PhotoMapper {
             Photo photo = photos.get(bird.getPhotoId());
             DetectionDto dto = toDetectionDto(bird, speciesById);
             return new ReviewItemDto(dto, BirdCropper.area(dto.box(), photo.getWidth(), photo.getHeight()),
-                    photo.getOriginalName(), photo.getWidth(), photo.getHeight(), photo.getTakenAt(), photo.getPlace());
+                    photo.getOriginalName(), photo.getWidth(), photo.getHeight(), photo.getTakenAt(), photo.getPlace(),
+                    linkOf(photo));
         }).toList();
+    }
+
+    private static String linkOf(Photo photo) {
+        return photo.isLinked() ? photo.getContentSha256() : null;
     }
 
     public DetectionDto toDetectionDto(Detection detection) {
@@ -101,7 +107,7 @@ public class PhotoMapper {
                     photo.getUploadedAt().truncatedTo(ChronoUnit.SECONDS), photo.getTakenAt(), photo.getPlace(),
                     photo.getWidth(), photo.getHeight(), photo.getStatus().name(), birds.size(),
                     lead == null ? null : lead.name(), lead == null ? null : lead.speciesId(),
-                    lead == null ? null : lead.colors(), lead == null ? null : lead.reviewStatus(), birds));
+                    lead == null ? null : lead.colors(), lead == null ? null : lead.reviewStatus(), birds, linkOf(photo)));
         }
         return result;
     }

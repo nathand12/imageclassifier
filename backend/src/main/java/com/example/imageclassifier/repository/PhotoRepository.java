@@ -2,6 +2,7 @@ package com.example.imageclassifier.repository;
 
 import com.example.imageclassifier.model.Photo;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -25,6 +26,13 @@ public interface PhotoRepository extends JpaRepository<Photo, Long> {
 
     /** The newest photo of this user with exactly this file content. */
     Optional<Photo> findFirstByUserIdAndContentSha256OrderByIdDesc(Long userId, String contentSha256);
+
+    List<Photo> findByUserIdAndContentSha256InOrderByIdAsc(Long userId, Collection<String> hashes);
+
+    @Transactional
+    @Modifying(clearAutomatically = true)
+    @Query("update Photo p set p.filePath = :filePath, p.linked = :linked where p.id = :id")
+    int updateFile(@Param("id") Long id, @Param("filePath") String filePath, @Param("linked") boolean linked);
 
     interface StoredFile {
         Long getId();

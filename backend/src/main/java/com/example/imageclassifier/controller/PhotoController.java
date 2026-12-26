@@ -1,6 +1,9 @@
 package com.example.imageclassifier.controller;
 
 import com.example.imageclassifier.config.AppUserPrincipal;
+import com.example.imageclassifier.dto.KnownPhotoDto;
+import com.example.imageclassifier.dto.KnownPhotosRequest;
+import com.example.imageclassifier.dto.LinkRequest;
 import com.example.imageclassifier.dto.PageResponse;
 import com.example.imageclassifier.dto.PhotoDto;
 import com.example.imageclassifier.dto.PhotoPlaceRequest;
@@ -10,10 +13,12 @@ import com.example.imageclassifier.model.Photo;
 import com.example.imageclassifier.repository.PhotoSearch;
 import com.example.imageclassifier.service.FileStorage;
 import com.example.imageclassifier.service.ImageType;
+import com.example.imageclassifier.service.LinkedPhotos;
 import com.example.imageclassifier.service.PageParams;
 import com.example.imageclassifier.service.PhotoMapper;
 import com.example.imageclassifier.service.PhotoService;
 import com.example.imageclassifier.service.UploadService;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
 import org.springframework.core.io.FileSystemResource;
@@ -46,14 +51,16 @@ public class PhotoController {
     private final PhotoMapper mapper;
     private final FileStorage storage;
     private final PhotoSearch search;
+    private final LinkedPhotos links;
 
     public PhotoController(UploadService uploads, PhotoService photos, PhotoMapper mapper, FileStorage storage,
-                           PhotoSearch search) {
+                           PhotoSearch search, LinkedPhotos links) {
         this.uploads = uploads;
         this.photos = photos;
         this.mapper = mapper;
         this.storage = storage;
         this.search = search;
+        this.links = links;
     }
 
     /** Answers 201 also when the model failed: the photo was saved, its status says FAILED. */
@@ -116,6 +123,27 @@ public class PhotoController {
     @PostMapping("/{id}/classify")
     public PhotoDto classifyAgain(@AuthenticationPrincipal AppUserPrincipal user, @PathVariable long id) {
         return mapper.toDto(photos.classifyAgain(user.id(), id));
+    }
+
+    /** Which of these files the user already has as a photo. */
+    @PostMapping("/known")
+    public Map<String, List<KnownPhotoDto>> known(@AuthenticationPrincipal AppUserPrincipal user,
+                                                  @Valid @RequestBody KnownPhotosRequest request) {
+        return Map.of("items", links.known(user.id(), request.sha256()));
+    }
+
+    /** The photo stays in the user's folder: the app deletes its own copy and keeps a preview. */
+    @PostMapping("/{id}/link")
+    public PhotoDto link(@AuthenticationPrincipal AppUserPrincipal user, @PathVariable long id,
+                         @Valid @RequestBody LinkRequest request) {
+        return mapper.toDto(links.link(user.id(), id, request.sha256()));
+    }
+
+    /** Gives the app a full copy of a linked photo again. */
+    @PostMapping(value = "/{id}/original", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public PhotoDto unlink(@AuthenticationPrincipal AppUserPrincipal user, @PathVariable long id,
+                           @RequestParam(value = "file", required = false) MultipartFile file) {
+        return mapper.toDto(links.unlink(user.id(), id, file));
     }
 
     @DeleteMapping("/{id}")

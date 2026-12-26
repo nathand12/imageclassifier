@@ -40,18 +40,7 @@ public class UploadService {
      * @param keepDuplicate save the photo even when the user already has exactly this file
      */
     public Photo upload(long userId, MultipartFile file, String placeName, boolean keepDuplicate) {
-        if (file == null || file.isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Send the photo in a form part named 'file'.");
-        }
-        if (file.getSize() > MAX_BYTES) {
-            throw new ApiException(HttpStatus.CONTENT_TOO_LARGE, "That file is larger than 20 MB.");
-        }
-        byte[] bytes;
-        try {
-            bytes = file.getBytes();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        byte[] bytes = bytesOf(file);
         // The type comes from the file's first bytes. The name and the declared content type can lie.
         ImageType type = ImageType.sniff(bytes).orElseThrow(() ->
                 new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Only JPEG and PNG photos can be identified."));
@@ -83,6 +72,20 @@ public class UploadService {
         // Always returns the photo: when the model fails it is FAILED, not an error. That is why
         // the upload answers 201 even then (the photo exists and can be classified again).
         return classification.classify(photo);
+    }
+
+    static byte[] bytesOf(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Send the photo in a form part named 'file'.");
+        }
+        if (file.getSize() > MAX_BYTES) {
+            throw new ApiException(HttpStatus.CONTENT_TOO_LARGE, "That file is larger than 20 MB.");
+        }
+        try {
+            return file.getBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     // Only the name is kept (some browsers send a path), and never used as a file name on disk.

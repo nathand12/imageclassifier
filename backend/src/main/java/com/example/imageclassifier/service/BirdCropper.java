@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class BirdCropper {
 
-    static final int MAX_SIDE = 1600;
+    static final int MAX_SIDE = 1600; // of a cut, and of the preview of a whole photo
     private static final double SURROUNDINGS = 1.7; // the cut is this much larger than the bird
     private static final double SHAPE = 4.0 / 3;
     private static final double LEAST = 0.12; // of the photo's width: a tiny bird keeps some context
@@ -59,6 +59,28 @@ public class BirdCropper {
                 param.setSourceRegion(inFile(area, orientation, width, height, reader.getWidth(0), reader.getHeight(0)));
                 BufferedImage part = ThumbnailMaker.shrink(reader.read(0, param), MAX_SIDE);
                 return jpeg(ThumbnailMaker.turnUpright(part, orientation));
+            } finally {
+                reader.dispose();
+            }
+        }
+    }
+
+    /** The whole photo, upright, as a JPEG of at most 1600 px. */
+    public byte[] preview(byte[] original, int orientation) throws IOException {
+        try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(original))) {
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
+            if (!readers.hasNext()) {
+                throw new IOException("Not an image we can decode");
+            }
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(in, true, true);
+                ImageReadParam param = reader.getDefaultReadParam();
+                // Skips pixels, but keeps at least two for each one of the preview.
+                int step = Math.max(1, Math.max(reader.getWidth(0), reader.getHeight(0)) / (2 * MAX_SIDE));
+                param.setSourceSubsampling(step, step, 0, 0);
+                BufferedImage small = ThumbnailMaker.shrink(reader.read(0, param), MAX_SIDE);
+                return jpeg(ThumbnailMaker.turnUpright(small, orientation));
             } finally {
                 reader.dispose();
             }

@@ -11,4 +11,4 @@ import java.util.List;
 public record PhotoSummaryDto(long id, String originalName, Instant uploadedAt, LocalDateTime takenAt, String place,
                               Integer width, Integer height, String status, int birdCount,
                               String commonName, String speciesId, ColorsDto colors, String reviewStatus,
-                              List<BirdTagDto> birds) {}
+                              List<BirdTagDto> birds, String linkedSha256) {}
