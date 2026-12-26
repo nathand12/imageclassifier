@@ -154,6 +154,50 @@ describe('Identify', () => {
   })
 })
 
+describe('Identify, place and duplicates', () => {
+  const identify = async (name: string) => {
+    const user = userEvent.setup()
+    await user.upload(await screen.findByLabelText('Choose a photo'), jpeg(name))
+    await user.click(screen.getByRole('button', { name: 'IDENTIFY IT.' }))
+    return user
+  }
+
+  it('sends the chosen place along and remembers it', async () => {
+    const user = userEvent.setup()
+    const { unmount } = renderApp('/identify')
+    await user.type(await screen.findByLabelText('Where was it taken?'), 'seat')
+    await user.click(await screen.findByRole('button', { name: 'Seattle, Washington' }))
+    await identify('robin.jpg')
+    await screen.findByRole('heading', { level: 1, name: 'Photo notes · American Robin' })
+    expect(userData(TEST_USER.id).photos[0].place).toBe('Seattle, Washington')
+    unmount()
+
+    renderApp('/identify')
+    expect(await screen.findByText('Seattle, Washington')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Clear place' }))
+    expect(screen.getByLabelText('Where was it taken?')).toHaveValue('')
+  })
+
+  it('says a photo is already there and skips it', async () => {
+    renderApp('/identify')
+    const user = await identify('one_bird_test.jpg')
+    expect(await screen.findByText('You already have this photo.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See it' })).toHaveAttribute('href', '/photos/1')
+    await user.click(screen.getByRole('button', { name: 'Skip it' }))
+    expect(screen.queryByText('You already have this photo.')).not.toBeInTheDocument()
+    expect(screen.getByText('Drop a bird photo here, or choose one')).toBeInTheDocument()
+    expect(userData(TEST_USER.id).photos).toHaveLength(4)
+  })
+
+  it('keeps both copies when asked', async () => {
+    renderApp('/identify')
+    const user = await identify('one_bird_test.jpg')
+    await user.click(await screen.findByRole('button', { name: 'Keep both' }))
+    await screen.findByRole('heading', { level: 1, name: 'Photo notes · American Robin' })
+    expect(userData(TEST_USER.id).photos).toHaveLength(5)
+  })
+})
+
 // Choosing several photos (or a folder) starts the folder upload by itself.
 describe('Identify, folder upload', () => {
   const choose = async (label: string, files: File[]) =>
@@ -197,6 +241,15 @@ describe('Identify, folder upload', () => {
     // No preview pictures are made for a batch, and the single upload stays as it was.
     expect(URL.createObjectURL).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'IDENTIFY IT.' })).toBeDisabled()
+  })
+
+  it('counts a new bird as spotted without a reload', async () => {
+    userData(TEST_USER.id).photos.length = 0
+    userData(TEST_USER.id).sightings.length = 0
+    renderApp('/identify')
+    expect(await screen.findByText(/SPOTTED 0/i)).toBeInTheDocument()
+    await choose('Choose a photo', [jpeg('robin.jpg'), jpeg('empty.jpg')])
+    expect(await screen.findByText(/SPOTTED 1/i)).toBeInTheDocument()
   })
 
   it('loads the recent prints again as photos finish', async () => {
@@ -280,6 +333,18 @@ describe('Identify, folder upload', () => {
     fireEvent.drop(hint, { dataTransfer: { files: [again, jpeg('c.jpg')] } })
     expect(await screen.findByText('1 already in the list')).toBeInTheDocument()
     expect(await within(await card()).findByText('3 of 3 identified')).toBeInTheDocument()
+  })
+
+  it('skips photos that are already there, and keeps one when asked', async () => {
+    const user = userEvent.setup()
+    renderApp('/identify')
+    await choose('Choose a photo', [jpeg('first_time.jpg'), jpeg('one_bird_test.jpg')])
+    const batch = within(await card())
+    expect(
+      await batch.findByText('1 of 2 identified · 1 skipped, already in My photos'),
+    ).toBeInTheDocument()
+    await user.click(batch.getByRole('button', { name: 'Keep both copies of one_bird_test.jpg' }))
+    expect(await batch.findByText('2 of 2 identified')).toBeInTheDocument()
   })
 
   it('stops, resumes and clears', async () => {

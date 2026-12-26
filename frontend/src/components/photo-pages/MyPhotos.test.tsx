@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp, signInTestUser } from '../../test/renderApp'
@@ -19,24 +19,77 @@ describe('MyPhotos', () => {
     )
   })
 
-  it('a card shows the bird, the date, the status word and "+2 more"', async () => {
+  it('a card shows every species, the day it was taken, the place and the status word', async () => {
     signInTestUser()
     renderApp('/photos')
     await header('My photos · 4')
-    const several = screen.getByRole('link', { name: /\+2 more/ })
-    expect(several).toHaveAttribute('href', '/photos/2')
-    expect(within(several).getByText('American Robin')).toBeInTheDocument()
-    expect(within(several).getByText('Jan 19, 2027')).toBeInTheDocument()
-    expect(within(several).getByText('Spotted')).toBeInTheDocument()
+    const several = within(screen.getByRole('link', { name: /Blue Jay/ }))
+    expect(several.getByText('American Robin')).toBeInTheDocument()
+    expect(several.getByText('Northern Cardinal')).toBeInTheDocument()
+    expect(several.getByText('Jan 19, 2027')).toBeInTheDocument()
+    expect(several.getByText('Needs review')).toBeInTheDocument() // the unsure jay
+    const one = within(screen.getByRole('link', { name: /Seattle/ }))
+    expect(one.getByText('Jan 18, 2027')).toBeInTheDocument() // taken, not uploaded
+    expect(one.getByText('Spotted')).toBeInTheDocument()
     const failed = screen.getByRole('link', { name: /failed_test/ })
     expect(within(failed).getByText("Didn't finish")).toBeInTheDocument()
     const none = screen.getByRole('link', { name: /no_bird_test/ })
     expect(within(none).getByText('No bird')).toBeInTheDocument()
-    expect(
-      within(screen.getByRole('link', { name: /one_bird|American Robin.*Needs review/ })).getByText(
-        /Needs review|Spotted/,
-      ),
-    ).toBeInTheDocument()
+  })
+
+  it('finds photos by typing a bird, draws its box and opens that bird', async () => {
+    const user = userEvent.setup()
+    signInTestUser()
+    const { container } = renderApp('/photos')
+    await header('My photos · 4')
+    expect(container.querySelector('li svg rect')).toBeNull()
+
+    await user.type(screen.getByLabelText('Search my photos'), 'cardinal')
+    expect(await header('My photos · 1')).toBeInTheDocument()
+    const card = screen.getByRole('link', { name: /Northern Cardinal/ })
+    const box = card.querySelector('svg rect')
+    expect(box).toHaveAttribute('x', '400') // the cardinal's box, not the robin's
+    expect(box).toHaveAttribute('width', '700')
+
+    await user.click(card)
+    expect(await header('Photo notes · Northern Cardinal')).toBeInTheDocument()
+  })
+
+  it('filters by one species, with the number of photos of each', async () => {
+    const user = userEvent.setup()
+    signInTestUser()
+    renderApp('/photos')
+    await header('My photos · 4')
+    const robin = await screen.findByRole('option', { name: 'American Robin (2)' })
+    await user.selectOptions(screen.getByLabelText('Bird'), robin)
+    expect(await header('My photos · 2')).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Bird'), 'All birds')
+    expect(await header('My photos · 4')).toBeInTheDocument()
+  })
+
+  it('sorts by the day taken and by place', async () => {
+    const user = userEvent.setup()
+    signInTestUser()
+    renderApp('/photos')
+    await header('My photos · 4')
+    const order = () =>
+      screen
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'))
+        .filter((href) => /^\/photos\/\d/.test(href ?? ''))
+    await user.selectOptions(screen.getByLabelText('Sort by'), 'Date taken, oldest')
+    await waitFor(() =>
+      expect(order()).toEqual(['/photos/4', '/photos/1', '/photos/3', '/photos/2']),
+    )
+    await user.selectOptions(screen.getByLabelText('Sort by'), 'Place, A to Z')
+    await waitFor(() => expect(order()[0]).toBe('/photos/1'))
+  })
+
+  it('says when no photo matches the words', async () => {
+    signInTestUser()
+    renderApp('/photos?q=penguin')
+    expect(await screen.findByText('No photos match “penguin”.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Search my photos')).toHaveValue('penguin')
   })
 
   it('each filter pill narrows the list and is kept in the address', async () => {
@@ -52,10 +105,10 @@ describe('MyPhotos', () => {
     expect(screen.getAllByRole('link', { name: /no_bird_test/ })).toHaveLength(1)
 
     await user.click(screen.getByRole('button', { name: 'Needs review' }))
-    expect(await header('My photos · 2')).toBeInTheDocument() // photos 1 and 2
+    expect(await screen.findByRole('link', { name: /Blue Jay/ })).toBeInTheDocument() // photo 2
 
     await user.click(screen.getByRole('button', { name: 'Spotted' }))
-    expect(await header('My photos · 1')).toBeInTheDocument() // photo 2
+    expect(await header('My photos · 2')).toBeInTheDocument() // photos 1 and 2
   })
 
   it('starts on the filter named in the address', async () => {

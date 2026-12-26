@@ -93,8 +93,10 @@ function toPlumage(plumage: Bird['appearance']['plumage']): PlumageRow[] {
 // "About 3.4 eggs per clutch", "Eggs hatch in about 13 days", ...
 function toLifeLines(ecology: Bird['ecology']): string[] {
   const lines: string[] = []
-  if (ecology.clutch_size !== null)
-    lines.push(`About ${Number(ecology.clutch_size.toFixed(1))} eggs per clutch`)
+  if (ecology.clutch_size !== null) {
+    const eggs = Number(ecology.clutch_size.toFixed(1))
+    lines.push(`About ${eggs} ${eggs === 1 ? 'egg' : 'eggs'} per clutch`)
+  }
   if (ecology.clutches_per_year !== null) {
     const clutches = Number(ecology.clutches_per_year.toFixed(1))
     lines.push(`About ${clutches} ${clutches === 1 ? 'clutch' : 'clutches'} a year`)
@@ -128,7 +130,7 @@ export function toBirdView(bird: Bird): BirdView {
     scientificName: bird.scientific_name,
     familyCommon: textOrNull(bird.taxonomy.family_common),
     colorKey: getColorKey(colors),
-    theme: getBirdTheme(colors),
+    theme: getBirdTheme(colors, bird.id),
     photo: photos[0] ?? null,
     photos,
 
@@ -154,7 +156,11 @@ export function toBirdView(bird: Bird): BirdView {
     },
     status: {
       conservation: toConservation(bird.conservation),
-      population: formatPopulation(bird.population.estimate, bird.population.estimate_scope),
+      population: formatPopulation(
+        bird.population.estimate,
+        bird.population.estimate_ci95,
+        bird.population.estimate_scope,
+      ),
       trend: formatTrend(bird.population.trend),
     },
     life: toLifeLines(bird.ecology),

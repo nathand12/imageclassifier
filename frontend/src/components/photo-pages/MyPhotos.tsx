@@ -1,9 +1,11 @@
-// /photos. Neutral colors; the color dot is the only bird color.
-// Needs nothing from App: the filter lives in the address (?show=review), the data comes from usePhotos.
+// /photos. Neutral colors; the color dots are the only bird colors.
+// Needs nothing from App: the search lives in the address (?q=cardinal&sort=newest), so the back
+// button and a bookmark bring it back, and the data comes from usePhotos.
 import { useSearchParams } from 'react-router'
 import { usePhotos } from '../../hooks/usePhotos'
+import { usePhotoSpecies } from '../../hooks/usePhotoSpecies'
 import { toPhotoCardView } from '../../lib/toPhotoView'
-import type { PhotoShow } from '../../types/api'
+import type { PhotoShow, PhotoSort } from '../../types/api'
 import { HeaderStrip } from '../ui/HeaderStrip'
 import { LiveRegion } from '../ui/LiveRegion'
 import { PageMessage } from '../ui/PageMessage'
@@ -12,26 +14,37 @@ import { PlaceholderBlocks } from '../ui/PlaceholderBlocks'
 import styles from './MyPhotos.module.css'
 import { PhotoFilterPills } from './PhotoFilterPills'
 import { PhotoGridCard } from './PhotoGridCard'
+import { PhotoSearchBar } from './PhotoSearchBar'
 
 export type Props = Record<string, never>
 
 const SHOWS: PhotoShow[] = ['all', 'review', 'spotted', 'nobird']
+const SORTS: PhotoSort[] = ['uploaded', 'newest', 'oldest', 'place']
 
-// An unknown ?show= value means "all".
-function readShow(value: string | null): PhotoShow {
-  return SHOWS.find((show) => show === value) ?? 'all'
+// An unknown value in the address means the first choice.
+function read<T extends string>(choices: T[], value: string | null): T {
+  return choices.find((choice) => choice === value) ?? choices[0]
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function MyPhotos(_props: Props) {
   const [params, setParams] = useSearchParams()
-  const show = readShow(params.get('show'))
-  const photos = usePhotos(show)
+  const show = read(SHOWS, params.get('show'))
+  const sort = read(SORTS, params.get('sort'))
+  const species = params.get('species') || null
+  const q = params.get('q') ?? ''
+  const photos = usePhotos({ show, species, q, sort })
+  const allSpecies = usePhotoSpecies()
 
-  function chooseShow(next: PhotoShow) {
-    setParams(next === 'all' ? {} : { show: next })
+  // Changes one part of the search and keeps the others. An empty value leaves the address.
+  function change(name: 'show' | 'species' | 'q' | 'sort', value: string | null) {
+    const next = new URLSearchParams(params)
+    if (value) next.set(name, value)
+    else next.delete(name)
+    setParams(next, { replace: name === 'q' }) // not one history entry per typed word
   }
 
+  const filtered = show !== 'all' || species !== null || q !== ''
   const loaded = photos.status !== 'loading'
   const title = loaded ? `My photos · ${photos.total}` : 'My photos'
   const empty = photos.status === 'ready' && photos.items.length === 0
@@ -39,7 +52,23 @@ export function MyPhotos(_props: Props) {
   return (
     <div className={styles.page}>
       <HeaderStrip title={title} documentTitle="My photos" />
-      {!(empty && show === 'all') && <PhotoFilterPills show={show} onChange={chooseShow} />}
+      {!(empty && !filtered) && (
+        <>
+          <PhotoSearchBar
+            q={q}
+            species={species}
+            sort={sort}
+            allSpecies={allSpecies}
+            onSearch={(text) => change('q', text)}
+            onSpecies={(id) => change('species', id)}
+            onSort={(next) => change('sort', next === SORTS[0] ? null : next)}
+          />
+          <PhotoFilterPills
+            show={show}
+            onChange={(next) => change('show', next === 'all' ? null : next)}
+          />
+        </>
+      )}
 
       {photos.status === 'loading' && <PlaceholderBlocks variant="grid" count={8} />}
 
@@ -50,26 +79,28 @@ export function MyPhotos(_props: Props) {
         />
       )}
 
-      {empty && show === 'all' && (
+      {empty && !filtered && (
         <PageMessage
           title="No photos yet."
           link={{ to: '/identify', label: 'Identify your first bird.' }}
         />
       )}
-      {empty && show !== 'all' && (
+      {empty && filtered && (
         <PageMessage
-          title="Nothing here."
-          action={{ label: 'Show all', onClick: () => chooseShow('all') }}
+          title={q ? `No photos match “${q}”.` : 'Nothing here.'}
+          action={{ label: 'Show all', onClick: () => setParams({}) }}
         />
       )}
 
       {photos.items.length > 0 && (
         <ul className={styles.grid}>
-          {photos.items.map(toPhotoCardView).map((photo) => (
-            <li key={photo.id}>
-              <PhotoGridCard photo={photo} />
-            </li>
-          ))}
+          {photos.items
+            .map((photo) => toPhotoCardView(photo, { species, q }))
+            .map((photo) => (
+              <li key={photo.id}>
+                <PhotoGridCard photo={photo} />
+              </li>
+            ))}
         </ul>
       )}
 

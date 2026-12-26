@@ -1,6 +1,6 @@
 // The starting data of the mock API: four photos and a few sightings for the test user.
 
-import type { BirdColors, Detection, Guess, Photo } from '../types/api'
+import type { BirdColors, Detection, Guess, Photo, Place } from '../types/api'
 import { findBird } from './fixtures/birds'
 import type { SightingRecord } from './state'
 
@@ -78,8 +78,21 @@ export const BOXES = [
   { x1: 400, y1: 1500, x2: 1100, y2: 2500 },
 ]
 
+export const PLACES: Place[] = [
+  { name: 'Portland, Maine', latitude: 43.66, longitude: -70.26 },
+  { name: 'Portland, Oregon', latitude: 45.52, longitude: -122.68 },
+  { name: 'Seattle, Washington', latitude: 47.61, longitude: -122.33 },
+]
+
 export function buildSeedPhotos(): Photo[] {
-  const base = { width: 4000, height: 3000, model_version: 'mock', camera: null, taken_at: null }
+  const base = {
+    width: 4000,
+    height: 3000,
+    model_version: 'mock',
+    camera: null,
+    taken_at: null,
+    place: null,
+  }
   return [
     {
       ...base,
@@ -88,6 +101,7 @@ export function buildSeedPhotos(): Photo[] {
       uploaded_at: '2027-01-20T18:04:11Z',
       taken_at: '2027-01-18T07:41:12',
       camera: 'TEST CAMERA',
+      place: 'Seattle, Washington',
       status: 'CLASSIFIED',
       detections: [makeDetection(11, 1, 'turdus_migratorius', 0.94, BOXES[0])],
     },
@@ -138,16 +152,31 @@ export function confirmedOf(speciesId: string): NonNullable<Detection['confirmed
   }
 }
 
-// The confirmed robin on photo 2 has one photo sighting; two manual ones are added.
+// One photo sighting for every bird the model was sure about or the user confirmed (the two
+// robins and the cardinal on photos 1 and 2), and two manual ones.
 export function buildSeedSightings(photos: Photo[]): SightingRecord[] {
-  const confirmed = photos[1].detections[0]
+  const [robin, , cardinal] = photos[1].detections
   return [
     {
       id: 1,
       speciesId: 'turdus_migratorius',
       kind: 'photo',
       at: '2027-01-19T10:00:00Z',
-      detectionId: confirmed.id,
+      detectionId: robin.id,
+    },
+    {
+      id: 4,
+      speciesId: 'turdus_migratorius',
+      kind: 'photo',
+      at: '2027-01-18T07:41:12Z',
+      detectionId: photos[0].detections[0].id,
+    },
+    {
+      id: 5,
+      speciesId: 'cardinalis_cardinalis',
+      kind: 'photo',
+      at: '2027-01-19T10:00:00Z',
+      detectionId: cardinal.id,
     },
     {
       id: 2,

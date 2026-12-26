@@ -36,7 +36,7 @@ export function PhotoCard({ photo, selected, onSelect }: Props) {
       </PictureBox>
       <HandwrittenText>{photo.fileName}</HandwrittenText>
       {photo.detections.length > 0 && (
-        <ul className={styles.pills} aria-label="Birds in this photo">
+        <ul className={styles.pills} tabIndex={0} aria-label="Birds in this photo">
           {photo.detections.map((bird, index) => (
             <li key={bird.id}>
               <PillButton selected={index === selected} onClick={() => onSelect(index)}>

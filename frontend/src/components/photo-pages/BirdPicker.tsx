@@ -45,7 +45,7 @@ export function BirdPicker({ disabled, onPick }: Props) {
                 disabled={disabled}
                 onClick={() => onPick(bird.id, bird.common_name)}
               >
-                <ColorDot color={getBirdTheme(bird.colors).pop} size={12} />
+                <ColorDot color={getBirdTheme(bird.colors, bird.id).pop} size={12} />
                 &nbsp;{bird.common_name}
               </button>
             </li>

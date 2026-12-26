@@ -9,13 +9,14 @@ type Props = {
   item: UploadItem
   stopped: boolean // the queue is stopped: a waiting photo reads "Not uploaded"
   onRetry: (id: number) => void
+  onKeepBoth: (id: number) => void
 }
 
 // One photo of a folder upload: a small picture (once the server has one), the file name
 // and where it stands. A finished row is a link to its Photo notes. Rows are kept cheap,
 // because a folder can hold hundreds: no local preview, and a row redraws only when its
 // own item changes.
-export const BatchRow = memo(function BatchRow({ item, stopped, onRetry }: Props) {
+export const BatchRow = memo(function BatchRow({ item, stopped, onRetry, onKeepBoth }: Props) {
   if (item.state === 'done' && item.photo) {
     const result = uploadResult(item.photo)
     return (
@@ -35,6 +36,37 @@ export const BatchRow = memo(function BatchRow({ item, stopped, onRetry }: Props
             {result.needsReview && <span className={styles.review}> · check</span>}
           </span>
         </Link>
+      </li>
+    )
+  }
+
+  if (item.state === 'duplicate' && item.duplicateOf !== null) {
+    return (
+      <li className={styles.item}>
+        <div className={styles.row}>
+          <img
+            className={styles.thumb}
+            src={photoThumbUrl(item.duplicateOf)}
+            alt=""
+            loading="lazy"
+            width={44}
+            height={33}
+          />
+          <span className={styles.name}>{item.name}</span>
+          <span className={styles.failed}>
+            <Link to={`/photos/${item.duplicateOf}`} className={styles.state}>
+              Skipped, already there
+            </Link>
+            <button
+              type="button"
+              className={styles.retry}
+              onClick={() => onKeepBoth(item.id)}
+              aria-label={`Keep both copies of ${item.name}`}
+            >
+              Keep both
+            </button>
+          </span>
+        </div>
       </li>
     )
   }

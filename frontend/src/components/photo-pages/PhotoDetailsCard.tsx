@@ -2,14 +2,17 @@ import { formatDate } from '../../lib/format'
 import type { PhotoView } from '../../types/view'
 import { HandwrittenText } from '../ui/HandwrittenText'
 import { TintedCard } from '../ui/TintedCard'
+import { PlacePicker } from './PlacePicker'
 import styles from './PhotoDetailsCard.module.css'
 
 type Props = {
   photo: PhotoView
+  saving: boolean
+  onPlace: (place: string | null) => void
 }
 
 // One handwritten line each for what we know about the photo. Unknown values are left out.
-export function PhotoDetailsCard({ photo }: Props) {
+export function PhotoDetailsCard({ photo, saving, onPlace }: Props) {
   const rows: string[] = []
   if (photo.takenAt) rows.push(`Taken ${formatDate(photo.takenAt)}`)
   rows.push(`Uploaded ${formatDate(photo.uploadedAt)}`)
@@ -25,6 +28,7 @@ export function PhotoDetailsCard({ photo }: Props) {
           </li>
         ))}
       </ul>
+      <PlacePicker label="Place" place={photo.place} disabled={saving} onChange={onPlace} />
     </TintedCard>
   )
 }

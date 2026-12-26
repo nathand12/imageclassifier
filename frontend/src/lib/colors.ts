@@ -4,8 +4,9 @@
 import type { CSSProperties } from 'react'
 import type { BirdColors } from '../types/api'
 import type { BirdTheme, ColorKeyItem } from '../types/view'
+import { KNOWN_BIRD_COLORS } from './knownBirdColors'
 
-type ColorName =
+export type ColorName =
   | 'red'
   | 'orange'
   | 'rufous'
@@ -21,7 +22,7 @@ type ColorName =
   | 'gray'
   | 'white'
 
-// Lower tier number = more colorful = preferred as the page's main color.
+// Lower tier number = more colorful.
 type ColorShades = {
   swatch: string // the true color, shown in the color key
   pop: string | null // the shades used for theming; white has none
@@ -69,38 +70,53 @@ export function normalizeColorName(name: string): ColorName | null {
   return null
 }
 
-// Accents first, then primaries, known names only, no duplicates.
-function candidates(colors: BirdColors): ColorName[] {
+// Known names only, no duplicates.
+function known(names: string[]): ColorName[] {
   const result: ColorName[] = []
-  for (const raw of [...colors.accent, ...colors.primary]) {
+  for (const raw of names) {
     const name = normalizeColorName(raw)
     if (name && !result.includes(name)) result.push(name)
   }
   return result
 }
 
-// The first candidate of the lowest tier among `tiers`, skipping `skip`.
-function firstInTiers(list: ColorName[], tiers: number[], skip?: ColorName): ColorName | null {
-  for (const tier of tiers) {
-    const found = list.find((name) => name !== skip && COLOR_TABLE[name].tier === tier)
-    if (found) return found
+// The most colorful name of a list; the earlier one when two are equal. White never wins.
+function mostColorful(list: ColorName[]): ColorName | null {
+  let best: ColorName | null = null
+  for (const name of list) {
+    if (name === 'white') continue
+    if (!best || COLOR_TABLE[name].tier < COLOR_TABLE[best].tier) best = name
   }
-  return null
+  return best
 }
 
-// The theme rule. See colors.test.ts for the robin example.
-export function getBirdTheme(colors: BirdColors | null | undefined): BirdTheme {
-  if (!colors) return NEUTRAL_THEME
-  const list = candidates(colors)
-  const main = firstInTiers(list, [1, 2, 3])
-  if (!main) return NEUTRAL_THEME
+// The page's main color and a second one.
+// 1. A well-known bird has them set by hand.
+// 2. The main color comes from the bird's primary colors; accents count only without those.
+// 3. A mostly white bird stays neutral: no color would look like it.
+function pickColors(colors: BirdColors, speciesId?: string | null): [ColorName, ColorName?] | null {
+  const byHand = speciesId ? KNOWN_BIRD_COLORS[speciesId] : undefined
+  if (byHand) return byHand
+  const primary = known(colors.primary)
+  const all = known([...colors.primary, ...colors.accent])
+  const main = mostColorful(primary) ?? (primary.length === 0 ? mostColorful(all) : null)
+  if (!main || (primary[0] === 'white' && COLOR_TABLE[main].tier > 1)) return null
+  return [main, mostColorful(all.filter((name) => name !== main)) ?? undefined]
+}
 
-  const mainShades = COLOR_TABLE[main]
-  const second = firstInTiers(list, [1, 2, 3, 4], main)
+// The four shades of a bird's page.
+export function getBirdTheme(
+  colors: BirdColors | null | undefined,
+  speciesId?: string | null,
+): BirdTheme {
+  const picked = colors ? pickColors(colors, speciesId) : null
+  if (!picked) return NEUTRAL_THEME
+  const [main, second] = picked
+  const shades = COLOR_TABLE[main]
   return {
-    deep: mainShades.deep ?? NEUTRAL_THEME.deep,
-    pop: mainShades.pop ?? NEUTRAL_THEME.pop,
-    soft: mainShades.soft,
+    deep: shades.deep ?? NEUTRAL_THEME.deep,
+    pop: shades.pop ?? NEUTRAL_THEME.pop,
+    soft: shades.pop ? shades.soft : NEUTRAL_THEME.soft,
     soft2: second ? COLOR_TABLE[second].soft : NEUTRAL_THEME.soft2,
   }
 }

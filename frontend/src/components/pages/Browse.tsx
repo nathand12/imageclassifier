@@ -42,7 +42,7 @@ export function Browse({ sightings }: Props) {
   const cards: BirdCardData[] = search.items.map((bird) => ({
     id: bird.id,
     name: bird.common_name,
-    pop: getBirdTheme(bird.colors).pop,
+    pop: getBirdTheme(bird.colors, bird.id).pop,
     scientificName: bird.scientific_name,
     family: bird.family_common,
     habitat: bird.habitat_primary

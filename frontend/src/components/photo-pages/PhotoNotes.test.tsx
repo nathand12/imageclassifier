@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { server } from '../../mocks/server'
+import { TEST_USER, userData } from '../../mocks/state'
 import { renderApp, signInTestUser } from '../../test/renderApp'
 
 const header = (name: string) => screen.findByRole('heading', { level: 1, name })
@@ -27,7 +28,7 @@ describe('PhotoNotes', () => {
     expect(screen.getByText('Open American Robin in the field guide')).toBeInTheDocument()
     // The robin is confirmed on this photo.
     expect(screen.getByRole('button', { name: 'SPOTTED.' })).toBeDisabled()
-    expect(await screen.findByText('seen 2×')).toBeInTheDocument()
+    expect(await screen.findByText('seen 3×')).toBeInTheDocument()
   })
 
   it('choosing a box, or a pill, selects that bird and every card follows', async () => {
@@ -72,12 +73,12 @@ describe('PhotoNotes', () => {
     expect(await header('Photo notes · Northern Cardinal')).toBeInTheDocument()
   })
 
-  it('confirm shows SPOTTED., updates the sightings line, and Undo takes it back', async () => {
+  it('confirm shows SPOTTED., and a sure bird was already in the sightings', async () => {
     const user = userEvent.setup()
     signInTestUser()
     renderApp('/photos/1')
     await header('Photo notes · American Robin')
-    expect(await screen.findByText('seen 2×')).toBeInTheDocument()
+    expect(await screen.findByText('seen 3×')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'I SPOTTED IT.' }))
     expect(await screen.findByRole('button', { name: 'SPOTTED.' })).toBeDisabled()
@@ -87,7 +88,21 @@ describe('PhotoNotes', () => {
     await user.click(screen.getByRole('button', { name: 'Undo' }))
     expect(await screen.findByRole('button', { name: 'I SPOTTED IT.' })).toBeEnabled()
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
+    expect(await screen.findByText('seen 3×')).toBeInTheDocument()
+
+    // Not a bird after all: it leaves the sightings.
+    await user.click(screen.getByRole('button', { name: 'Not a bird' }))
     expect(await screen.findByText('seen 2×')).toBeInTheDocument()
+  })
+
+  it('an unsure bird joins the sightings once it is confirmed', async () => {
+    const user = userEvent.setup()
+    signInTestUser()
+    renderApp('/photos/2?bird=22')
+    await header('Photo notes · Blue Jay')
+    expect(screen.queryByText(/^seen/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'I SPOTTED IT.' }))
+    expect(await screen.findByText('seen 1×')).toBeInTheDocument()
   })
 
   it('choosing an other guess corrects the bird', async () => {
@@ -226,5 +241,44 @@ describe('PhotoNotes', () => {
     await waitFor(() =>
       expect(screen.queryByRole('link', { name: /no_bird_test/ })).not.toBeInTheDocument(),
     )
+  })
+
+  it('opens the bird named in the address', async () => {
+    signInTestUser()
+    renderApp('/photos/2?bird=22')
+    expect(await header('Photo notes · Blue Jay')).toBeInTheDocument()
+  })
+
+  it('shows the place and lets the user change it', async () => {
+    const user = userEvent.setup()
+    signInTestUser()
+    renderApp('/photos/1')
+    await header('Photo notes · American Robin')
+    expect(screen.getByText('Seattle, Washington')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Change place' }))
+    await user.type(screen.getByLabelText('Place'), 'portl')
+    await user.click(await screen.findByRole('button', { name: 'Portland, Oregon' }))
+    expect(await screen.findByText('Place: Portland, Oregon.')).toBeInTheDocument()
+    expect(screen.getByText('Portland, Oregon')).toBeInTheDocument()
+  })
+
+  it('says a photo is still being identified, and fills in by itself', async () => {
+    signInTestUser()
+    const photo = userData(TEST_USER.id).photos[0]
+    photo.status = 'PENDING'
+    const birds = photo.detections
+    photo.detections = []
+    renderApp('/photos/1')
+    expect(await header('Photo notes · Identifying…')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    photo.status = 'CLASSIFIED'
+    photo.detections = birds
+    expect(
+      await screen.findByRole(
+        'heading',
+        { level: 1, name: 'Photo notes · American Robin' },
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument()
   })
 })

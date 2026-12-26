@@ -150,6 +150,7 @@ export function getHabitat(primary: string | null, density: string | null = null
   const wanted = (primary ?? '').trim().toLowerCase()
   const row = HABITAT_ROWS.find((r) => r.value.toLowerCase() === wanted)
   if (!row) return { photoId: 'sky', label: null, name: null }
-  const word = (density ?? '').trim().toLowerCase()
+  // "open country" already says how open it is.
+  const word = row.label === 'open country' ? '' : (density ?? '').trim().toLowerCase()
   return { photoId: row.photoId, label: row.label, name: word ? `${word} ${row.label}` : row.label }
 }

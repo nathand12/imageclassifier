@@ -17,7 +17,7 @@ it('keys rows by species id and takes the pop shade from the colors', () => {
     count: 3,
     manualCount: 1,
     name: 'American Robin',
-    pop: '#B5501A',
+    pop: '#A3401F',
     firstSeen: '2027-01-18T07:41:12Z',
     lastSeen: '2027-01-20T18:04:11Z',
   })

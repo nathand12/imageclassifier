@@ -39,14 +39,21 @@ describe('formatBigNumber and formatPopulation', () => {
   it('uses three significant figures and a word', () => {
     expect(formatBigNumber(561290332)).toBe('561 million')
     expect(formatBigNumber(1.234e9)).toBe('1.23 billion')
-    expect(formatBigNumber(48000)).toBe('48 thousand')
+    expect(formatBigNumber(48000)).toBe('48,000')
+    expect(formatBigNumber(1254)).toBe('1,250')
     expect(formatBigNumber(950)).toBe('950')
     expect(formatBigNumber(999999)).toBe('1 million')
   })
   it('adds About and the scope', () => {
-    expect(formatPopulation(561290332, 'global')).toBe('About 561 million worldwide')
-    expect(formatPopulation(1200, null)).toBe('About 1.2 thousand')
-    expect(formatPopulation(null, 'global')).toBeNull()
+    const range = { low: 100e6, high: 1.5e9 }
+    expect(formatPopulation(561290332, range, 'global')).toBe('About 561 million worldwide')
+    expect(formatPopulation(1200, { low: 1000, high: 1500 }, null)).toBe('About 1,200')
+    expect(formatPopulation(null, range, 'global')).toBeNull()
+  })
+  it('shows no number when the estimate is too rough', () => {
+    // The California Condor: "about 94,200" on paper, a few hundred in the wild.
+    expect(formatPopulation(94200, { low: 600, high: 4e6 }, 'global')).toBeNull()
+    expect(formatPopulation(94200, null, 'global')).toBeNull()
   })
 })
 
@@ -54,6 +61,11 @@ describe('formatTrend', () => {
   it('formats the robin trend', () => {
     expect(formatTrend({ label: 'stable', pct_per_year: 0.067, period: '1966-2023' })).toBe(
       'Stable, +0.07% a year (1966–2023)',
+    )
+  })
+  it('does not call a change of 1% a year or more stable', () => {
+    expect(formatTrend({ label: 'stable', pct_per_year: -1.119, period: '1966-2023' })).toBe(
+      'No clear change (1966–2023)',
     )
   })
   it('shows a minus sign and leaves out missing parts', () => {
@@ -71,9 +83,9 @@ describe('days, years, diet, dates, text', () => {
     expect(formatYears(17)).toBe('17 years')
   })
   it('describes the diet in plain words', () => {
-    expect(describeDiet('Omnivore', 'Invertivore')).toBe(
-      'Omnivore; mostly insects and other invertebrates',
-    )
+    expect(describeDiet('Omnivore', 'Invertivore')).toBe('Mostly insects and other invertebrates')
+    expect(describeDiet('Herbivore', 'Omnivore')).toBe('A mix of plants and animals')
+    expect(describeDiet('Herbivore', null)).toBe('Herbivore')
     expect(describeDiet(null, 'Mystery eater')).toBe('Mostly mystery eater')
     expect(describeDiet(null, null)).toBeNull()
   })

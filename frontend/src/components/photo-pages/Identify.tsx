@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { SingleUpload } from '../../hooks/useSingleUpload'
 import type { UploadQueue } from '../../hooks/useUploadQueue'
+import { loadPlace, savePlace } from '../../lib/storage'
 import { countUploads, uploadAnnouncement } from '../../lib/uploadQueue'
 import { HeaderStrip } from '../ui/HeaderStrip'
 import { LiveRegion } from '../ui/LiveRegion'
@@ -12,8 +13,10 @@ import { PageColumns } from '../ui/PageColumns'
 import { BatchUploadCard } from './BatchUploadCard'
 import { checkPhotoFile } from './checkPhotoFile'
 import { skippedLine, sortPhotoFiles } from './collectPhotoFiles'
+import { DuplicateNote } from './DuplicateNote'
 import { HowItWorksCard } from './HowItWorksCard'
 import { IdentifyActions } from './IdentifyActions'
+import { PhotoPlaceCard } from './PhotoPlaceCard'
 import { PhotoTipCard } from './PhotoTipCard'
 import { RecentPhotosCard } from './RecentPhotosCard'
 import { UploadCard } from './UploadCard'
@@ -33,6 +36,7 @@ export function Identify({ single, uploads }: Props) {
     single.photo ? `${single.photo.original_name} is done. Find it in My photos.` : null,
   )
   const [waiting, setWaiting] = useState(busy) // open the photo as soon as it is done
+  const [place, setPlace] = useState<string | null>(loadPlace) // where the photos were taken
   const [reveal, setReveal] = useState(0) // counts the times photos were added to the queue
 
   // The answer is in. If the user watched it here (or came back while it was running), open
@@ -76,7 +80,7 @@ export function Identify({ single, uploads }: Props) {
       setNote(skippedLine(skipped) || null)
       return
     }
-    const added = uploads.add(photos)
+    const added = uploads.add(photos, place)
     if (added > 0) setReveal((n) => n + 1)
     const already = photos.length - added
     const lines = [
@@ -91,7 +95,7 @@ export function Identify({ single, uploads }: Props) {
     setMessage(null)
     setNote(null)
     setWaiting(true)
-    single.start()
+    single.start(place)
   }
 
   const counts = useMemo(() => countUploads(uploads.items), [uploads.items])
@@ -111,8 +115,26 @@ export function Identify({ single, uploads }: Props) {
               note={note}
               onChoose={choose}
             />
+            {single.duplicateOf !== null && (
+              <DuplicateNote
+                photoId={single.duplicateOf}
+                onKeepBoth={() => {
+                  setWaiting(true)
+                  single.keepBoth()
+                }}
+                onSkip={reset}
+              />
+            )}
+            <PhotoPlaceCard
+              place={place}
+              disabled={busy}
+              onChange={(next) => {
+                setPlace(next)
+                savePlace(next)
+              }}
+            />
             <IdentifyActions
-              canIdentify={chosen !== null}
+              canIdentify={chosen !== null && single.duplicateOf === null}
               busy={busy}
               onIdentify={identify}
               onPick={pick}

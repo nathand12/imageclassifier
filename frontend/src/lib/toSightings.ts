@@ -11,7 +11,7 @@ export function toSightings(rows: SightingRow[]): Sightings {
       count: row.count,
       manualCount: row.manual_count,
       name: row.name,
-      pop: getBirdTheme(row.colors).pop,
+      pop: getBirdTheme(row.colors, row.species_id).pop,
       firstSeen: row.first_seen,
       lastSeen: row.last_seen,
     }

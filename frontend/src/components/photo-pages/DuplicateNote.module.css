@@ -1,0 +1,21 @@
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  background: var(--cream);
+  border: var(--border-tint);
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+.thumb {
+  width: 60px;
+  height: 45px;
+  object-fit: cover;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+.text {
+  font-family: var(--font-hand);
+  font-size: 20px;
+}

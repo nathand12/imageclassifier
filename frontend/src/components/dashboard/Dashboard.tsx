@@ -21,7 +21,7 @@ function noteFor(pathname: string): string {
   if (pathname === '/') return 'SEARCH BY NAME, OR PICK A HABITAT.'
   if (pathname.startsWith('/birds/')) return 'SPOTTED THIS ONE? LOG IT ON THE PAGE.'
   if (pathname === '/identify') return 'DROP ONE PHOTO, OR A WHOLE FOLDER.'
-  if (pathname === '/photos') return 'CONFIRM A GUESS TO LOG THE SIGHTING.'
+  if (pathname === '/photos') return 'LOOKING FOR ONE BIRD? SEARCH BY ITS NAME.'
   if (pathname.startsWith('/photos/')) return 'RIGHT BIRD? CONFIRM IT. WRONG? CORRECT IT.'
   if (pathname === '/sightings') return 'EVERY BIRD YOU HAVE LOGGED SO FAR.'
   return 'SNAP A BIRD, IDENTIFY IT, LOG EVERY SIGHTING.'
@@ -43,8 +43,8 @@ export function Dashboard({
     <div className={styles.dashboard}>
       <header>
         <p className={styles.volume}>VOL. 1 · POCKET GUIDE</p>
-        <p className={styles.title}>Common Wild Birds</p>
-        <p className={styles.subtitle}>a field guide to forests, meadows &amp; wetlands</p>
+        <p className={styles.title}>Bird Classifier</p>
+        <p className={styles.subtitle}>a field guide made from your photos</p>
       </header>
 
       {user && (

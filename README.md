@@ -1,8 +1,9 @@
 # Bird Classifier
 
 A web app that identifies the birds in your photos. Upload a photo (or a whole folder of them) and it
-finds every bird, names the species, and lets you confirm or correct each guess. Confirmed birds go into
-your sightings list, and each of the 854 US and Canada species has a field-guide page.
+finds every bird, tags the photo with each species, and lets you confirm or correct each guess. Birds it
+is sure about go into your sightings list by themselves; unsure ones wait for you. Search your photos by
+bird, place or date, or browse the field guide: one page for each of the 854 US and Canada species.
 
 The species model is my own: BioCLIP 2 fine-tuned on 254k iNaturalist bird crops, behind a YOLO11x bird
 detector. On a test set built to look like real camera shots (small, blurry, backlit birds) it gets

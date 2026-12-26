@@ -35,7 +35,7 @@ export function RecentPhotosCard({ reloadKey = 0 }: Props) {
       <ul className={styles.prints}>
         {photos
           .slice(0, SHOWN)
-          .map(toPhotoCardView)
+          .map((photo) => toPhotoCardView(photo))
           .map((photo, index) => (
             <li key={photo.id}>
               <Link

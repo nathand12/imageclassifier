@@ -1,8 +1,8 @@
 import { delay, http, HttpResponse } from 'msw'
-import type { Detection, Photo, PhotoSummary } from '../../types/api'
+import type { BirdTag, Detection, Photo, PhotoSpecies, PhotoSummary } from '../../types/api'
 import { findBird } from '../fixtures/birds'
 import { placeholderSvg } from '../placeholderImage'
-import { BOXES, confirmedOf, makeDetection } from '../seed'
+import { BOXES, PLACES, confirmedOf, makeDetection } from '../seed'
 import { mockSettings, state, userData } from '../state'
 import { check, currentUserId, pageOf, problem, readPaging } from './helpers'
 
@@ -10,6 +10,43 @@ const NO_PHOTO = "We couldn't find that photo."
 
 function findPhoto(id: string): Photo | undefined {
   return userData(currentUserId()).photos.find((p) => String(p.id) === id)
+}
+
+// The species a bird is tagged as: the user's choice, else the best guess.
+function tagOf(detection: Detection): BirdTag {
+  return {
+    detection_id: detection.id,
+    species_id: detection.confirmed_species ?? detection.species_id,
+    name: detection.confirmed?.common_name ?? detection.top[0].common_name,
+    box: detection.box,
+    colors: detection.confirmed?.colors ?? detection.top[0].colors,
+    review_status: detection.review_status,
+    needs_review: detection.needs_review,
+  }
+}
+
+function tagsOf(photo: Photo): BirdTag[] {
+  return photo.detections.filter((d) => d.review_status !== 'REJECTED').map(tagOf)
+}
+
+// The model was unsure and nobody looked at it yet.
+const isUnsure = (bird: BirdTag) => bird.needs_review && bird.review_status === 'UNREVIEWED'
+
+const takenAt = (photo: Photo) => photo.taken_at ?? photo.uploaded_at
+
+function matchesText(photo: Photo, q: string): boolean {
+  const words = [photo.original_name, photo.place ?? '', ...tagsOf(photo).map((b) => b.name)]
+  return words.some((word) => word.toLowerCase().includes(q.toLowerCase().trim()))
+}
+
+const ORDER: Record<string, (a: Photo, b: Photo) => number> = {
+  uploaded: (a, b) => b.uploaded_at.localeCompare(a.uploaded_at),
+  newest: (a, b) => takenAt(b).localeCompare(takenAt(a)),
+  oldest: (a, b) => takenAt(a).localeCompare(takenAt(b)),
+  // A photo without a place comes last.
+  place: (a, b) =>
+    Number(a.place === null) - Number(b.place === null) ||
+    (a.place ?? '').localeCompare(b.place ?? ''),
 }
 
 // The "lead bird": the first detection that is not REJECTED.
@@ -21,19 +58,24 @@ function summaryOf(photo: Photo): PhotoSummary {
     id: photo.id,
     original_name: photo.original_name,
     uploaded_at: photo.uploaded_at,
+    taken_at: photo.taken_at,
+    place: photo.place,
+    width: photo.width,
+    height: photo.height,
     status: photo.status,
     bird_count: live.length,
     common_name: name,
     species_id: lead ? (lead.confirmed_species ?? lead.species_id) : null,
     colors: lead ? (lead.confirmed?.colors ?? lead.top[0].colors) : null,
     review_status: lead ? lead.review_status : null,
+    birds: tagsOf(photo),
   }
 }
 
 function matchesShow(photo: Photo, show: string): boolean {
   const states = photo.detections.map((d) => d.review_status)
-  if (show === 'review') return states.includes('UNREVIEWED')
-  if (show === 'spotted') return states.some((s) => s === 'CONFIRMED' || s === 'CORRECTED')
+  if (show === 'review') return tagsOf(photo).some(isUnsure)
+  if (show === 'spotted') return tagsOf(photo).some((bird) => !isUnsure(bird))
   if (show === 'nobird')
     return photo.status === 'CLASSIFIED' && states.every((s) => s === 'REJECTED')
   return true
@@ -53,14 +95,16 @@ function detectionsFor(name: string, photoId: number): Detection[] {
   return [makeDetection(next(), photoId, 'turdus_migratorius', 0.94, BOXES[0])]
 }
 
-// Adds, replaces or removes the one photo sighting linked to a detection.
+// Adds, replaces or removes the one photo sighting linked to a detection: a bird counts once
+// the model was sure about it or the user chose its name.
 function syncSighting(photo: Photo, detection: Detection) {
   const data = userData(currentUserId())
   data.sightings = data.sightings.filter((s) => s.detectionId !== detection.id)
-  if (detection.confirmed_species) {
+  const tag = tagOf(detection)
+  if (tag.species_id && tag.review_status !== 'REJECTED' && !isUnsure(tag)) {
     data.sightings.push({
       id: state.nextSightingId++,
-      speciesId: detection.confirmed_species,
+      speciesId: tag.species_id,
       kind: 'photo',
       at: photo.taken_at ? `${photo.taken_at}Z` : photo.uploaded_at,
       detectionId: detection.id,
@@ -91,6 +135,10 @@ export const photoHandlers = [
     if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
       return problem(415, 'Only JPEG and PNG photos can be identified.')
     }
+    const twin = userData(currentUserId()).photos.find((p) => p.original_name === file.name)
+    if (twin && form.get('keep_duplicate') !== 'true') {
+      return problem(409, 'You already have this photo.', undefined, { photo_id: twin.id })
+    }
     await delay(mockSettings.uploadDelayMs)
     const id = state.nextPhotoId++
     const failedRun = file.name.includes('fail')
@@ -100,6 +148,7 @@ export const photoHandlers = [
       uploaded_at: new Date().toISOString(),
       taken_at: null,
       camera: null,
+      place: (form.get('place') as string | null) || null,
       width: 4000,
       height: 3000,
       status: failedRun ? 'FAILED' : 'CLASSIFIED',
@@ -107,6 +156,7 @@ export const photoHandlers = [
       detections: failedRun ? [] : detectionsFor(file.name, id),
     }
     userData(currentUserId()).photos.unshift(photo)
+    photo.detections.forEach((detection) => syncSighting(photo, detection))
     return HttpResponse.json(photo, { status: 201 })
   }),
 
@@ -116,16 +166,57 @@ export const photoHandlers = [
     const url = new URL(request.url)
     const paging = readPaging(url)
     const show = url.searchParams.get('show') ?? 'all'
-    if (!paging || !['all', 'review', 'spotted', 'nobird'].includes(show)) {
-      return problem(400, 'The show, limit or cursor is not valid.')
+    const order = ORDER[url.searchParams.get('sort') ?? 'uploaded']
+    if (!paging || !order || !['all', 'review', 'spotted', 'nobird'].includes(show)) {
+      return problem(400, 'The show, sort, limit or cursor is not valid.')
     }
     const species = url.searchParams.get('species')
+    const q = url.searchParams.get('q') ?? ''
     const matches = userData(currentUserId())
       .photos.filter((p) => matchesShow(p, show))
-      .filter((p) => !species || p.detections.some((d) => d.confirmed_species === species))
-      .sort((a, b) => b.uploaded_at.localeCompare(a.uploaded_at))
+      .filter((p) => !species || tagsOf(p).some((bird) => bird.species_id === species))
+      .filter((p) => !q || matchesText(p, q))
+      .sort(order)
       .map(summaryOf)
     return HttpResponse.json(pageOf(matches, paging.limit, paging.offset))
+  }),
+
+  // Before /api/photos/:id, which would take "species" for an id.
+  http.get('/api/photos/species', ({ request }) => {
+    const failed = check(request)
+    if (failed) return failed
+    const found = new Map<string, PhotoSpecies>()
+    for (const photo of userData(currentUserId()).photos) {
+      const birds = new Map(tagsOf(photo).map((bird) => [bird.species_id, bird]))
+      for (const [id, { name, colors }] of birds) {
+        if (id === null) continue
+        const row = found.get(id) ?? { species_id: id, name, colors, photo_count: 0 }
+        found.set(id, { ...row, photo_count: row.photo_count + 1 })
+      }
+    }
+    const items = [...found.values()].sort((a, b) => a.name.localeCompare(b.name))
+    return HttpResponse.json({ items })
+  }),
+
+  http.get('/api/places', ({ request }) => {
+    const failed = check(request)
+    if (failed) return failed
+    const q = (new URL(request.url).searchParams.get('q') ?? '').toLowerCase()
+    const items = q ? PLACES.filter((place) => place.name.toLowerCase().startsWith(q)) : []
+    return HttpResponse.json({ items })
+  }),
+
+  http.patch('/api/photos/:id', async ({ request, params }) => {
+    const failed = check(request)
+    if (failed) return failed
+    const photo = findPhoto(String(params.id))
+    if (!photo) return problem(404, NO_PHOTO)
+    const { place } = (await request.json()) as { place: string | null }
+    if (place && !PLACES.some((known) => known.name === place)) {
+      return problem(400, "We don't know that place. Choose one from the list.")
+    }
+    photo.place = place
+    return HttpResponse.json(photo)
   }),
 
   http.get('/api/photos/:id/file', ({ request, params }) =>
@@ -152,6 +243,7 @@ export const photoHandlers = [
     photo.status = 'CLASSIFIED'
     photo.model_version = 'mock'
     photo.detections = detectionsFor(photo.original_name.replace('fail', ''), photo.id)
+    photo.detections.forEach((detection) => syncSighting(photo, detection))
     return HttpResponse.json(photo)
   }),
 

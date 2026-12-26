@@ -1,7 +1,7 @@
 // Everything a signed-in user sees: the binder frame and one page per route.
 // The state shared between pages lives here and is passed down as props.
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Route, Routes, useLocation, useMatch } from 'react-router'
 import { Binder } from './components/Binder'
 import { BottomTabs } from './components/BottomTabs'
@@ -39,6 +39,13 @@ export function SignedInApp({ auth }: Props) {
   const uploads = useUploadQueue()
   const counts = useMemo(() => countUploads(uploads.items), [uploads.items])
   const unfinished = counts.waiting + counts.uploading + (single.busy ? 1 : 0)
+
+  // A bird the model is sure about joins the sightings during the upload: load them again.
+  const reloadSightings = sightings.reload
+  const singleDone = single.photo?.id
+  useEffect(() => {
+    if (counts.identified > 0 || singleDone) void reloadSightings()
+  }, [counts.identified, singleDone, reloadSightings])
 
   // The theme a page announced with onTheme. It is dropped as soon as the route changes,
   // so the cover and tabs are neutral until the new page has loaded and announced its own.

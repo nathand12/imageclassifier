@@ -111,28 +111,40 @@ export type PhotoView = {
   uploadedAt: string // ISO
   takenAt: string | null
   camera: string | null
+  place: string | null
   width: number
   height: number
   status: PhotoStatus
   failed: boolean // status is FAILED: show "Didn't finish" and a retry button
+  pending: boolean // status is PENDING: the model is still working on it
   fileUrl: string // /api/photos/{id}/file
   thumbUrl: string
   detections: DetectionView[]
 }
 
 // The status word on a My photos card.
-export type PhotoStatusWord = 'Spotted' | 'Needs review' | 'No bird' | "Didn't finish"
+export type PhotoStatusWord =
+  'Spotted' | 'Needs review' | 'No bird' | 'Identifying…' | "Didn't finish"
+
+// One species on a card, with how many birds of it are on the photo.
+export type SpeciesTag = { name: string; count: number; pop: string }
+
+// The outline of a bird the user searched for, in pixels of the photo.
+export type CardBox = { detectionId: number; box: Box }
 
 // One card on My photos.
 export type PhotoCardView = {
   id: number
   fileName: string
   thumbUrl: string
-  dot: string | null // the lead bird's pop color; null when there is no lead bird
-  birdName: string | null
-  uploadedAt: string // ISO
+  href: string // opens the photo, on the bird that was searched for
+  tags: SpeciesTag[] // every species on the photo, once each
+  date: string // ISO: the day it was taken, or else uploaded
+  place: string | null
   statusWord: PhotoStatusWord
-  moreCount: number // birds besides the lead one, for "+2 more"
+  width: number
+  height: number
+  boxes: CardBox[] // the birds that match the search; empty without one
 }
 
 // ---------- sightings and recent birds ----------

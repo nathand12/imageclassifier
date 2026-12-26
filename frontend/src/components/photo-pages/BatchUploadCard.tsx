@@ -62,6 +62,7 @@ export function BatchUploadCard({ uploads, reveal }: Props) {
             item={item}
             stopped={stopped}
             onRetry={uploads.retry}
+            onKeepBoth={uploads.keepBoth}
           />
         ))}
       </ul>

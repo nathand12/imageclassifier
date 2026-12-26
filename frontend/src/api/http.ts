@@ -15,13 +15,20 @@ export class ApiError extends Error {
   status: number // HTTP status; 0 when the server could not be reached
   detail: string // one sentence that is safe to show to the user
   fields: FieldError[]
+  photoId: number | null // the photo the user already has, when an upload is a duplicate
 
-  constructor(status: number, detail: string, fields: FieldError[] = []) {
+  constructor(
+    status: number,
+    detail: string,
+    fields: FieldError[] = [],
+    photoId: number | null = null,
+  ) {
     super(detail)
     this.name = 'ApiError'
     this.status = status
     this.detail = detail
     this.fields = fields
+    this.photoId = photoId
   }
 }
 
@@ -149,7 +156,7 @@ async function toApiError(response: Response): Promise<ApiError> {
     // The body was empty or not JSON; the fallback sentence below is used.
   }
   const detail = problem.detail || 'Something went wrong on our side.'
-  return new ApiError(response.status, detail, problem.fields ?? [])
+  return new ApiError(response.status, detail, problem.fields ?? [], problem.photo_id ?? null)
 }
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -176,9 +183,11 @@ export async function uploadFile<T>(
   fieldName: string,
   file: File,
   signal?: AbortSignal,
+  extra: Record<string, string> = {}, // more form fields
 ): Promise<T> {
   const form = new FormData()
   form.append(fieldName, file, file.name) // the name is sent explicitly so it always arrives
+  for (const [name, value] of Object.entries(extra)) form.append(name, value)
   const response = await send('POST', path, { body: form, signal })
   return readJson<T>(response)
 }

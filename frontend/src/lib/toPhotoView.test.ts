@@ -1,18 +1,36 @@
 import { describe, expect, it } from 'vitest'
 import { buildSeedPhotos } from '../mocks/seed'
-import type { PhotoSummary } from '../types/api'
+import type { BirdTag, PhotoSummary } from '../types/api'
 import { getStatusWord, toPhotoCardView, toPhotoView } from './toPhotoView'
+
+const tag = (id: number, over: Partial<BirdTag> = {}): BirdTag => ({
+  detection_id: id,
+  species_id: 'turdus_migratorius',
+  name: 'American Robin',
+  box: { x1: 0, y1: 0, x2: 100, y2: 100 },
+  colors: { primary: ['brown'], accent: ['orange'] },
+  review_status: 'UNREVIEWED',
+  needs_review: false,
+  ...over,
+})
+const jay = (id: number, over: Partial<BirdTag> = {}) =>
+  tag(id, { species_id: 'cyanocitta_stelleri', name: "Steller's Jay", ...over })
 
 const summary = (over: Partial<PhotoSummary>): PhotoSummary => ({
   id: 1,
   original_name: 'a.jpg',
   uploaded_at: '2027-01-20T18:04:11Z',
+  taken_at: null,
+  place: null,
+  width: 4000,
+  height: 3000,
   status: 'CLASSIFIED',
   bird_count: 1,
   common_name: 'American Robin',
   species_id: 'turdus_migratorius',
   colors: { primary: ['brown'], accent: ['orange'] },
   review_status: 'UNREVIEWED',
+  birds: [tag(1)],
   ...over,
 })
 
@@ -25,7 +43,7 @@ describe('toPhotoView', () => {
     expect(view.detections[0].stateWord).toBe('Confident')
     expect(view.detections[1].stateWord).toBe('Check this one')
     expect(view.detections[1].guesses).toHaveLength(5)
-    expect(view.detections[0].theme.pop).toBe('#B5501A')
+    expect(view.detections[0].theme.pop).toBe('#A3401F')
     expect(view.fileUrl).toBe('/api/photos/2/file')
     expect(view.failed).toBe(false)
   })
@@ -54,19 +72,53 @@ describe('toPhotoView', () => {
 })
 
 describe('status word', () => {
-  it('applies the status rules in order', () => {
-    expect(getStatusWord(summary({ status: 'FAILED', bird_count: 0 }))).toBe("Didn't finish")
-    expect(getStatusWord(summary({ bird_count: 0, review_status: null }))).toBe('No bird')
-    expect(getStatusWord(summary({}))).toBe('Needs review')
-    expect(getStatusWord(summary({ review_status: 'CONFIRMED' }))).toBe('Spotted')
-    expect(getStatusWord(summary({ review_status: 'CORRECTED' }))).toBe('Spotted')
+  it('asks for a review only when the model was unsure and nobody looked', () => {
+    const word = (over: Partial<PhotoSummary>) => getStatusWord(summary(over))
+    expect(word({ status: 'PENDING', birds: [] })).toBe('Identifying…')
+    expect(word({ status: 'FAILED', birds: [] })).toBe("Didn't finish")
+    expect(word({ birds: [] })).toBe('No bird')
+    expect(word({})).toBe('Spotted')
+    expect(word({ birds: [tag(1), tag(2, { needs_review: true })] })).toBe('Needs review')
+    expect(word({ birds: [tag(1, { needs_review: true, review_status: 'CONFIRMED' })] })).toBe(
+      'Spotted',
+    )
+  })
+})
+
+describe('toPhotoCardView', () => {
+  it('lists each species once and prefers the day the photo was taken', () => {
+    const card = toPhotoCardView(
+      summary({ birds: [tag(1), jay(2), tag(3)], taken_at: '2026-05-01T08:00:00' }),
+    )
+    expect(card.tags.map((t) => [t.name, t.count])).toEqual([
+      ['American Robin', 2],
+      ["Steller's Jay", 1],
+    ])
+    expect(card.tags[0].pop).toBe('#A3401F')
+    expect(card.date).toBe('2026-05-01T08:00:00')
+    expect(card.thumbUrl).toBe('/api/photos/1/thumb')
+    expect(card.href).toBe('/photos/1')
+    expect(card.boxes).toEqual([])
   })
 
-  it('builds a card with a dot and "+2 more"', () => {
-    const card = toPhotoCardView(summary({ bird_count: 3 }))
-    expect(card.moreCount).toBe(2)
-    expect(card.dot).toBe('#B5501A')
-    expect(card.thumbUrl).toBe('/api/photos/1/thumb')
-    expect(toPhotoCardView(summary({ colors: null })).dot).toBeNull()
+  it('boxes the birds of the chosen species and opens the first one', () => {
+    const photo = summary({ birds: [tag(1), jay(2), jay(3)] })
+    const card = toPhotoCardView(photo, { species: 'cyanocitta_stelleri', q: '' })
+    expect(card.boxes.map((b) => b.detectionId)).toEqual([2, 3])
+    expect(card.href).toBe('/photos/1?bird=2')
+  })
+
+  it('widens the outline of a distant bird around its middle', () => {
+    const small = tag(1, { box: { x1: 1000, y1: 1000, x2: 1100, y2: 1500 } })
+    const card = toPhotoCardView(summary({ birds: [small] }), { species: null, q: 'robin' })
+    expect(card.boxes[0].box).toEqual({ x1: 850, y1: 1000, x2: 1250, y2: 1500 })
+  })
+
+  it('boxes the birds a text search names, but not when the text is a place', () => {
+    const photo = summary({ birds: [tag(1), jay(2)], place: 'Seattle, Washington' })
+    const found = (q: string) =>
+      toPhotoCardView(photo, { species: null, q }).boxes.map((b) => b.detectionId)
+    expect(found('stellers jays')).toEqual([2])
+    expect(found('Seattle')).toEqual([])
   })
 })

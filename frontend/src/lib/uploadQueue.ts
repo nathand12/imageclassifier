@@ -3,15 +3,19 @@
 
 import type { Photo } from '../types/api'
 
-// waiting -> uploading -> done | failed. "failed" means the request failed (network or HTTP).
+// waiting -> uploading -> done | duplicate | failed. "duplicate": the user already has exactly
+// this photo, so it was not saved again. "failed" means the request failed (network or HTTP).
 // A photo the model could not answer for is still "done": it was uploaded (status FAILED).
-export type UploadState = 'waiting' | 'uploading' | 'done' | 'failed'
+export type UploadState = 'waiting' | 'uploading' | 'done' | 'duplicate' | 'failed'
 
 export type UploadItem = {
   id: number // made up by the queue; stable for the life of the row
   key: string // name + size + date, to spot the same file chosen twice
   name: string
   file: File | null // let go once the photo is uploaded
+  place: string | null // where the user said it was taken
+  keepDuplicate: boolean // the user asked to keep a second copy
+  duplicateOf: number | null // id of the same photo in My photos, when state is "duplicate"
   state: UploadState
   photo: Photo | null // the backend's answer, once done
   error: string | null // the sentence to show, when failed
@@ -49,8 +53,9 @@ export type UploadCounts = {
   identified: number // uploaded and the model answered
   needReview: number // of those, photos with a bird the model was unsure about
   unanswered: number // uploaded, but the model did not answer
+  duplicates: number // skipped: already in My photos
   failed: number // not uploaded
-  settled: number // done or failed: nothing more happens to these by itself
+  settled: number // done, skipped or failed: nothing more happens to these by itself
 }
 
 export function countUploads(items: UploadItem[]): UploadCounts {
@@ -61,6 +66,7 @@ export function countUploads(items: UploadItem[]): UploadCounts {
     identified: 0,
     needReview: 0,
     unanswered: 0,
+    duplicates: 0,
     failed: 0,
     settled: 0,
   }
@@ -68,6 +74,7 @@ export function countUploads(items: UploadItem[]): UploadCounts {
     if (item.state === 'waiting') counts.waiting++
     else if (item.state === 'uploading') counts.uploading++
     else if (item.state === 'failed') counts.failed++
+    else if (item.state === 'duplicate') counts.duplicates++
     else if (item.photo) {
       const result = uploadResult(item.photo)
       if (result.kind === 'unanswered') counts.unanswered++
@@ -75,7 +82,7 @@ export function countUploads(items: UploadItem[]): UploadCounts {
       if (result.needsReview) counts.needReview++
     }
   }
-  counts.settled = counts.identified + counts.unanswered + counts.failed
+  counts.settled = counts.identified + counts.unanswered + counts.duplicates + counts.failed
   return counts
 }
 
@@ -86,6 +93,7 @@ export function progressLine(counts: UploadCounts): string {
     parts.push(`${counts.needReview} ${counts.needReview === 1 ? 'needs' : 'need'} review`)
   }
   if (counts.unanswered > 0) parts.push(`${counts.unanswered} without an answer`)
+  if (counts.duplicates > 0) parts.push(`${counts.duplicates} skipped, already in My photos`)
   if (counts.failed > 0) parts.push(`${counts.failed} failed`)
   return parts.join(' · ')
 }
@@ -96,8 +104,9 @@ export function uploadAnnouncement(counts: UploadCounts, stopped: boolean): stri
   if (counts.total === 0) return ''
   const photos = counts.total === 1 ? '1 photo' : `${counts.total} photos`
   if (counts.settled === counts.total) {
+    const skipped = counts.duplicates > 0 ? `, ${counts.duplicates} already in My photos` : ''
     const failed = counts.failed > 0 ? `, ${counts.failed} failed` : ''
-    return `Finished. ${counts.identified} of ${photos} identified${failed}.`
+    return `Finished. ${counts.identified} of ${photos} identified${skipped}${failed}.`
   }
   if (stopped) return `Stopped. ${counts.settled} of ${photos} done.`
   const step = Math.max(5, Math.ceil(counts.total / 5))
@@ -105,9 +114,16 @@ export function uploadAnnouncement(counts: UploadCounts, stopped: boolean): stri
   return reached === 0 ? `Uploading ${photos}.` : `${reached} of ${photos} done.`
 }
 
-const RANK: Record<UploadState, number> = { uploading: 0, failed: 1, done: 2, waiting: 3 }
+const RANK: Record<UploadState, number> = {
+  uploading: 0,
+  failed: 1,
+  duplicate: 2,
+  done: 3,
+  waiting: 4,
+}
 
-// The order of the rows: what is happening now, then what needs the user (failed),
+// The order of the rows: what is happening now, then what needs the user
+// (failed, already there),
 // then results with the newest first, then what is still waiting, in the order it was chosen.
 export function orderUploads(items: UploadItem[]): UploadItem[] {
   return [...items].sort((a, b) => {

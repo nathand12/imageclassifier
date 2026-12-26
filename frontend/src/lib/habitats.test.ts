@@ -34,6 +34,7 @@ describe('getHabitat', () => {
   it('puts the density word before the label', () => {
     expect(getHabitat('Forest', 'open').name).toBe('open forest')
     expect(getHabitat('Forest', 'semi-open').name).toBe('semi-open forest')
+    expect(getHabitat('Human Modified', 'open').name).toBe('open country')
   })
 
   it('has a photo entry for every id used by the table', () => {

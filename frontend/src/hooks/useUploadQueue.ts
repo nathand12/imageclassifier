@@ -3,8 +3,9 @@
 // keeps going while the user opens other pages; it stops only when the app closes.
 
 import { useEffect, useState } from 'react'
-import { errorMessage, isAbortError } from '../api/http'
+import { ApiError, errorMessage, isAbortError } from '../api/http'
 import { uploadPhoto } from '../api/photos'
+import type { UploadOptions } from '../api/photos'
 import { fileKey } from '../lib/uploadQueue'
 import type { UploadItem } from '../lib/uploadQueue'
 import type { Photo } from '../types/api'
@@ -15,11 +16,12 @@ export const UPLOAD_CONCURRENCY = 2
 const UPLOAD_FAILED = "That didn't upload."
 
 type Actions = {
-  add: (files: File[]) => number // returns how many were new (the same file twice is left out)
+  add: (files: File[], place?: string | null) => number // returns how many were new (the same file twice is left out)
   stop: () => void // cancels the running uploads; they go back to waiting
   resume: () => void
   retry: (id: number) => void // one failed photo
   retryFailed: () => void // every failed photo
+  keepBoth: (id: number) => void // saves a photo the user already has a second time
   clear: () => void // empties the list (and cancels anything still running)
 }
 
@@ -31,7 +33,7 @@ type Shown = {
 export type UploadQueue = Shown & Actions & { running: boolean } // running: an upload is on its way
 
 type Settings = {
-  upload: (file: File, signal: AbortSignal) => Promise<Photo>
+  upload: (file: File, signal: AbortSignal, options: UploadOptions) => Promise<Photo>
   concurrency: number
 }
 
@@ -59,7 +61,10 @@ function createQueue(settings: Settings, show: (shown: Shown) => void): Actions 
     // True while this upload is still the one the row is waiting for (not stopped or cleared).
     const current = () => controllers.get(item.id) === controller
     settings
-      .upload(item.file, controller.signal)
+      .upload(item.file, controller.signal, {
+        place: item.place,
+        keepDuplicate: item.keepDuplicate,
+      })
       .then((photo) => {
         if (!current()) return
         controllers.delete(item.id)
@@ -69,9 +74,11 @@ function createQueue(settings: Settings, show: (shown: Shown) => void): Actions 
       .catch((error: unknown) => {
         if (!current() || isAbortError(error)) return
         controllers.delete(item.id)
+        const duplicateOf = error instanceof ApiError ? error.photoId : null
         patch(item.id, {
-          state: 'failed',
-          error: errorMessage(error, UPLOAD_FAILED),
+          ...(duplicateOf === null
+            ? { state: 'failed', error: errorMessage(error, UPLOAD_FAILED) }
+            : { state: 'duplicate', duplicateOf }),
           finished: ++finished,
         })
         pump()
@@ -94,7 +101,7 @@ function createQueue(settings: Settings, show: (shown: Shown) => void): Actions 
   }
 
   return {
-    add(files) {
+    add(files, place = null) {
       const known = new Set(items.map((item) => item.key))
       const fresh: UploadItem[] = []
       for (const file of files) {
@@ -106,6 +113,9 @@ function createQueue(settings: Settings, show: (shown: Shown) => void): Actions 
           key,
           name: file.name,
           file,
+          place,
+          keepDuplicate: false,
+          duplicateOf: null,
           state: 'waiting',
           photo: null,
           error: null,
@@ -140,6 +150,12 @@ function createQueue(settings: Settings, show: (shown: Shown) => void): Actions 
       items = items.map((item) =>
         item.state === 'failed' ? { ...item, state: 'waiting', error: null, finished: 0 } : item,
       )
+      stopped = false
+      pump()
+    },
+    keepBoth(id) {
+      if (items.find((item) => item.id === id)?.state !== 'duplicate') return
+      patch(id, { state: 'waiting', keepDuplicate: true, duplicateOf: null, finished: 0 })
       stopped = false
       pump()
     },

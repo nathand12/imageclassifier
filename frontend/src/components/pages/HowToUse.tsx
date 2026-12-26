@@ -9,7 +9,10 @@ export type Props = Record<string, never>
 // Each card has its own fixed tilt.
 const STEPS = [
   { text: 'Upload a photo. Every bird in it gets a box and a name.', tilt: -1.5 },
-  { text: 'Confirm the name, or pick another. Confirmed birds join your sightings.', tilt: 1 },
+  {
+    text: 'Sure names join your sightings by themselves. Confirm the unsure ones, or pick another name.',
+    tilt: 1,
+  },
   {
     text: "Each bird page takes on that bird's own colors. The habitat photo shows where to look.",
     tilt: -1,

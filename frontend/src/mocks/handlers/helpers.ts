@@ -8,6 +8,7 @@ export function problem(
   status: number,
   detail: string,
   fields?: { field: string; message: string }[],
+  extra: Record<string, unknown> = {},
 ) {
   const titles: Record<number, string> = {
     400: 'Bad Request',
@@ -25,6 +26,7 @@ export function problem(
       status,
       detail,
       ...(fields ? { fields } : {}),
+      ...extra,
     },
     { status, headers: { 'Content-Type': 'application/problem+json' } },
   )

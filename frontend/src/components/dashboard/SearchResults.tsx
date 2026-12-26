@@ -21,7 +21,7 @@ export function SearchResults({ q }: Props) {
       {result.items.map((bird) => (
         <li key={bird.id}>
           <Link to={`/birds/${bird.id}`} className={styles.item}>
-            <ColorDot color={getBirdTheme(bird.colors).pop} size={12} />
+            <ColorDot color={getBirdTheme(bird.colors, bird.id).pop} size={12} />
             <span>{bird.common_name}</span>
           </Link>
         </li>

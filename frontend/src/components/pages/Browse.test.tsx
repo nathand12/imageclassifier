@@ -12,7 +12,7 @@ describe('Browse', () => {
     const robin = (await screen.findByText('American Robin')).closest('a')
     expect(robin).toHaveAttribute('href', '/birds/turdus_migratorius')
     expect(within(robin as HTMLElement).getByText('Turdus migratorius')).toBeInTheDocument()
-    expect(within(robin as HTMLElement).getByText('seen 2×')).toBeInTheDocument()
+    expect(within(robin as HTMLElement).getByText('seen 3×')).toBeInTheDocument()
   })
 
   it('shows the photo on the card of a bird with an allowed photo', async () => {

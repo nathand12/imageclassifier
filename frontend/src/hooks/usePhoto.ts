@@ -3,10 +3,18 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ApiError, isAbortError } from '../api/http'
-import { deletePhoto, fetchPhoto, reclassifyPhoto, reviewDetection } from '../api/photos'
+import {
+  changePhotoPlace,
+  deletePhoto,
+  fetchPhoto,
+  reclassifyPhoto,
+  reviewDetection,
+} from '../api/photos'
 import { toPhotoView } from '../lib/toPhotoView'
 import type { Photo, ReviewAction } from '../types/api'
 import type { PhotoView } from '../types/view'
+
+const PENDING_POLL_MS = 2000
 
 export type UsePhotoResult =
   | { status: 'loading' }
@@ -18,6 +26,7 @@ export type UsePhotoResult =
       // Rejects with an ApiError when the backend refuses; the screen stays as it was.
       review: (detectionId: number, action: ReviewAction, speciesId?: string) => Promise<void>
       reclassify: () => Promise<void> // asks the model again (only for a FAILED photo)
+      changePlace: (place: string | null) => Promise<void> // the model may look again
       remove: () => Promise<void> // deletes the photo
     }
 
@@ -48,6 +57,24 @@ export function usePhoto(id: string): UsePhotoResult {
     return () => controller.abort() // a slow answer for an old id must not land
   }, [id, attempt])
 
+  // The model is still working on the photo: look again until it is done.
+  const pending = state.photo?.status === 'PENDING'
+  useEffect(() => {
+    if (!pending) return
+    const controller = new AbortController()
+    const timer = setInterval(() => {
+      fetchPhoto(id, controller.signal)
+        .then((photo) => setState((s) => (s.id !== id ? s : { id, status: 'ready', photo })))
+        .catch(() => {
+          // Cancelled or failed: the next turn tries again.
+        })
+    }, PENDING_POLL_MS)
+    return () => {
+      clearInterval(timer)
+      controller.abort()
+    }
+  }, [id, pending])
+
   const retry = useCallback(() => {
     setState({ id, status: 'loading', photo: null })
     setAttempt((n) => n + 1)
@@ -77,12 +104,20 @@ export function usePhoto(id: string): UsePhotoResult {
     setState((s) => (s.id !== id ? s : { id, status: 'ready', photo }))
   }, [id])
 
+  const changePlace = useCallback(
+    async (place: string | null) => {
+      const photo = await changePhotoPlace(id, place)
+      setState((s) => (s.id !== id ? s : { id, status: 'ready', photo }))
+    },
+    [id],
+  )
+
   const remove = useCallback(() => deletePhoto(id), [id])
 
   const view = useMemo(() => (state.photo ? toPhotoView(state.photo) : null), [state.photo])
 
   if (state.status === 'ready' && view) {
-    return { status: 'ready', photo: view, review, reclassify, remove }
+    return { status: 'ready', photo: view, review, reclassify, changePlace, remove }
   }
   if (state.status === 'error') return { status: 'error', retry }
   if (state.status === 'notFound') return { status: 'notFound' }

@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/http'
+import type { UploadOptions } from '../api/photos'
 import type { Photo } from '../types/api'
 import { UPLOAD_CONCURRENCY, useUploadQueue } from './useUploadQueue'
 
@@ -10,6 +11,7 @@ const photoFor = (name: string, id: number): Photo => ({
   uploaded_at: '2026-05-01T10:00:00Z',
   taken_at: null,
   camera: null,
+  place: null,
   width: 4000,
   height: 3000,
   status: 'CLASSIFIED',
@@ -26,7 +28,8 @@ function fakeUpload() {
   let most = 0
   let nextId = 100
 
-  const upload = vi.fn((file: File, signal: AbortSignal) => {
+  const upload = vi.fn((file: File, signal: AbortSignal, options: UploadOptions) => {
+    void options // recorded by vi.fn, for the tests that look at it
     started.push(file.name)
     running++
     most = Math.max(most, running)
@@ -194,5 +197,23 @@ describe('useUploadQueue', () => {
     await act(async () => unmount())
     expect(fake.running()).toBe(0)
     expect(fake.upload).toHaveBeenCalledTimes(2)
+  })
+
+  it('skips a photo the user already has, and keeps both when asked', async () => {
+    const { fake, result, states } = setup(['a.jpg'])
+    await fake.fail('a.jpg', new ApiError(409, 'You already have this photo.', [], 7))
+    expect(states()).toEqual(['a.jpg:duplicate'])
+    expect(result.current.items[0].duplicateOf).toBe(7)
+
+    act(() => result.current.keepBoth(result.current.items[0].id))
+    expect(fake.upload.mock.lastCall?.[2]).toMatchObject({ keepDuplicate: true })
+    await fake.succeed('a.jpg')
+    expect(states()).toEqual(['a.jpg:done'])
+  })
+
+  it('sends the place of the photos along', () => {
+    const { fake, result } = setup()
+    act(() => void result.current.add(files('a.jpg'), 'Seattle, Washington'))
+    expect(fake.upload.mock.lastCall?.[2]).toMatchObject({ place: 'Seattle, Washington' })
   })
 })

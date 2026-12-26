@@ -41,7 +41,7 @@ describe('BirdPage', () => {
     }
     expect(screen.getByText('9.1–11 in (23–28 cm)')).toBeInTheDocument()
     expect(screen.getByText('2.8 oz (78.5 g)')).toBeInTheDocument()
-    expect(screen.getByText('Omnivore; mostly insects and other invertebrates')).toBeInTheDocument()
+    expect(screen.getByText('Mostly insects and other invertebrates')).toBeInTheDocument()
     expect(screen.getByText('Least Concern (LC)')).toBeInTheDocument()
     expect(screen.getByText('About 561 million worldwide')).toBeInTheDocument()
     expect(screen.getByText('Stable, +0.07% a year (1966–2023)')).toBeInTheDocument()
@@ -163,13 +163,13 @@ describe('BirdPage', () => {
   it('the sighting counter adds and removes, and - is disabled with no manual sightings', async () => {
     const user = userEvent.setup()
     await openBird('turdus_migratorius')
-    expect(await screen.findByText('seen 2×')).toBeInTheDocument()
+    expect(await screen.findByText('seen 3×')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Add one sighting' }))
-    expect(await screen.findByText('seen 3×')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'I SPOTTED IT.' }))
     expect(await screen.findByText('seen 4×')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'I SPOTTED IT.' }))
+    expect(await screen.findByText('seen 5×')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Remove one sighting' }))
-    expect(await screen.findByText('seen 3×')).toBeInTheDocument()
+    expect(await screen.findByText('seen 4×')).toBeInTheDocument()
   })
 
   it('shows "not yet" and a disabled - for a bird never seen', async () => {
@@ -178,16 +178,19 @@ describe('BirdPage', () => {
     expect(screen.getByRole('button', { name: 'Remove one sighting' })).toBeDisabled()
   })
 
-  it('shows YOUR PHOTOS for a bird with a confirmed photo, linking to the photo', async () => {
+  it('shows YOUR PHOTOS for a bird the user photographed, linking to the photos', async () => {
     await openBird('turdus_migratorius')
     const heading = await screen.findByRole('heading', { level: 2, name: 'YOUR PHOTOS' })
     const card = heading.closest('section') as HTMLElement
-    expect(within(card).getByRole('link')).toHaveAttribute('href', '/photos/2')
-    expect(within(card).getByText('First photographed Jan 19, 2027')).toBeInTheDocument()
+    const hrefs = within(card)
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'))
+    expect(hrefs).toEqual(['/photos/2', '/photos/1', '/photos?species=turdus_migratorius'])
+    expect(within(card).getByText('First photographed Jan 18, 2027')).toBeInTheDocument()
   })
 
-  it('does not show YOUR PHOTOS for a bird without a confirmed photo', async () => {
-    await openBird('cardinalis_cardinalis')
+  it('does not show YOUR PHOTOS for a bird without a photo', async () => {
+    await openBird('test_cc0_photo_bird')
     await new Promise((resolve) => setTimeout(resolve, 150)) // let the photo request finish
     expect(screen.queryByRole('heading', { name: 'YOUR PHOTOS' })).not.toBeInTheDocument()
   })

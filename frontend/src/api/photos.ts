@@ -5,6 +5,9 @@ import type {
   Photo,
   PhotoListResponse,
   PhotoShow,
+  PhotoSort,
+  PhotoSpecies,
+  Place,
   ReviewAction,
   ReviewRequest,
 } from '../types/api'
@@ -12,8 +15,21 @@ import { apiUrl, request, uploadFile } from './http'
 
 // POST /api/photos (multipart, field "file"). Waits for the model.
 // Even when the model is down this answers 201 with status "FAILED".
-export function uploadPhoto(file: File, signal?: AbortSignal): Promise<Photo> {
-  return uploadFile<Photo>('/api/photos', 'file', file, signal)
+// A photo the user already has answers 409 with its id, unless `keepDuplicate` is set.
+export function uploadPhoto(
+  file: File,
+  signal?: AbortSignal,
+  options: UploadOptions = {},
+): Promise<Photo> {
+  const extra: Record<string, string> = {}
+  if (options.place) extra.place = options.place
+  if (options.keepDuplicate) extra.keep_duplicate = 'true'
+  return uploadFile<Photo>('/api/photos', 'file', file, signal, extra)
+}
+
+export type UploadOptions = {
+  place?: string | null // a name from searchPlaces; the photo's own GPS position wins over it
+  keepDuplicate?: boolean
 }
 
 // GET /api/photos/{id}
@@ -23,12 +39,14 @@ export function fetchPhoto(id: number | string, signal?: AbortSignal): Promise<P
 
 export type PhotoSearch = {
   show?: PhotoShow // default "all"
-  species?: string | null // keep photos with a confirmed bird of this species id
+  species?: string | null // keep photos with a bird tagged as this species id
+  q?: string // a species, scientific name, place or file name
+  sort?: PhotoSort // default "uploaded"
   limit?: number // default 24, at most 100
   cursor?: string | null
 }
 
-// GET /api/photos?show=&species=&limit=&cursor=. Newest upload first.
+// GET /api/photos?show=&species=&q=&sort=&limit=&cursor=
 export function listPhotos(
   search: PhotoSearch = {},
   signal?: AbortSignal,
@@ -37,11 +55,28 @@ export function listPhotos(
     query: {
       show: search.show,
       species: search.species,
+      q: search.q,
+      sort: search.sort,
       limit: search.limit,
       cursor: search.cursor,
     },
     signal,
   })
+}
+
+// GET /api/photos/species. The species on the user's photos, A to Z.
+export function listPhotoSpecies(signal?: AbortSignal): Promise<PhotoSpecies[]> {
+  return request<{ items: PhotoSpecies[] }>('/api/photos/species', { signal }).then((r) => r.items)
+}
+
+// GET /api/places?q=. Towns whose name starts with the text.
+export function searchPlaces(q: string, signal?: AbortSignal): Promise<Place[]> {
+  return request<{ items: Place[] }>('/api/places', { query: { q }, signal }).then((r) => r.items)
+}
+
+// PATCH /api/photos/{id}. The model looks again at the new place, unless a bird was reviewed.
+export function changePhotoPlace(id: number | string, place: string | null): Promise<Photo> {
+  return request<Photo>(`/api/photos/${id}`, { method: 'PATCH', body: { place } })
 }
 
 // PATCH /api/detections/{id}. `species` is needed only for "correct".

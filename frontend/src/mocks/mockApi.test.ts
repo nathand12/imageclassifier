@@ -9,6 +9,7 @@ import {
   reviewDetection,
   uploadPhoto,
 } from '../api/photos'
+import type { PhotoSearch } from '../api/photos'
 import { addSighting, listSightings, removeSighting } from '../api/sightings'
 import { TEST_USER } from './state'
 
@@ -63,12 +64,14 @@ describe('mock API', () => {
   it('has the four seeded photos and filters them', async () => {
     await signIn()
     expect((await listPhotos()).total).toBe(4)
-    expect((await listPhotos({ show: 'review' })).items.map((p) => p.id).sort()).toEqual([1, 2])
-    expect((await listPhotos({ show: 'spotted' })).items.map((p) => p.id)).toEqual([2])
+    expect((await listPhotos({ show: 'review' })).items.map((p) => p.id)).toEqual([2])
+    expect((await listPhotos({ show: 'spotted' })).items.map((p) => p.id)).toEqual([1, 2])
     expect((await listPhotos({ show: 'nobird' })).items.map((p) => p.id)).toEqual([3])
-    expect((await listPhotos({ species: 'turdus_migratorius' })).items.map((p) => p.id)).toEqual([
-      2,
-    ])
+    const ids = async (search: PhotoSearch) => (await listPhotos(search)).items.map((p) => p.id)
+    expect(await ids({ species: 'turdus_migratorius' })).toEqual([1, 2])
+    expect(await ids({ q: 'cardinal' })).toEqual([2])
+    expect(await ids({ q: 'seattle' })).toEqual([1])
+    expect(await ids({ sort: 'oldest' })).toEqual([4, 1, 3, 2])
     await expect(fetchPhoto(999)).rejects.toMatchObject({ status: 404 })
   })
 
@@ -89,40 +92,58 @@ describe('mock API', () => {
 
   it('review actions change the detection and the sightings', async () => {
     await signIn()
-    const before = (await listSightings()).find((r) => r.species_id === 'cardinalis_cardinalis')!
-    const detection = (await fetchPhoto(2)).detections[2] // the cardinal
-    const confirmed = await reviewDetection(detection.id, 'confirm')
+    const count = async (id: string) =>
+      (await listSightings()).find((r) => r.species_id === id)?.count ?? 0
+    const [, jay] = (await fetchPhoto(2)).detections // the model was unsure
+    expect(await count('cyanocitta_cristata')).toBe(0)
+    const confirmed = await reviewDetection(jay.id, 'confirm')
     expect(confirmed.review_status).toBe('CONFIRMED')
-    expect(
-      (await listSightings()).find((r) => r.species_id === 'cardinalis_cardinalis')!.count,
-    ).toBe(before.count + 1)
+    expect(await count('cyanocitta_cristata')).toBe(1)
 
-    const corrected = await reviewDetection(detection.id, 'correct', 'agelaius_phoeniceus')
+    const corrected = await reviewDetection(jay.id, 'correct', 'agelaius_phoeniceus')
     expect(corrected.review_status).toBe('CORRECTED')
     expect(corrected.confirmed?.species_id).toBe('agelaius_phoeniceus')
-    const rows = await listSightings()
-    expect(rows.find((r) => r.species_id === 'cardinalis_cardinalis')!.count).toBe(before.count)
-    expect(rows.some((r) => r.species_id === 'agelaius_phoeniceus')).toBe(true)
+    expect(await count('cyanocitta_cristata')).toBe(0)
+    expect(await count('agelaius_phoeniceus')).toBe(1)
 
-    expect((await reviewDetection(detection.id, 'reject')).review_status).toBe('REJECTED')
-    expect((await reviewDetection(detection.id, 'undo')).review_status).toBe('UNREVIEWED')
-    expect((await listSightings()).some((r) => r.species_id === 'agelaius_phoeniceus')).toBe(false)
-    await expect(reviewDetection(detection.id, 'correct', 'unknown_bird')).rejects.toMatchObject({
+    expect((await reviewDetection(jay.id, 'reject')).review_status).toBe('REJECTED')
+    expect((await reviewDetection(jay.id, 'undo')).review_status).toBe('UNREVIEWED')
+    expect(await count('agelaius_phoeniceus')).toBe(0)
+    await expect(reviewDetection(jay.id, 'correct', 'unknown_bird')).rejects.toMatchObject({
       status: 400,
     })
     await expect(reviewDetection(99999, 'confirm')).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('counts a sure bird without a review, until it is rejected', async () => {
+    await signIn()
+    const count = async () =>
+      (await listSightings()).find((r) => r.species_id === 'cardinalis_cardinalis')!.count
+    const before = await count()
+    const cardinal = (await fetchPhoto(2)).detections[2]
+    await reviewDetection(cardinal.id, 'confirm')
+    expect(await count()).toBe(before) // it was already there: not counted twice
+    await reviewDetection(cardinal.id, 'reject')
+    expect(await count()).toBe(before - 1)
+  })
+
+  it('answers 409 with the photo the user already has, unless both are kept', async () => {
+    await signIn()
+    const file = jpeg('one_bird_test.jpg')
+    await expect(uploadPhoto(file)).rejects.toMatchObject({ status: 409, photoId: 1 })
+    expect((await uploadPhoto(file, undefined, { keepDuplicate: true })).id).toBeGreaterThan(4)
   })
 
   it('adds and removes manual sightings; delete removes photo sightings', async () => {
     await signIn()
     let rows = await addSighting('turdus_migratorius')
     expect(rows.find((r) => r.species_id === 'turdus_migratorius')).toMatchObject({
-      count: 3,
+      count: 4,
       manual_count: 2,
     })
     rows = await removeSighting('turdus_migratorius')
     expect(rows.find((r) => r.species_id === 'turdus_migratorius')).toMatchObject({
-      count: 2,
+      count: 3,
       manual_count: 1,
     })
     await removeSighting('turdus_migratorius')
@@ -132,7 +153,8 @@ describe('mock API', () => {
     })
     await expect(addSighting('nope')).rejects.toMatchObject({ status: 400 })
 
-    await deletePhoto(2) // its robin sighting goes with it
+    await deletePhoto(1) // its robin sighting goes with it
+    await deletePhoto(2)
     expect((await listSightings()).some((r) => r.species_id === 'turdus_migratorius')).toBe(false)
     await expect(fetchPhoto(2)).rejects.toMatchObject({ status: 404 })
   })

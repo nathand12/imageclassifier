@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { errorMessage } from '../../api/http'
 import { themeStyle } from '../../lib/colors'
 import type { ReviewAction } from '../../types/api'
@@ -21,6 +21,7 @@ type Props = {
   photo: PhotoView
   review: (detectionId: number, action: ReviewAction, speciesId?: string) => Promise<void>
   reclassify: () => Promise<void>
+  changePlace: (place: string | null) => Promise<void>
   remove: () => Promise<void>
   sightings: Sightings
   onSightingsChanged: () => void
@@ -29,26 +30,36 @@ type Props = {
 
 // The header words: the selected bird's name, or why there is no bird.
 function headerTitle(photo: PhotoView, name: string | null): string {
+  if (photo.pending) return 'Photo notes · Identifying…'
   if (photo.failed) return "Photo notes · Didn't finish"
   return name ? `Photo notes · ${name}` : 'Photo notes · No bird found'
 }
 
 // A loaded photo. The page's parent gives it a `key` of the photo id, so every new photo
-// starts with the first bird selected and no leftover messages.
+// starts with its own selection and no leftover messages.
 export function PhotoNotesReady({
   photo,
   review,
   reclassify,
+  changePlace,
   remove,
   sightings,
   onSightingsChanged,
   onTheme,
 }: Props) {
   const navigate = useNavigate()
-  const [selected, setSelected] = useState(0) // index of the selected bird
+  const [params] = useSearchParams()
+  // Index of the selected bird. A search on My photos opens the bird it found (?bird=).
+  const [selected, setSelected] = useState(() =>
+    Math.max(
+      0,
+      photo.detections.findIndex((d) => String(d.id) === params.get('bird')),
+    ),
+  )
   const [saving, setSaving] = useState(false) // a review, retry or delete is running
   const [message, setMessage] = useState<string | null>(null) // why something did not save
   const [announce, setAnnounce] = useState('') // text for the screen reader region
+  const [placeMessage, setPlaceMessage] = useState<string | null>(null)
   const [deleteMessage, setDeleteMessage] = useState<string | null>(null)
 
   const bird = photo.detections[selected] ?? photo.detections[0] ?? null
@@ -82,6 +93,21 @@ export function PhotoNotesReady({
       await reclassify()
     } catch (error) {
       setMessage(errorMessage(error, "That didn't work. Try again."))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function savePlace(place: string | null) {
+    setSaving(true)
+    setPlaceMessage(null)
+    try {
+      await changePlace(place)
+      setSelected(0) // the model may have looked again, so the birds can be different ones
+      setAnnounce(place ? `Place: ${place}.` : 'Place cleared.')
+      onSightingsChanged()
+    } catch (error) {
+      setPlaceMessage(errorMessage(error, "That didn't save. Try again."))
     } finally {
       setSaving(false)
     }
@@ -138,12 +164,18 @@ export function PhotoNotesReady({
             {bird && <GuessCard bird={bird} />}
             <ConfidenceCard
               failed={photo.failed}
+              pending={photo.pending}
               bird={bird}
               retrying={saving}
               onRetry={() => void tryAgain()}
             />
             {photo.failed && message && <MessagePill>{message}</MessagePill>}
-            <PhotoDetailsCard photo={photo} />
+            <PhotoDetailsCard
+              photo={photo}
+              saving={saving}
+              onPlace={(place) => void savePlace(place)}
+            />
+            {placeMessage && <MessagePill>{placeMessage}</MessagePill>}
             {bird?.speciesId && (
               <FieldGuideLinkCard speciesId={bird.speciesId} name={bird.name} seen={seen} />
             )}

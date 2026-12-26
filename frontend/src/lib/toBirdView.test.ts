@@ -31,10 +31,10 @@ describe('toBirdView', () => {
   it('maps the robin', () => {
     const view = toBirdView(ROBIN)
     expect(view.commonName).toBe('American Robin')
-    expect(view.theme.pop).toBe('#B5501A')
+    expect(view.theme.pop).toBe('#A3401F')
     expect(view.size.length).toBe('9.1–11 in (23–28 cm)')
     expect(view.size.weight).toBe('2.8 oz (78.5 g)')
-    expect(view.diet.line).toBe('Omnivore; mostly insects and other invertebrates')
+    expect(view.diet.line).toBe('Mostly insects and other invertebrates')
     expect(view.status.conservation).toBe('Least Concern (LC)')
     expect(view.status.population).toBe('About 561 million worldwide')
     expect(view.status.trend).toBe('Stable, +0.07% a year (1966–2023)')
@@ -43,6 +43,11 @@ describe('toBirdView', () => {
     expect(view.plumage.map((p) => p.label)).toEqual(['Adult', 'Female', 'Juvenile'])
     expect(view.life).toContain('Lives up to 17 years')
     expect(view.taxonomyLine).toBe('Passeriformes · Turdidae · Turdus')
+  })
+
+  it('writes one egg in the singular', () => {
+    const bird: Bird = { ...ROBIN, ecology: { ...ROBIN.ecology, clutch_size: 1.02 } }
+    expect(toBirdView(bird).life[0]).toBe('About 1 egg per clutch')
   })
 
   it('blocks the robin photo (cc-by-nc) but shows its CC BY-SA range map', () => {

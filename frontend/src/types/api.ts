@@ -22,6 +22,7 @@ export type ProblemDetail = {
   detail?: string
   instance?: string
   fields?: { field: string; message: string }[]
+  photo_id?: number // on a 409 for a photo the user already has
 }
 
 // ---------- auth ----------
@@ -179,6 +180,8 @@ export type PhotoStatus = 'PENDING' | 'CLASSIFIED' | 'FAILED'
 export type ReviewStatus = 'UNREVIEWED' | 'CONFIRMED' | 'CORRECTED' | 'REJECTED'
 export type ReviewAction = 'confirm' | 'correct' | 'reject' | 'undo'
 export type PhotoShow = 'all' | 'review' | 'spotted' | 'nobird'
+// uploaded: last upload first. newest / oldest: by the day the photo was taken. place: A to Z.
+export type PhotoSort = 'uploaded' | 'newest' | 'oldest' | 'place'
 
 // One guess of the model for one bird.
 export type Guess = {
@@ -217,6 +220,7 @@ export type Photo = {
   uploaded_at: string // ISO, UTC, with Z
   taken_at: string | null // camera clock, NO time zone
   camera: string | null
+  place: string | null // where it was taken: "Seattle, Washington"
   width: number // as displayed, after rotation
   height: number
   status: PhotoStatus
@@ -224,11 +228,26 @@ export type Photo = {
   detections: Detection[]
 }
 
+// One bird on a My photos card: the species it is tagged as and where it is on the photo.
+export type BirdTag = {
+  detection_id: number
+  species_id: string | null // the user's choice, else the best guess
+  name: string
+  box: Box
+  colors: BirdColors
+  review_status: ReviewStatus
+  needs_review: boolean
+}
+
 // One card on My photos.
 export type PhotoSummary = {
   id: number
   original_name: string
   uploaded_at: string
+  taken_at: string | null
+  place: string | null
+  width: number
+  height: number
   status: PhotoStatus
   bird_count: number // detections that are not REJECTED
   // The next four describe the "lead bird" (first detection that is not REJECTED); all null when none.
@@ -236,7 +255,19 @@ export type PhotoSummary = {
   species_id: string | null
   colors: BirdColors | null
   review_status: ReviewStatus | null
+  birds: BirdTag[] // every bird that is not REJECTED
 }
+
+// A species the user has photos of.
+export type PhotoSpecies = {
+  species_id: string
+  name: string
+  colors: BirdColors
+  photo_count: number
+}
+
+// A town the user can choose as the place of a photo.
+export type Place = { name: string; latitude: number; longitude: number }
 
 export type PhotoListResponse = Page<PhotoSummary>
 

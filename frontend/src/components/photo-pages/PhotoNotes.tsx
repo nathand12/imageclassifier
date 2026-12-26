@@ -30,6 +30,7 @@ export function PhotoNotes({ sightings, onSightingsChanged, onTheme }: Props) {
         photo={result.photo}
         review={result.review}
         reclassify={result.reclassify}
+        changePlace={result.changePlace}
         remove={result.remove}
         sightings={sightings}
         onSightingsChanged={onSightingsChanged}

@@ -32,12 +32,12 @@ export function formatWeight(grams: number | null): string | null {
   return `${trim(grams * LB_PER_G)} lb (${metric})`
 }
 
-// Three significant figures with a word: 561290332 -> "561 million", 1.2e9 -> "1.2 billion".
-// Below 1,000 the number is shown as it is.
+// Three significant figures, with a word from a million up: 1254 -> "1,250",
+// 561290332 -> "561 million", 1.2e9 -> "1.2 billion".
 export function formatBigNumber(value: number): string {
-  if (value < 1000) return String(Math.round(value))
+  const rounded = value < 1000 ? Math.round(value) : Number(value.toPrecision(3))
+  if (rounded < 1e6) return rounded.toLocaleString('en-US')
   const units: [number, string][] = [
-    [1e3, 'thousand'],
     [1e6, 'million'],
     [1e9, 'billion'],
     [1e12, 'trillion'],
@@ -52,9 +52,18 @@ export function formatBigNumber(value: number): string {
   return `${scaled} ${units[index][1]}`
 }
 
+// The worldwide estimates are rough. When the high end of the range is more than this many
+// times the low end, one number would mislead, so none is shown.
+const MAX_POPULATION_SPREAD = 20
+
 // "About 561 million worldwide".
-export function formatPopulation(estimate: number | null, scope: string | null): string | null {
-  if (estimate === null) return null
+export function formatPopulation(
+  estimate: number | null,
+  range: { low: number; high: number } | null,
+  scope: string | null,
+): string | null {
+  if (estimate === null || !range || range.low <= 0) return null
+  if (range.high / range.low > MAX_POPULATION_SPREAD) return null
   const where = !scope ? '' : scope.toLowerCase() === 'global' ? ' worldwide' : ` (${scope})`
   return `About ${formatBigNumber(estimate)}${where}`
 }
@@ -68,13 +77,16 @@ export function formatTrend(
   trend: { label: string | null; pct_per_year: number | null; period: string | null } | null,
 ): string | null {
   if (!trend) return null
+  const { label, pct_per_year: change } = trend
+  // "Stable" here means that the survey could not tell up from down. Beside a change of 1% a
+  // year or more it would read as a contradiction.
+  const unclear = label?.toLowerCase() === 'stable' && change !== null && Math.abs(change) >= 1
   const percent =
-    trend.pct_per_year === null
+    change === null || unclear
       ? null
-      : `${trend.pct_per_year >= 0 ? '+' : '-'}${Math.abs(trend.pct_per_year).toFixed(2)}% a year`
-  const first = [trend.label ? capitalizeFirst(trend.label) : null, percent]
-    .filter(Boolean)
-    .join(', ')
+      : `${change >= 0 ? '+' : '-'}${Math.abs(change).toFixed(2)}% a year`
+  const word = unclear ? 'No clear change' : label ? capitalizeFirst(label) : null
+  const first = [word, percent].filter(Boolean).join(', ')
   const period = trend.period ? `(${trend.period.replace('-', EN_DASH)})` : ''
   const text = [first, period].filter(Boolean).join(' ')
   return text || null
@@ -105,11 +117,11 @@ const DIET_WORDS: Record<string, string> = {
   omnivore: 'a mix of plants and animals',
 }
 
-// "Omnivore; mostly insects and other invertebrates". Unknown values are shown as given, lowercase.
+// "Mostly insects and other invertebrates". Unknown values are shown as given, lowercase.
+// The trophic level is used only when the diet is missing: the two often disagree.
 export function describeDiet(trophicLevel: string | null, diet: string | null): string | null {
   const words = diet ? (DIET_WORDS[diet.trim().toLowerCase()] ?? diet.trim().toLowerCase()) : null
-  if (trophicLevel && words)
-    return `${capitalizeFirst(trophicLevel.toLowerCase())}; mostly ${words}`
+  if (words?.startsWith('a mix')) return capitalizeFirst(words)
   if (words) return `Mostly ${words}`
   if (trophicLevel) return capitalizeFirst(trophicLevel.toLowerCase())
   return null

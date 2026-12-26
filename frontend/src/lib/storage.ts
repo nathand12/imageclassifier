@@ -5,6 +5,7 @@
 import type { RecentBird } from '../types/view'
 
 export const RECENT_KEY = 'fieldguide.recent.v1'
+export const PLACE_KEY = 'fieldguide.place.v1'
 export const MAX_RECENT = 30 // enough to fill the side tabs and the stack below them
 
 function readText(key: string): string | null {
@@ -60,4 +61,13 @@ export function clearRecent(): void {
   } catch {
     // Nothing to do.
   }
+}
+
+// Where the last photos were taken: most people take many photos in one place.
+export function loadPlace(): string | null {
+  return readText(PLACE_KEY) || null
+}
+
+export function savePlace(place: string | null): void {
+  writeText(PLACE_KEY, place ?? '')
 }

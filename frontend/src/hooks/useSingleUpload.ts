@@ -16,13 +16,15 @@ export type SingleUpload = {
   busy: boolean // the upload is on its way
   photo: Photo | null // the backend's answer, once done
   error: string | null // why the upload failed; the file stays, so a retry is one click
+  duplicateOf: number | null // the user already has this photo: its id
   choose: (file: File) => void
-  start: () => void
+  start: (place: string | null) => void
+  keepBoth: () => void // saves the duplicate all the same
   reset: () => void // back to nothing chosen
 }
 
 export function useSingleUpload(): SingleUpload {
-  const { items, running, add, clear } = useUploadQueue()
+  const { items, running, add, clear, keepBoth } = useUploadQueue()
   const [chosen, setChosen] = useState<Chosen | null>(null)
   const item = items[0] ?? null
 
@@ -46,14 +48,18 @@ export function useSingleUpload(): SingleUpload {
     busy: running,
     photo: item?.photo ?? null,
     error: item?.error ?? null,
+    duplicateOf: item?.duplicateOf ?? null,
     choose(file) {
       clear() // the error of the previous photo
       setChosen({ file, previewUrl: URL.createObjectURL(file) })
     },
-    start() {
+    start(place) {
       if (!chosen || running) return
       clear() // a failed try, so the same file can go again
-      add([chosen.file])
+      add([chosen.file], place)
+    },
+    keepBoth() {
+      if (item) keepBoth(item.id)
     },
     reset,
   }

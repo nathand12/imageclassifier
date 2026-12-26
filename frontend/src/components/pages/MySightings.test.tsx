@@ -14,9 +14,9 @@ describe('MySightings', () => {
     const links = screen.getAllByRole('link', { name: /seen/ })
     // The cardinal was seen most recently (2027-01-22).
     expect(links[0]).toHaveTextContent('Northern Cardinal')
-    expect(links[0]).toHaveTextContent('seen 1×')
+    expect(links[0]).toHaveTextContent('seen 2×')
     expect(links[1]).toHaveTextContent('American Robin')
-    expect(links[1]).toHaveTextContent('First seen Jan 19, 2027')
+    expect(links[1]).toHaveTextContent('First seen Jan 18, 2027')
     expect(links[1]).toHaveAttribute('href', '/birds/turdus_migratorius')
   })
 
