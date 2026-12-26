@@ -20,13 +20,13 @@ export const authHandlers = [
     const body = (await request.json()) as { username?: string; email?: string; password?: string }
     const fields: { field: string; message: string }[] = []
     if (!body.username || body.username.length < 3 || body.username.length > 50) {
-      fields.push({ field: 'username', message: 'must be 3 to 50 characters' })
+      fields.push({ field: 'username', message: 'must be between 3 and 50 characters' })
     }
     if (!body.email || !/^\S+@\S+\.\S+$/.test(body.email)) {
       fields.push({ field: 'email', message: 'must be a valid email address' })
     }
-    if (!body.password || body.password.length < 12 || body.password.length > 128) {
-      fields.push({ field: 'password', message: 'must be at least 12 characters' })
+    if (!body.password || body.password.length < 12 || body.password.length > 72) {
+      fields.push({ field: 'password', message: 'must be between 12 and 72 characters' })
     }
     if (fields.length > 0) return problem(400, 'Some fields are not valid.', fields)
     const email = body.email!.toLowerCase()

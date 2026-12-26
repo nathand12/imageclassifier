@@ -14,6 +14,6 @@ public record RegisterRequest(
         String email,
 
         @NotBlank(message = "must not be empty")
-        @Size(min = 12, max = 128, message = "must be between 12 and 128 characters")
+        @Size(min = 12, max = 72, message = "must be between 12 and 72 characters")
         String password
 ) {}

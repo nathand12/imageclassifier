@@ -58,7 +58,27 @@ class AuthApiTest extends ApiTestBase {
                 .andExpect(jsonPath("$.instance").value("/api/auth/register"))
                 .andExpect(jsonPath("$.fields.length()").value(3))
                 .andExpect(jsonPath("$.fields[?(@.field == 'password')].message")
-                        .value("must be between 12 and 128 characters"));
+                        .value("must be between 12 and 72 characters"));
+    }
+
+    @Test
+    void passwordsUpToTheBcryptLimitWorkAndLongerOnesNameTheField() throws Exception {
+        TestClient client = newClient();
+        String longest = "a".repeat(72);
+        client.post("/api/auth/register", registration("robin", "robin@example.com", longest))
+                .andExpect(status().isCreated());
+        client.post("/api/auth/login", Map.of("email", "robin@example.com", "password", longest))
+                .andExpect(status().isOk());
+        // Signing in with more than BCrypt can read is just a wrong password.
+        newClient().post("/api/auth/login", Map.of("email", "robin@example.com", "password", longest + "a"))
+                .andExpect(status().isUnauthorized());
+
+        // One letter too many, and 25 Japanese letters (75 bytes).
+        for (String tooLong : java.util.List.of("a".repeat(73), "\u9ce5".repeat(25))) {
+            newClient().post("/api/auth/register", registration("other", "other@example.com", tooLong))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fields[0].field").value("password"));
+        }
     }
 
     @Test

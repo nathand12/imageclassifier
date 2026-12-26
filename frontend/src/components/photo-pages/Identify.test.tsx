@@ -81,6 +81,53 @@ describe('Identify', () => {
     ).toBeInTheDocument()
   })
 
+  it('keeps uploading while another page is open, and opens the photo after coming back', async () => {
+    const user = userEvent.setup()
+    mockSettings.uploadDelayMs = 300
+    renderApp('/identify')
+    await user.upload(await screen.findByLabelText('Choose a photo'), jpeg('robin.jpg'))
+    await user.click(screen.getByRole('button', { name: 'IDENTIFY IT.' }))
+    await user.click(screen.getByRole('link', { name: 'How to use' }))
+    await user.click(screen.getByRole('link', { name: 'IDENTIFY' }))
+    expect(screen.getByRole('button', { name: 'IDENTIFYING…' })).toBeDisabled()
+    expect(screen.getByAltText('Preview: robin.jpg')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Photo notes · American Robin' }),
+    ).toBeInTheDocument()
+  })
+
+  it('says a photo is done when it finished while another page was open', async () => {
+    const user = userEvent.setup()
+    mockSettings.uploadDelayMs = 50
+    renderApp('/identify')
+    await user.upload(await screen.findByLabelText('Choose a photo'), jpeg('robin.jpg'))
+    await user.click(screen.getByRole('button', { name: 'IDENTIFY IT.' }))
+    await user.click(screen.getByRole('link', { name: 'How to use' }))
+    const photos = userData(TEST_USER.id).photos
+    await waitFor(() => expect(photos.some((p) => p.original_name === 'robin.jpg')).toBe(true))
+    await new Promise((resolve) => setTimeout(resolve, 150)) // the answer reaches the queue
+    await user.click(screen.getByRole('link', { name: 'IDENTIFY' }))
+    expect(await screen.findByText('robin.jpg is done. Find it in My photos.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'IDENTIFY IT.' })).toBeDisabled()
+  })
+
+  it('asks before a log out drops an upload', async () => {
+    const user = userEvent.setup()
+    mockSettings.uploadDelayMs = 2000
+    renderApp('/identify')
+    await user.upload(await screen.findByLabelText('Choose a photo'), jpeg('robin.jpg'))
+    await user.click(screen.getByRole('button', { name: 'IDENTIFY IT.' }))
+    await user.click(screen.getByRole('button', { name: 'Log out' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('1 photo has not finished uploading')
+    await user.click(screen.getByRole('button', { name: 'Keep uploading' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'IDENTIFYING…' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Log out' }))
+    await user.click(screen.getByRole('button', { name: 'Yes, log out' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument()
+  })
+
   it('a failed identification still opens the photo, which says it did not finish', async () => {
     const user = userEvent.setup()
     renderApp('/identify')

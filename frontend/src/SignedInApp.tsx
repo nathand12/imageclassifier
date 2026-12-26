@@ -1,7 +1,7 @@
 // Everything a signed-in user sees: the binder frame and one page per route.
 // The state shared between pages lives here and is passed down as props.
 
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Route, Routes, useLocation, useMatch } from 'react-router'
 import { Binder } from './components/Binder'
 import { BottomTabs } from './components/BottomTabs'
@@ -19,8 +19,10 @@ import type { SignedInAuth } from './hooks/useAuth'
 import { useBirdTotal } from './hooks/useBirdTotal'
 import { useFocusHeading } from './hooks/useFocusHeading'
 import { useRecentBirds } from './hooks/useRecentBirds'
+import { useSingleUpload } from './hooks/useSingleUpload'
 import { useSightings } from './hooks/useSightings'
 import { useUploadQueue } from './hooks/useUploadQueue'
+import { countUploads } from './lib/uploadQueue'
 import type { BirdTheme } from './types/view'
 
 type Props = { auth: SignedInAuth }
@@ -32,7 +34,11 @@ export function SignedInApp({ auth }: Props) {
   const sightings = useSightings()
   const { recent, remember } = useRecentBirds()
   const totalBirds = useBirdTotal()
-  const uploads = useUploadQueue() // lives here so a folder upload survives changing pages
+  // Both live here so an upload survives changing pages.
+  const single = useSingleUpload()
+  const uploads = useUploadQueue()
+  const counts = useMemo(() => countUploads(uploads.items), [uploads.items])
+  const unfinished = counts.waiting + counts.uploading + (single.busy ? 1 : 0)
 
   // The theme a page announced with onTheme. It is dropped as soon as the route changes,
   // so the cover and tabs are neutral until the new page has loaded and announced its own.
@@ -57,7 +63,8 @@ export function SignedInApp({ auth }: Props) {
           user={auth.user}
           sightings={sightings.sightings}
           totalBirds={totalBirds}
-          onLogout={() => void auth.logout()}
+          unfinishedUploads={unfinished}
+          onLogout={auth.logout}
         />
       }
       sideTabs={
@@ -85,7 +92,7 @@ export function SignedInApp({ auth }: Props) {
           element={<MySightings sightings={sightings.sightings} loaded={sightings.loaded} />}
         />
         <Route path="/about" element={<HowToUse />} />
-        <Route path="/identify" element={<Identify uploads={uploads} />} />
+        <Route path="/identify" element={<Identify single={single} uploads={uploads} />} />
         <Route path="/photos" element={<MyPhotos />} />
         <Route
           path="/photos/:id"

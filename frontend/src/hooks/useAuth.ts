@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { fetchMe, loginUser, logoutUser, registerUser } from '../api/auth'
-import { isAbortError, setUnauthorizedHandler } from '../api/http'
+import { ApiError, isAbortError, setUnauthorizedHandler } from '../api/http'
 import { clearRecent } from '../lib/storage'
 import type { User } from '../types/api'
 
@@ -13,7 +13,12 @@ export type SignedOutAuth = {
   // Registers, then signs in (the API does not sign in by itself).
   register: (username: string, email: string, password: string) => Promise<void>
 }
-export type SignedInAuth = { status: 'signedIn'; user: User; logout: () => Promise<void> }
+export type SignedInAuth = {
+  status: 'signedIn'
+  user: User
+  // Rejects when the server did not end the session: the user is then still signed in.
+  logout: () => Promise<void>
+}
 export type AuthState = { status: 'loading' } | SignedOutAuth | SignedInAuth
 
 type Session = { status: 'loading' } | { status: 'signedOut' } | { status: 'signedIn'; user: User }
@@ -54,10 +59,13 @@ export function useAuth(): AuthState {
   const logout = useCallback(async () => {
     try {
       await logoutUser()
-    } finally {
-      clearRecent() // logging out clears the recent birds
-      setSession({ status: 'signedOut' })
+    } catch (error) {
+      // 401: the session was already over, which is what was asked for. After any other error
+      // the session still works, so showing "signed out" would leave the account open.
+      if (!(error instanceof ApiError && error.status === 401)) throw error
     }
+    clearRecent() // logging out clears the recent birds
+    setSession({ status: 'signedOut' })
   }, [])
 
   return useMemo<AuthState>(() => {

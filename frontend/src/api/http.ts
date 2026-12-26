@@ -36,6 +36,19 @@ export function errorMessage(error: unknown, fallback: string): string {
   return error instanceof ApiError && error.detail ? error.detail : fallback
 }
 
+// The backend's message for each invalid field, by field name, ready to show under the input:
+// { password: "Must be between 12 and 72 characters." }. Empty for any other error.
+export function fieldErrors(error: unknown): Record<string, string> {
+  const result: Record<string, string> = {}
+  if (!(error instanceof ApiError)) return result
+  for (const { field, message } of error.fields) {
+    const sentence = `${message.charAt(0).toUpperCase()}${message.slice(1)}.`
+    // One field can break two rules ("not empty" and "3 to 50 characters"): show both.
+    result[field] = result[field] ? `${result[field]} ${sentence}` : sentence
+  }
+  return result
+}
+
 // ---------- 401 handling ----------
 
 let onUnauthorized: (() => void) | null = null

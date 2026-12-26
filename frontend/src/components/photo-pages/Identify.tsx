@@ -1,10 +1,9 @@
 // /identify. Neutral colors. Choose a photo, upload it, then go to its Photo notes.
-// Choosing several photos or a folder starts a folder upload instead: the queue (`uploads`)
-// lives in SignedInApp, so it keeps running when this page closes.
-import { useEffect, useMemo, useRef, useState } from 'react'
+// Choosing several photos or a folder starts a folder upload instead. Both uploads (`single`
+// and `uploads`) live in SignedInApp, so they keep running when this page closes.
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { errorMessage, isAbortError } from '../../api/http'
-import { uploadPhoto } from '../../api/photos'
+import type { SingleUpload } from '../../hooks/useSingleUpload'
 import type { UploadQueue } from '../../hooks/useUploadQueue'
 import { countUploads, uploadAnnouncement } from '../../lib/uploadQueue'
 import { HeaderStrip } from '../ui/HeaderStrip'
@@ -20,34 +19,30 @@ import { RecentPhotosCard } from './RecentPhotosCard'
 import { UploadCard } from './UploadCard'
 
 export type Props = {
+  single: SingleUpload // the one photo in the big box
   uploads: UploadQueue // the folder upload queue
 }
 
-// The chosen file and the address of its preview picture, kept together.
-type Chosen = { file: File; previewUrl: string }
-
 const NO_PHOTOS = 'No JPEG or PNG photos in there.'
 
-export function Identify({ uploads }: Props) {
+export function Identify({ single, uploads }: Props) {
   const navigate = useNavigate()
-  const [chosen, setChosen] = useState<Chosen | null>(null)
+  const { file: chosen, busy } = single
   const [message, setMessage] = useState<string | null>(null)
-  const [note, setNote] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState<string | null>(() =>
+    single.photo ? `${single.photo.original_name} is done. Find it in My photos.` : null,
+  )
+  const [waiting, setWaiting] = useState(busy) // open the photo as soon as it is done
   const [reveal, setReveal] = useState(0) // counts the times photos were added to the queue
-  const upload = useRef<AbortController | null>(null)
 
-  // A preview address keeps its picture in memory until it is revoked: do that when it is
-  // replaced and when the page closes.
-  const previewUrl = chosen?.previewUrl ?? null
+  // The answer is in. If the user watched it here (or came back while it was running), open
+  // its Photo notes. If it finished while another page was open, only say so.
+  const { photo, reset } = single
   useEffect(() => {
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl)
-    }
-  }, [previewUrl])
-
-  // Leaving the page cancels a single upload that is still running (not the folder upload).
-  useEffect(() => () => upload.current?.abort(), [])
+    if (!photo) return
+    reset()
+    if (waiting) navigate(`/photos/${photo.id}`)
+  }, [photo, reset, waiting, navigate])
 
   // One photo: check it and show its preview. The upload waits for "IDENTIFY IT.".
   function pick(file: File) {
@@ -59,7 +54,7 @@ export function Identify({ uploads }: Props) {
       return
     }
     setMessage(null)
-    setChosen({ file, previewUrl: URL.createObjectURL(file) })
+    single.choose(file)
   }
 
   // Whatever was chosen or dropped. One file goes the single way above. Several files, or
@@ -92,20 +87,11 @@ export function Identify({ uploads }: Props) {
     setNote(lines.join('. ') || null)
   }
 
-  async function identify() {
-    if (!chosen || busy) return
-    const controller = new AbortController()
-    upload.current = controller
-    setBusy(true)
+  function identify() {
     setMessage(null)
-    try {
-      const photo = await uploadPhoto(chosen.file, controller.signal)
-      navigate(`/photos/${photo.id}`)
-    } catch (error) {
-      if (isAbortError(error)) return
-      setMessage(errorMessage(error, "That didn't upload. Try again."))
-      setBusy(false) // the chosen file stays, so a retry is one click
-    }
+    setNote(null)
+    setWaiting(true)
+    single.start()
   }
 
   const counts = useMemo(() => countUploads(uploads.items), [uploads.items])
@@ -118,17 +104,17 @@ export function Identify({ uploads }: Props) {
         left={
           <>
             <UploadCard
-              file={chosen?.file ?? null}
-              previewUrl={previewUrl}
+              file={chosen}
+              previewUrl={single.previewUrl}
               busy={busy}
-              message={message}
+              message={message ?? single.error}
               note={note}
               onChoose={choose}
             />
             <IdentifyActions
               canIdentify={chosen !== null}
               busy={busy}
-              onIdentify={() => void identify()}
+              onIdentify={identify}
               onPick={pick}
             />
             {counts.total > 0 && <BatchUploadCard uploads={uploads} reveal={reveal} />}

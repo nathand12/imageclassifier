@@ -31,6 +31,7 @@
   --ink: #2a2f35;
   --ink-soft: #4f5862;
   --ink-label: #5a6470;
+  --error: #9c2f1f; /* a form field that needs fixing; readable on cream and paper */
   --dot: #d9d6ce;
   --slate: #2f3a44;
   --slate-active: #3e4a56;

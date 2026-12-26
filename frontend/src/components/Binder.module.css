@@ -26,6 +26,12 @@
   overflow: hidden;
   min-height: 600px;
 }
+/* Positioned, so the hidden screen-reader message inside a page is placed (and clipped)
+   there. Without this it lands below the binder and the window scrolls into blank space. */
+.left,
+.right {
+  position: relative;
+}
 .left {
   padding: 24px 20px;
   border-right: 2px dashed var(--dot); /* the dashed divider */

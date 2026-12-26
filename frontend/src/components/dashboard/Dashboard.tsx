@@ -5,14 +5,15 @@ import { ProgressNote } from './ProgressNote'
 import { SearchBox } from './SearchBox'
 import { HabitatFilter } from './HabitatFilter'
 import { StickyNote } from './StickyNote'
-import { TextButton } from '../ui/TextButton'
+import { LogOutRow } from './LogOutRow'
 import styles from './Dashboard.module.css'
 
 type Props = {
   user: User | null // null: signed out, only the title and the sticky note show
   sightings?: Sightings
   totalBirds?: number | null // birds in the guide; null while unknown
-  onLogout?: () => void
+  unfinishedUploads?: number // photos that logging out would drop
+  onLogout?: () => Promise<void>
 }
 
 // What the sticky note says on each page: a hint for the page that is open.
@@ -29,7 +30,13 @@ function noteFor(pathname: string): string {
 // The left page. Always neutral: it never uses bird colors. It follows the page that is
 // open: the habitat filter shows only on Browse (it filters that list and nothing else),
 // and the sticky note gives a hint for the page.
-export function Dashboard({ user, sightings = {}, totalBirds = null, onLogout }: Props) {
+export function Dashboard({
+  user,
+  sightings = {},
+  totalBirds = null,
+  unfinishedUploads = 0,
+  onLogout,
+}: Props) {
   const { pathname } = useLocation()
   const onBrowse = pathname === '/'
   return (
@@ -53,7 +60,7 @@ export function Dashboard({ user, sightings = {}, totalBirds = null, onLogout }:
       {user && (
         <div className={styles.account}>
           <span>{user.username}</span>
-          <TextButton onClick={onLogout}>Log out</TextButton>
+          {onLogout && <LogOutRow unfinishedUploads={unfinishedUploads} onLogout={onLogout} />}
           <Link to="/about" className={styles.how}>
             How to use
           </Link>

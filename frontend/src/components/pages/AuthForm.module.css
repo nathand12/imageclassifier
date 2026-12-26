@@ -32,6 +32,18 @@
   border: 2px solid var(--ink);
   border-radius: var(--radius-strip);
 }
+.input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+.hint,
+.fieldError {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.fieldError {
+  font-weight: 700;
+  color: var(--error);
+}
 .actions {
   display: flex;
   flex-direction: column;

@@ -1,0 +1,17 @@
+.confirm {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: var(--paper);
+  border: var(--border-tint);
+  border-radius: var(--radius-card);
+  padding: 10px 14px;
+}
+.question {
+  flex-basis: 100%;
+  font-family: var(--font-hand);
+  font-size: 19px;
+  letter-spacing: normal;
+  color: var(--ink);
+}
