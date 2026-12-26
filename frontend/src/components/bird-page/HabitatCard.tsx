@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { HABITAT_PHOTOS, hasUsablePhoto } from '../../lib/habitats'
 import type { HabitatPhotoId } from '../../lib/habitats'
+import { licenseUrl } from '../../lib/photoLicense'
 import type { BirdView } from '../../types/view'
 import { HandwrittenText } from '../ui/HandwrittenText'
 import { PillButton } from '../ui/PillButton'
@@ -57,7 +58,7 @@ export function HabitatCard({ habitats }: Props) {
               source={photo.source}
               sourceUrl={photo.sourceUrl || null}
               license={photo.license}
-              licenseUrl={null}
+              licenseUrl={licenseUrl(photo.license)}
             />
           </div>
         </>

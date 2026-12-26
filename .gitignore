@@ -33,9 +33,6 @@ image-classifier-model/configs/local.toml
 !frontend/src/**
 !docs/screenshots/**
 !desktop/assets/**
-frontend/public/habitats/*
-!frontend/public/habitats/README.md
-!frontend/public/habitats/credits.json
 uploads/
 
 # ── Model weights, datasets and run output ──────────────────

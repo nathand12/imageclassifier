@@ -155,9 +155,10 @@ describe('BirdPage', () => {
     expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument()
   })
 
-  it('an unknown habitat shows the sky stand-in', async () => {
+  it('an unknown habitat shows the sky photo with its credit', async () => {
     await openBird('test_monochrome_bird')
-    expect(screen.getByRole('img', { name: 'Open sky with soft clouds' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'White clouds in a deep blue sky' })).toBeInTheDocument()
+    expect(screen.getByText(/^Habitat:/)).toHaveTextContent('Dmitry Makeev')
   })
 
   it('the sighting counter adds and removes, and - is disabled with no manual sightings', async () => {

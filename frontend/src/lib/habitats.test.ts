@@ -1,5 +1,7 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { HABITAT_PHOTOS, HABITAT_ROWS, getHabitat, hasUsablePhoto } from './habitats'
+import { canShowImage } from './photoLicense'
 
 describe('getHabitat', () => {
   const table: [string, string, string][] = [
@@ -44,10 +46,16 @@ describe('getHabitat', () => {
 })
 
 describe('hasUsablePhoto', () => {
-  it('is false until a credit and license are filled in', () => {
-    expect(hasUsablePhoto(HABITAT_PHOTOS.forest)).toBe(false)
-    expect(
-      hasUsablePhoto({ ...HABITAT_PHOTOS.forest, credit: 'A', source: 'B', license: 'CC BY 4.0' }),
-    ).toBe(true)
+  it('is false without a credit', () => {
+    expect(hasUsablePhoto(HABITAT_PHOTOS.forest)).toBe(true)
+    expect(hasUsablePhoto({ ...HABITAT_PHOTOS.forest, credit: '' })).toBe(false)
+  })
+
+  it('has a file, a credit, a source page and an allowed license for every habitat', () => {
+    for (const [id, photo] of Object.entries(HABITAT_PHOTOS)) {
+      expect(existsSync(`public${photo.file}`), id).toBe(true)
+      expect(canShowImage(photo.license, photo.credit), id).toBe(true)
+      expect(photo.sourceUrl, id).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/)
+    }
   })
 })
