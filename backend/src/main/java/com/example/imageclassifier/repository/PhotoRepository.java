@@ -17,12 +17,13 @@ public interface PhotoRepository extends JpaRepository<Photo, Long> {
 
     /**
      * Sets only thumb_path. Saving the whole entity instead would write back a stale status when a
-     * thumbnail is made while the same photo is still being classified.
+     * thumbnail is made while the same photo is still being classified. Answers 0 when another
+     * request was faster: the path is not {@code old} (empty for none) any more.
      */
     @Transactional
     @Modifying
-    @Query("update Photo p set p.thumbPath = :thumbPath where p.id = :id")
-    int updateThumbPath(@Param("id") Long id, @Param("thumbPath") String thumbPath);
+    @Query("update Photo p set p.thumbPath = :thumbPath where p.id = :id and coalesce(p.thumbPath, '') = :old")
+    int updateThumbPath(@Param("id") Long id, @Param("old") String old, @Param("thumbPath") String thumbPath);
 
     /** The newest photo of this user with exactly this file content. */
     Optional<Photo> findFirstByUserIdAndContentSha256OrderByIdDesc(Long userId, String contentSha256);

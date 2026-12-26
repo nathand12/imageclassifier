@@ -130,7 +130,11 @@ public class PhotoService {
             int orientation = exifReader.read(original).orientation();
             byte[] thumb = thumbnailMaker.make(original, orientation);
             String thumbPath = storage.save(userId, thumb, "-thumb.jpg");
-            photos.updateThumbPath(photoId, thumbPath);
+            String old = photo.getThumbPath() == null ? "" : photo.getThumbPath();
+            if (photos.updateThumbPath(photoId, old, thumbPath) == 0) {
+                storage.deleteQuietly(thumbPath); // two pages asked at once, and the other one won
+                return requireOwned(userId, photoId).getThumbPath();
+            }
             return thumbPath;
         } catch (IOException e) {
             throw new UncheckedIOException(e);

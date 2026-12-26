@@ -22,6 +22,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MvcResult;
@@ -30,6 +31,8 @@ import tools.jackson.databind.JsonNode;
 class PhotoApiTest extends ApiTestBase {
 
     @MockitoSpyBean ThumbnailMaker thumbnailMaker;
+    @Autowired com.example.imageclassifier.repository.PhotoRepository photoRows;
+    @Autowired com.example.imageclassifier.service.FileStorage storage;
 
     private long uploadJpeg(TestClient client, String name) throws Exception {
         // Many tests upload the same picture again and again, which is fine for them.
@@ -618,5 +621,29 @@ class PhotoApiTest extends ApiTestBase {
         for (int i = 0; i < 3; i++) uploadJpeg(client, i + ".jpg");
         client.get("/api/photos?limit=2&page=2").andExpect(jsonPath("$.items", hasSize(1))).andExpect(jsonPath("$.total").value(3));
         client.get("/api/photos?page=0").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void twoRequestsForANewThumbnailLeaveOneFile() throws Exception {
+        TestClient client = signedInClient("ann");
+        long id = uploadJpeg(client, "a.jpg");
+        long before = thumbnailsNextTo(id);
+        // While the first request makes the thumbnail, a second one comes in and finishes.
+        doAnswer(call -> {
+            doAnswer(org.mockito.Answers.CALLS_REAL_METHODS).when(thumbnailMaker).make(any(), anyInt());
+            client.get("/api/photos/" + id + "/thumb").andExpect(status().isOk());
+            return call.callRealMethod();
+        }).when(thumbnailMaker).make(any(), anyInt());
+        client.get("/api/photos/" + id + "/thumb").andExpect(status().isOk());
+
+        assertEquals(before + 1, thumbnailsNextTo(id));
+        assertTrue(storage.exists(photoRows.findById(id).orElseThrow().getThumbPath()));
+    }
+
+    private long thumbnailsNextTo(long photoId) throws Exception {
+        var folder = storage.resolve(photoRows.findById(photoId).orElseThrow().getFilePath()).getParent();
+        try (var files = java.nio.file.Files.list(folder)) {
+            return files.filter(file -> file.getFileName().toString().endsWith("-thumb.jpg")).count();
+        }
     }
 }
