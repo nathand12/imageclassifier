@@ -6,7 +6,7 @@ Set BIRDCLF_FAKE=1 to use the fake predictor (no weights, no GPU).
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 
 from birdclf.service import images
@@ -48,6 +48,11 @@ def create_app(loader: ModelLoader | None = None, max_upload_bytes: int = MAX_UP
     @app.get("/health", response_model=HealthResponse, response_model_exclude_none=True)
     def health(loader: ModelLoader = Depends(get_loader)):
         if loader.predictor is not None:
+            try:
+                loader.predictor.check()
+            except Exception as e:  # e.g. the GPU went away: loaded, but no photo would work
+                body = {"status": "error", "detail": f"The model does not answer: {e}"[:300]}
+                return JSONResponse(body, status_code=503)
             return loader.predictor.info()
         if loader.status == "error":
             body = {"status": "error", "detail": loader.error}
@@ -57,7 +62,12 @@ def create_app(loader: ModelLoader | None = None, max_upload_bytes: int = MAX_UP
     # A plain `def` endpoint: FastAPI runs it in a worker thread, so a long prediction
     # does not stop /health from answering.
     @app.post("/classify", response_model=ClassifyResponse)
-    def classify(image: UploadFile, predictor: Predictor = Depends(get_predictor)):
+    def classify(
+        image: UploadFile,
+        lat: float | None = Form(None, ge=-90, le=90),
+        lon: float | None = Form(None, ge=-180, le=180),
+        predictor: Predictor = Depends(get_predictor),
+    ):
         data = image.file.read(max_upload_bytes + 1)
         if len(data) > max_upload_bytes:
             raise HTTPException(status_code=413, detail="Image is larger than the 20 MB limit")
@@ -69,7 +79,8 @@ def create_app(loader: ModelLoader | None = None, max_upload_bytes: int = MAX_UP
             raise HTTPException(
                 status_code=415, detail="The file is not a readable image"
             ) from None
-        return predictor.classify(img, image.filename or "")
+        place = (lat, lon) if lat is not None and lon is not None else None
+        return predictor.classify(img, image.filename or "", place)
 
     return app
 

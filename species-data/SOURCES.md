@@ -15,6 +15,13 @@ what each one supplied, and a link to the source's own page for that species whe
 | **Wikipedia (English)** | Summary, plumage text, colours, field marks, length, wingspan, habitat, range and diet text | CC BY-SA 4.0 | Each record links the exact article revision used (`sources[].record_url` and `revision`) |
 | **Wikimedia Commons** | Range-map images; photo when iNaturalist has no openly licensed one | Per file (`range.range_map.license`, `media.image_license`, usually CC BY-SA) | Credit `range.range_map.credit` and `media.image_credit` |
 
+The app itself uses two more, outside `species_info.json`:
+
+| Source | Supplies | License | Citation / link |
+|---|---|---|---|
+| **iNaturalist** | How many observations of each species there are per 5° square, used to rule out birds that do not live where a photo was taken | Counts only, no photos or observer data | [iNaturalist API](https://api.inaturalist.org/v1/docs/) |
+| **GeoNames** | US and Canadian towns with their position, for choosing where a photo was taken | CC BY 4.0 | [geonames.org](https://www.geonames.org/) |
+
 ## Using the data
 
 - **Datasets (AVONET, Callaghan, BBS, Amniote, Wikidata):** free to reuse, including in a

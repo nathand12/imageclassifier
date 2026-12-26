@@ -177,3 +177,23 @@ def test_confident_birds_are_never_checked(make, monkeypatch):
     monkeypatch.setattr(nobird, "get_check", lambda: pytest.fail("confident boxes were checked"))
     predictor, _, _ = make(cfg)
     assert not any(b.get("not_bird") for b in predictor.predict_all(photo()))
+
+
+def second_look_cfg(low_conf):
+    return {**CFG, "predict": {**CFG["predict"], "low_conf": low_conf, "second_look": True}}
+
+
+def test_second_look_keeps_a_confident_bird_and_maps_its_box_back(make, monkeypatch):
+    predictor, _, _ = make(second_look_cfg(0.4))
+    answers = iter([[], [((10.0, 5.0, 30.0, 25.0), 0.2)]])  # nothing, then found when mirrored
+    monkeypatch.setattr(detection, "detect_birds", lambda img, **kw: next(answers))
+    [bird] = predictor.predict_all(photo())  # the photo is 100 wide
+    assert bird["found"] and bird["box"] == (70.0, 5.0, 90.0, 25.0)
+
+
+def test_second_look_drops_an_unsure_bird(make, monkeypatch):
+    predictor, _, _ = make(second_look_cfg(1.01))  # nothing is ever sure enough
+    answers = iter([[]] + [[((10.0, 5.0, 30.0, 25.0), 0.2)]] * 3)
+    monkeypatch.setattr(detection, "detect_birds", lambda img, **kw: next(answers))
+    [entry] = predictor.predict_all(photo())
+    assert not entry["found"]

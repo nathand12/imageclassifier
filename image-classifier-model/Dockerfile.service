@@ -19,14 +19,15 @@ RUN pip install --no-cache-dir -r /tmp/requirements.txt \
       --extra-index-url https://download.pytorch.org/whl/cu128 \
  && rm /tmp/requirements.txt
 
-# The program. Installed in place (editable), so it finds /app/models and /app/configs.
+# The weights come before the program: they are large and change less often.
 WORKDIR /app
+COPY docker/models ./models
+
+# The program. Installed in place (editable), so it finds /app/models and /app/configs.
 COPY pyproject.toml ./
 COPY configs/default.toml ./configs/default.toml
 COPY src ./src
 RUN pip install --no-cache-dir --no-deps -e .
-
-COPY docker/models ./models
 
 # Offline and private: no downloads, no update checks, no usage statistics.
 ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 YOLO_OFFLINE=1 \

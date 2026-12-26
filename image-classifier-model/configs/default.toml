@@ -16,7 +16,9 @@ low_conf = 0.932         # top-1 probability below this is flagged for review. 0
 top_k = 5
 tta = true               # average over horizontal flip and the pads below
 tta_pads = [0.1, 0.25]
-max_birds = 10           # classify up to this many birds per photo (5 missed birds in flocks)
+max_birds = 30           # classify up to this many birds per photo (flocks)
+second_look = true       # nothing found: try a mirrored and two smaller copies of the photo, and keep
+                         # a bird only if its species is confident
 not_bird_check = true    # drop boxes the trained not-a-bird check rejects (`birdclf detcheck nobird`);
                          # only boxes below low_conf are checked, confident birds never are
 report = true            # write outputs/runs/<time>_predict_<N>-images_<folder>/report.html

@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps
 
-from birdclf import detection, imaging, paths
+from birdclf import detection, geo, imaging, paths
 from birdclf.labels import load_common_names, pretty
 
 BATCH = 16  # crops per forward pass
@@ -114,17 +114,48 @@ class Predictor:
         crop = detection.crop_box(img, box, 0.0, self.img_size)
         return self._result(box, 0.0, False, self.classify_crops([crop])[0], k)
 
-    def _analyze(self, img: Image.Image, limit: int, k: int, check: bool = False) -> list[dict]:
+    def _analyze(
+        self,
+        img: Image.Image,
+        limit: int,
+        k: int,
+        check: bool = False,
+        factors: np.ndarray | None = None,
+    ) -> list[dict]:
         dets = []
         if self.use_crop:
             dets = detection.detect_birds(img, **self.cfg["detection"]["crop"])[:limit]
         if not dets:
-            return [self._whole_frame(img, k)]
-        birds = [
-            self._result(box, conf, True, self.classify_crops(self._tta_crops(img, box)).mean(0), k)
-            for box, conf in dets
-        ]
+            second = self._second_look(img, k, factors) if self.use_crop else None
+            return [second or self._whole_frame(img, k)]
+        birds = [self._classify_box(img, box, conf, k, factors) for box, conf in dets]
         return self._check_birds(img, birds, k) if check else birds
+
+    def _classify_box(self, img, box, conf: float, k: int, factors) -> dict:
+        probs = self.classify_crops(self._tta_crops(img, box)).mean(0)
+        return self._result(box, conf, True, geo.apply(probs, factors), k)
+
+    def _second_look(self, img: Image.Image, k: int, factors) -> dict | None:
+        """Nothing was found: try a mirrored and two smaller copies of the photo.
+
+        The detector sometimes overlooks a large, clear bird that it does find in a changed copy.
+        Only a confidently named bird counts: on 160 photos of plants and animals the unsure ones
+        were all false, and the confident ones on real bird photos (8 of 38 missed) all right.
+        """
+        if not self.cfg["predict"].get("second_look"):
+            return None
+        crop_cfg = {**self.cfg["detection"]["crop"], "tile": False}
+        w, h = img.size
+        for scale, flip in ((1, True), (0.5, False), (0.75, False)):
+            copy = ImageOps.mirror(img) if flip else img.resize((int(w * scale), int(h * scale)))
+            for (x1, y1, x2, y2), conf in detection.detect_birds(copy, **crop_cfg)[:1]:
+                box = (
+                    (w - x2, y1, w - x1, y2) if flip else tuple(v / scale for v in (x1, y1, x2, y2))
+                )
+                bird = self._classify_box(img, box, conf, k, factors)
+                if bird["top"][0][1] >= self.cfg["predict"]["low_conf"]:
+                    return bird
+        return None
 
     def _check_birds(self, img: Image.Image, birds: list[dict], k: int) -> list[dict]:
         """Mark boxes the not-a-bird check rejects (`not_bird`), real birds first.
@@ -152,15 +183,20 @@ class Predictor:
         top = [(self.classes[i], float(probs[i])) for i in order]
         return {"box": box, "det_conf": conf, "found": found, "probs": probs, "top": top}
 
-    def predict_all(self, img: Image.Image, k: int | None = None) -> list[dict]:
+    def predict_all(
+        self, img: Image.Image, k: int | None = None, place: tuple[float, float] | None = None
+    ) -> list[dict]:
         """Every bird (most prominent first, up to `predict.max_birds`) with its top-k guesses.
 
         Each dict has box, det_conf, found, probs (all classes) and top [(label, prob), ...].
         With no bird (or use_crop off) the list holds one entry for the whole frame, found=False.
         Boxes the not-a-bird check rejects come last with not_bird=True (and bird_prob).
+        `place` is (latitude, longitude): species never recorded there become less likely.
         """
         p = self.cfg["predict"]
-        return self._analyze(img, p["max_birds"], k or p["top_k"], p.get("not_bird_check", True))
+        factors = geo.weights(self.classes, *place) if place else None
+        check = p.get("not_bird_check", True)
+        return self._analyze(img, p["max_birds"], k or p["top_k"], check, factors)
 
     def predict_proba(self, img: Image.Image) -> tuple[np.ndarray, bool]:
         """Class probabilities (C,) and whether a bird was found, for the top-ranked bird."""

@@ -58,6 +58,9 @@ services:
               count: all
               capabilities: [gpu]
     shm_size: 2g
+    # It needs about 3.5 GB. The limit keeps a runaway model from taking the whole machine down:
+    # Docker restarts the service instead.
+    mem_limit: 6g
 
   backend:
     build:

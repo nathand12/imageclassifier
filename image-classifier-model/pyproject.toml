@@ -33,7 +33,7 @@ birdclf = "birdclf.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-birdclf = ["review/templates/*.html"]
+birdclf = ["review/templates/*.html", "assets/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

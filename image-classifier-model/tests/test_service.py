@@ -119,3 +119,28 @@ def test_orientation_swaps_width_and_height(client):
     assert body["image"] == {"width": 100, "height": 200}
     box = body["birds"][0]["box"]
     assert box["x2"] <= 100 and box["y2"] <= 200
+
+
+def test_health_reports_a_model_that_stopped_working():
+    class Broken(FakePredictor):
+        def check(self):
+            raise RuntimeError("CUDA unknown error")
+
+    r = TestClient(create_app(loader=ModelLoader.ready(Broken()))).get("/health")
+    assert r.status_code == 503
+    assert r.json()["status"] == "error" and "CUDA" in r.json()["detail"]
+
+
+def test_place_reaches_the_predictor():
+    class Spy(FakePredictor):
+        def classify(self, img, filename, place=None):
+            self.place = place
+            return super().classify(img, filename, place)
+
+    spy = Spy()
+    client = TestClient(create_app(loader=ModelLoader.ready(spy)))
+    files = {"image": ("a.jpg", make_jpeg(), "image/jpeg")}
+    assert client.post("/classify", files=files, data={"lat": "43.7", "lon": "-79.4"}).is_success
+    assert spy.place == (43.7, -79.4)
+    files = {"image": ("a.jpg", make_jpeg(), "image/jpeg")}
+    assert client.post("/classify", files=files, data={"lat": "95", "lon": "0"}).status_code == 422

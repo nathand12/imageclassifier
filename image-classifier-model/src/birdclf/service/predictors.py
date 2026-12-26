@@ -1,22 +1,32 @@
 """The things that can classify an image: the real model, and a fake one for tests and demos.
 
-Both have the same two parts, so the rest of the service does not care which one it has:
+Both have the same three parts, so the rest of the service does not care which one it has:
+  - `check()`     raises when the model can't work right now, for /health
   - `info()`      a few facts about the model, for /health
-  - `classify()`  takes a PIL image (already rotated upright) and the file name
+  - `classify()`  takes a PIL image (already rotated upright), the file name and, when known,
+                  the place as (latitude, longitude)
 """
 
 import threading
+import time
 from typing import Protocol
 
 from PIL import Image
 
 from birdclf.service.schemas import Bird, Box, ClassifyResponse, Guess, HealthResponse, ImageSize
 
+Place = tuple[float, float]  # latitude, longitude
+CHECK_EVERY = 30.0  # seconds between real test predictions; /health is asked more often
+
 
 class Predictor(Protocol):
     def info(self) -> HealthResponse: ...
 
-    def classify(self, img: Image.Image, filename: str) -> ClassifyResponse: ...
+    def check(self) -> None: ...
+
+    def classify(
+        self, img: Image.Image, filename: str, place: Place | None = None
+    ) -> ClassifyResponse: ...
 
 
 def clamp_box(box: tuple[float, float, float, float], width: int, height: int) -> Box:
@@ -36,7 +46,7 @@ class RealPredictor:
         # Imported here so the fake mode and the tests never import torch.
         import importlib.metadata
 
-        from birdclf import cli, config
+        from birdclf import cli, config, nobird
         from birdclf.predict import Predictor as BirdPredictor
 
         cfg = config.load()
@@ -46,6 +56,22 @@ class RealPredictor:
         self._version = importlib.metadata.version("birdclf")
         # The GPU runs one photo at a time: a second request waits here.
         self._lock = threading.Lock()
+        self._checked = 0.0
+        if cfg["predict"].get("not_bird_check", True):
+            nobird.get_check()  # loaded now, not in the middle of the first hard photo
+
+    def check(self) -> None:
+        """Classify one blank crop, so a lost GPU shows up here and not on the user's photo."""
+        if time.monotonic() - self._checked < CHECK_EVERY:
+            return
+        if not self._lock.acquire(blocking=False):
+            return  # busy with a photo: working
+        try:
+            size = self._predictor.img_size
+            self._predictor.classify_crops([Image.new("RGB", (size, size))])
+            self._checked = time.monotonic()
+        finally:
+            self._lock.release()
 
     def info(self) -> HealthResponse:
         p = self._predictor
@@ -57,9 +83,11 @@ class RealPredictor:
             species_count=len(p.classes),
         )
 
-    def classify(self, img: Image.Image, filename: str) -> ClassifyResponse:
+    def classify(
+        self, img: Image.Image, filename: str, place: Place | None = None
+    ) -> ClassifyResponse:
         with self._lock:
-            results = self._predictor.predict_all(img, k=5)
+            results = self._predictor.predict_all(img, k=5, place=place)
         birds = []
         for r in results:
             # `found` False = whole-frame guess, `not_bird` = rejected box: neither is a bird.
@@ -116,7 +144,12 @@ class FakePredictor:
             status="ok", model="fake", model_version="fake", device="none", species_count=3
         )
 
-    def classify(self, img: Image.Image, filename: str) -> ClassifyResponse:
+    def check(self) -> None:
+        pass
+
+    def classify(
+        self, img: Image.Image, filename: str, place: Place | None = None
+    ) -> ClassifyResponse:
         name = filename.lower()
         if "empty" in name:
             specs = []
