@@ -6,7 +6,7 @@
 import type { Photo } from '../types/api'
 import { buildSeedPhotos, buildSeedSightings } from './seed'
 
-// The one test login. Documented in README.md and nowhere else.
+// The one test login.
 export const TEST_USER = {
   id: 1,
   username: 'tester',

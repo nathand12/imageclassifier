@@ -61,6 +61,36 @@ describe('BirdPage', () => {
     expect(screen.getByText(/^Map:/)).toBeInTheDocument()
   })
 
+  it('switches between photos with the thumbnail buttons and updates the credit', async () => {
+    const user = userEvent.setup()
+    await openBird('test_cc0_photo_bird')
+    const first = screen.getByRole('button', { name: 'Show photo 1 of 2' })
+    const second = screen.getByRole('button', { name: 'Show photo 2 of 2' })
+    expect(first).toHaveAttribute('aria-pressed', 'true')
+    expect(second).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByText(/^Photo:/)).toHaveTextContent('Test Photographer')
+    await user.click(second)
+    expect(second).toHaveAttribute('aria-pressed', 'true')
+    expect(first).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByText(/^Photo:/)).toHaveTextContent(
+      'Photo: (c) Second Photographer, some rights reserved (CC BY-SA) · Wikimedia Commons · CC BY-SA',
+    )
+  })
+
+  it('tags a photo of a male, and only that one', async () => {
+    const user = userEvent.setup()
+    await openBird('test_cc0_photo_bird')
+    expect(screen.queryByText('Male')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show photo 2 of 2' }))
+    expect(screen.getByText('Male')).toBeInTheDocument()
+    expect(screen.getByAltText('Photo of a male Photo Bird (test data)')).toBeInTheDocument()
+  })
+
+  it('shows no thumbnail strip when a bird has no allowed photo', async () => {
+    await openBird('turdus_migratorius')
+    expect(screen.queryByRole('button', { name: /^Show photo/ })).not.toBeInTheDocument()
+  })
+
   it('shows an allowed photo with its credit line, and the placeholder if it fails to load', async () => {
     await openBird('test_cc0_photo_bird')
     const photo = screen.getByAltText('Photo of Photo Bird (test data)')

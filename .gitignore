@@ -54,7 +54,7 @@ image-classifier-model/models/
 image-classifier-model/outputs/
 image-classifier-model/archive/
 image-classifier-model/docker/models/*
-!image-classifier-model/docker/models/README.md
+!image-classifier-model/docker/models/.gitkeep
 image-classifier-model/training/data/
 image-classifier-model/training/models/
 image-classifier-model/training/outputs/
@@ -103,3 +103,8 @@ HELP.md
 Thumbs.db
 *.sw?
 
+
+# ── Docs stay local; only the main README and data credits are published ──
+*.md
+!/README.md
+!/species-data/SOURCES.md

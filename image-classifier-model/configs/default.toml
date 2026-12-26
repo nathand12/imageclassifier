@@ -118,7 +118,7 @@ erase_p = 0.25           # random occlusion (branches, leaves)
 
 [fetch]
 place_id = "1,6712"                     # iNaturalist places: United States, Canada
-photo_license = "cc0,cc-by,cc-by-nc"    # non-commercial use only, see MODEL_CARD.md
+photo_license = "cc0,cc-by,cc-by-nc"    # non-commercial use only (CC BY-NC photos)
 min_obs = 50                            # skip species with fewer research-grade observations
 per_species = 400
 focus_per_species = 600                 # used by `fetch --focus`

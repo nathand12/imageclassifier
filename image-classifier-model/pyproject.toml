@@ -6,7 +6,6 @@ build-backend = "setuptools.build_meta"
 name = "birdclf"
 version = "0.3.0"
 description = "North American bird species classifier for camera photos: YOLO bird crop + fine-tuned ViT"
-readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "torch>=2.1",

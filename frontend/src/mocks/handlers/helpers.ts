@@ -3,7 +3,7 @@
 import { HttpResponse } from 'msw'
 import { setCsrfCookie, state } from '../state'
 
-// An error in the backend's ProblemDetail shape (API.md 1.4).
+// An error in the backend's ProblemDetail shape.
 export function problem(
   status: number,
   detail: string,

@@ -6,6 +6,7 @@
   min-height: 44px;
   height: 100%;
   padding: 12px 14px;
+  overflow: hidden;
   background: var(--paper);
   border: var(--border-tint);
   border-radius: var(--radius-card);
@@ -35,4 +36,34 @@
   margin-top: 4px;
   font-family: var(--font-hand);
   font-size: 18px;
+}
+.photo {
+  position: relative;
+  align-self: stretch;
+  aspect-ratio: 4 / 3;
+  margin: -12px -14px 8px;
+  background: var(--no-photo);
+  overflow: hidden;
+}
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%; /* heads are usually in the upper part */
+  display: block;
+}
+.credit {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2px 8px;
+  font-family: var(--font-body, inherit);
+  font-size: 11px;
+  line-height: 1.3;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

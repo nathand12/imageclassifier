@@ -109,7 +109,7 @@ THREE_BIRDS = [
 
 
 class FakePredictor:
-    """No model at all: the answer depends only on the file name (API.md section 7)."""
+    """No model at all: the answer depends only on the file name."""
 
     def info(self) -> HealthResponse:
         return HealthResponse(

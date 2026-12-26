@@ -15,6 +15,24 @@ describe('Browse', () => {
     expect(within(robin as HTMLElement).getByText('seen 2×')).toBeInTheDocument()
   })
 
+  it('shows the photo on the card of a bird with an allowed photo', async () => {
+    signInTestUser()
+    renderApp('/?q=Photo Bird')
+    const img = await screen.findByAltText('Photo Bird (test data)')
+    expect(img).toHaveAttribute('loading', 'lazy')
+    expect(img.closest('a')).toHaveAttribute('href', '/birds/test_cc0_photo_bird')
+    expect(
+      within(img.closest('a') as HTMLElement).getByText('Test Photographer'),
+    ).toBeInTheDocument()
+  })
+
+  it('shows no photo on a card whose photo license is blocked', async () => {
+    signInTestUser()
+    renderApp('/?q=robin')
+    await screen.findByRole('heading', { level: 1, name: "1 result for 'robin'" })
+    expect(screen.queryByAltText('American Robin')).not.toBeInTheDocument() // cc-by-nc is blocked
+  })
+
   it('filters by the search text in the address', async () => {
     signInTestUser()
     renderApp('/?q=robin')

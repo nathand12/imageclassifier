@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router'
 import { useBirdSearch } from '../../hooks/useBirdSearch'
 import { getBirdTheme } from '../../lib/colors'
 import { getHabitat } from '../../lib/habitats'
+import { toCreditedPhoto } from '../../lib/toBirdView'
 import type { Sightings } from '../../types/view'
 import { HeaderStrip } from '../ui/HeaderStrip'
 import { LiveRegion } from '../ui/LiveRegion'
@@ -48,6 +49,7 @@ export function Browse({ sightings }: Props) {
       ? (getHabitat(bird.habitat_primary).label ?? bird.habitat_primary)
       : undefined,
     seen: sightings[bird.id]?.count,
+    photo: toCreditedPhoto(bird.photo),
   }))
 
   const noResults = search.status === 'ready' && search.items.length === 0

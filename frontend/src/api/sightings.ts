@@ -1,4 +1,4 @@
-// Sighting endpoints (API.md section 6). Writes answer with the whole list.
+// Sighting endpoints. Writes answer with the whole list.
 
 import type { SightingRow, SightingsResponse } from '../types/api'
 import { request } from './http'

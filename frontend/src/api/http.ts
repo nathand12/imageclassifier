@@ -3,7 +3,7 @@
 // What it does for you:
 //   - sends and receives JSON, with the session cookie (same origin);
 //   - turns every error into an ApiError holding the status and the backend's sentence;
-//   - adds the CSRF header on POST, PATCH and DELETE (API.md section 1.3);
+//   - adds the CSRF header on POST, PATCH and DELETE;
 //   - tells the login hook about any 401 (see setUnauthorizedHandler).
 
 import { config } from '../config'

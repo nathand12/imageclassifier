@@ -12,7 +12,7 @@ function findPhoto(id: string): Photo | undefined {
   return userData(currentUserId()).photos.find((p) => String(p.id) === id)
 }
 
-// The "lead bird" of API.md 4.1: the first detection that is not REJECTED.
+// The "lead bird": the first detection that is not REJECTED.
 function summaryOf(photo: Photo): PhotoSummary {
   const live = photo.detections.filter((d) => d.review_status !== 'REJECTED')
   const lead = live[0]

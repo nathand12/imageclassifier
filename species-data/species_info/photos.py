@@ -1,0 +1,268 @@
+"""Pick up to four clear, openly licensed photos per species.
+
+Candidates come from iNaturalist (top-voted research-grade observations, adults first, and the
+taxon's curated photos) and, as a fallback, the species' Wikidata/Commons image. Only photos
+whose license allows commercial use and that carry a credit are considered (``web.photo_is_open``).
+
+With a model service URL, every candidate is run through the project's own detector and
+classifier (``POST /classify``). A photo counts as clear when the detector finds the bird at a
+useful size and the classifier names the right species with confidence: if the model cannot
+tell what it is, a person flicking through the field guide probably can't either. Results are
+cached in ``<cache>/photo_scores`` so a rebuild does not classify again.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import requests
+
+from species_info.http import Http
+from species_info.sources import web
+
+MAX_PHOTOS = 4  # photos kept per species
+MAX_CANDIDATES = 16  # photos scored per species at most
+GOOD_ENOUGH = 0.8  # stop scoring once MAX_PHOTOS photos reach this score
+MIN_SCORE = 0.35  # below this a photo is not used when the model is available
+MAX_PER_PHOTOGRAPHER = 2
+
+# iNaturalist annotation "Life Stage" (term 1) = "Adult" (value 2).
+ADULT = {"term_id": 1, "term_value_id": 2}
+# iNaturalist annotation "Sex" (term 9): Female (value 10), Male (value 11).
+MALE = {"term_id": 9, "term_value_id": 11}
+SEX = {10: "female", 11: "male"}
+# Observations annotated with any of these are skipped: (term, value) =
+# Alive or Dead: Dead; Life Stage: Juvenile, Egg; Evidence of Presence: anything but Organism.
+UNWANTED = {(17, 19), (1, 7), (1, 8)} | {(22, v) for v in (23, 25, 26, 27, 28, 30, 31, 35)}
+
+
+def _unwanted(obs: dict) -> bool:
+    return any(
+        (a.get("controlled_attribute_id"), a.get("controlled_value_id")) in UNWANTED
+        for a in obs.get("annotations") or []
+    )
+
+
+# --- candidates -------------------------------------------------------------------------------
+
+
+def _sex(obs: dict) -> str | None:
+    for a in obs.get("annotations") or []:
+        if a.get("controlled_attribute_id") == 9 and a.get("controlled_value_id") in SEX:
+            return SEX[a["controlled_value_id"]]
+    return None
+
+
+def observation_photos(http: Http, taxon_id: int, annotation: dict | None,
+                       order_by: str = "votes") -> list[dict]:
+    """The first photo of each research-grade observation with an open license.
+
+    ``annotation`` narrows the search, e.g. ADULT or MALE. ``order_by="votes"`` gives the most
+    faved photos (often the best, but also the oddest birds: leucistic, domestic, hybrids);
+    ``"observed_on"`` gives the latest ones, a typical cross-section. Each photo carries the
+    observation's sex annotation ("male", "female" or None).
+    """
+    params = {
+        "taxon_id": taxon_id,
+        "photo_license": web.INAT_OPEN_LICENSE_CODES,
+        "quality_grade": "research",
+        "photos": "true",
+        "order_by": order_by,
+        "per_page": 20,
+    }
+    if annotation:
+        params.update(annotation)
+    data = http.get_json(web.INAT_OBSERVATIONS, params)
+    out = []
+    for obs in data.get("results", []):
+        if _unwanted(obs):
+            continue
+        for photo in obs.get("photos") or []:
+            picked = web.inat_photo(photo)
+            if web.photo_is_open(picked):
+                out.append({**picked, "sex": _sex(obs)})
+                break  # the observer's lead photo only: one per observation
+    return out
+
+
+def candidates(http: Http, taxon_id: int | None, curated: list[dict],
+               default: dict | None, commons: dict | None) -> list[dict]:
+    """Open, credited candidate photos, best guesses first, without duplicates."""
+    pool: list[dict] = []
+    if taxon_id:
+        # Males first: the field guide leads with a male photo where it can. Recent rather
+        # than most-faved, so the lead photo shows a typical male, not an oddity.
+        pool += observation_photos(http, taxon_id, MALE, order_by="observed_on")[:6]
+        pool += observation_photos(http, taxon_id, ADULT)
+        pool += [p for p in curated if web.photo_is_open(p)]
+        if len(pool) < 8:
+            pool += observation_photos(http, taxon_id, None)
+    if web.photo_is_open(default):
+        pool.append(default)
+    if web.photo_is_open(commons):
+        pool.append(commons)
+    seen: set[str] = set()
+    out = []
+    for p in pool:
+        if p["url"] not in seen:
+            seen.add(p["url"])
+            out.append(p)
+    return out[:MAX_CANDIDATES]
+
+
+def thumb_url(photo: dict) -> str | None:
+    """A ~240 px version for cards: iNat "small", or a 250 px Commons thumbnail."""
+    url = photo.get("url") or ""
+    if photo.get("source") == "iNaturalist" and "/medium." in url:
+        return url.replace("/medium.", "/small.")
+    if "/thumb/" in url and re.search(r"/\d+px-", url):
+        return re.sub(r"/\d+px-", "/250px-", url)
+    return None
+
+
+# --- scoring ----------------------------------------------------------------------------------
+
+
+def score_result(result: dict, label: str) -> dict:
+    """How clearly a photo shows ``label``, from a /classify response. Score is 0 to 1.
+
+    The largest detected bird must be classified as ``label``; the score is the classifier's
+    confidence, scaled down when the bird is small in the frame, cut off at three or more
+    edges, or shares the photo with other birds.
+    """
+    birds = result.get("birds") or []
+    if not birds:
+        return {"score": 0.0, "reason": "no bird detected"}
+    width, height = result["image"]["width"], result["image"]["height"]
+
+    def area(b):
+        box = b["box"]
+        return max(0, box["x2"] - box["x1"]) * max(0, box["y2"] - box["y1"])
+
+    bird = max(birds, key=area)
+    top = (bird.get("top") or [{}])[0]
+    conf = float(top.get("confidence") or 0.0)
+    frac = area(bird) / max(1, width * height)
+    # How plainly a bird of any species is in view: the fallback when none is classified right.
+    visible = round(min(1.0, frac / 0.2) * float(bird.get("detector_confidence") or 0.0), 4)
+    if top.get("label") != label:
+        return {"score": 0.0, "visible": visible,
+                "reason": f"classified as {top.get('label')} ({conf:.2f})"}
+
+    size = min(1.0, max(0.0, (frac - 0.02) / 0.18))  # 2% of the frame -> 0, 20%+ -> 1
+    box = bird["box"]
+    margin = 2
+    edges = sum([box["x1"] <= margin, box["y1"] <= margin,
+                 box["x2"] >= width - margin, box["y2"] >= height - margin])
+    cut = 0.5 if edges >= 3 else 1.0
+    others = sum(1 for b in birds if b is not bird and b.get("detector_confidence", 0) >= 0.5)
+    crowd = 0.85 if others else 1.0
+    score = conf * size * cut * crowd
+    return {"score": round(score, 4), "visible": visible, "confidence": round(conf, 4),
+            "bird_frac": round(frac, 3),
+            "edges": edges, "other_birds": others}
+
+
+class PhotoScorer:
+    """Runs photos through the model service, with an on-disk cache of the results."""
+
+    def __init__(self, model_url: str, cache_dir: Path, user_agent: str, workers: int = 4):
+        self.model_url = model_url.rstrip("/")
+        self.cache_dir = Path(cache_dir) / "photo_scores"
+        self.workers = workers
+        self.session = requests.Session()
+        self.session.headers["User-Agent"] = user_agent
+        health = self.session.get(f"{self.model_url}/health", timeout=30).json()
+        if health.get("status") != "ok":
+            raise RuntimeError(f"Model service is not ready: {health}")
+        self.model_version = health.get("model_version")
+        self.classified = 0
+
+    def _classify(self, url: str) -> dict | None:
+        key = hashlib.sha1(f"{self.model_version}\n{url}".encode()).hexdigest()
+        path = self.cache_dir / f"{key}.json"
+        if path.exists():
+            return json.loads(path.read_text(encoding="utf-8"))
+        try:
+            img = self.session.get(url, timeout=60)
+            img.raise_for_status()
+            kind = "image/png" if url.lower().endswith(".png") else "image/jpeg"
+            resp = self.session.post(f"{self.model_url}/classify", timeout=180,
+                                     files={"image": ("photo", img.content, kind)})
+            resp.raise_for_status()
+            result = resp.json()
+        except requests.RequestException as exc:
+            print(f"    skipped {url}: {exc}", flush=True)
+            return None
+        self.classified += 1
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(result), encoding="utf-8")
+        return result
+
+    def score(self, photos: list[dict], label: str) -> list[tuple[dict, dict]]:
+        """(photo, score) pairs, scored in batches until enough clear photos are found."""
+        scored: list[tuple[dict, dict]] = []
+        with ThreadPoolExecutor(self.workers) as pool:
+            for i in range(0, len(photos), self.workers):
+                batch = photos[i : i + self.workers]
+                results = pool.map(lambda p: self._classify(p["url"]), batch)
+                for photo, result in zip(batch, results, strict=True):
+                    if result is not None:
+                        scored.append((photo, score_result(result, label)))
+                if sum(s["score"] >= GOOD_ENOUGH for _, s in scored) >= MAX_PHOTOS:
+                    break
+        return scored
+
+
+def choose(scored: list[tuple[dict, dict]]) -> list[dict]:
+    """Best photos first, at most MAX_PER_PHOTOGRAPHER from one person.
+
+    The clearest male photo, when there is one, always comes first.
+    """
+    ranked = sorted((pair for pair in scored if pair[1]["score"] >= MIN_SCORE),
+                    key=lambda pair: -pair[1]["score"])
+    males = [pair for pair in ranked if pair[0].get("sex") == "male"]
+    if males:
+        ranked.remove(males[0])
+        ranked.insert(0, males[0])
+    out: list[dict] = []
+    per_person: dict[str, int] = {}
+    for photo, _ in ranked:
+        person = _photographer(photo.get("credit"))
+        if per_person.get(person, 0) >= MAX_PER_PHOTOGRAPHER:
+            continue
+        per_person[person] = per_person.get(person, 0) + 1
+        out.append(photo)
+        if len(out) == MAX_PHOTOS:
+            break
+    return out
+
+
+def most_visible(scored: list[tuple[dict, dict]]) -> list[dict]:
+    """Fallback when the model can't confirm the species in any photo: the clearest bird."""
+    seen = [pair for pair in scored if pair[1].get("visible", 0) > 0]
+    return [max(seen, key=lambda pair: pair[1]["visible"])[0]] if seen else []
+
+
+def _photographer(credit: str | None) -> str:
+    """"(c) Jane Doe, some rights reserved (CC BY)" -> "jane doe"."""
+    text = re.sub(r"^\(c\)\s*", "", (credit or "").strip(), flags=re.I)
+    return text.split(",", 1)[0].strip().lower()
+
+
+def finish(photo: dict) -> dict:
+    """The record shape: url, thumb_url, page, license, credit, source."""
+    return {
+        "url": photo["url"],
+        "thumb_url": thumb_url(photo),
+        "page": photo.get("page"),
+        "license": photo.get("license"),
+        # Public-domain files may have no author on record; credit the source instead.
+        "credit": photo.get("credit") or f"Public domain, via {photo.get('source')}",
+        "source": photo.get("source"),
+        "sex": photo.get("sex"),  # from the iNaturalist annotation: "male", "female" or None
+    }

@@ -42,6 +42,20 @@ class SpeciesAndSightingApiTest extends ApiTestBase {
     }
 
     @Test
+    void birdListCarriesTheFirstPhotoOfEachBird() throws Exception {
+        TestClient client = signedInClient("ann");
+        // Every summary has a "photo" key: an object with a url, or null for birds without a photo.
+        client.get("/api/birds?q=American Robin&limit=5")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].photo").exists())
+                .andExpect(jsonPath("$.items[0].photo.url").isNotEmpty())
+                .andExpect(jsonPath("$.items[0].photo.license").isNotEmpty());
+        // The bird record keeps its media block, with the photos when the data has them.
+        client.get("/api/birds/turdus_migratorius")
+                .andExpect(jsonPath("$.media.image_url").exists());
+    }
+
+    @Test
     void unknownBirdIs404() throws Exception {
         signedInClient("ann").get("/api/birds/no_such_bird")
                 .andExpect(status().isNotFound())

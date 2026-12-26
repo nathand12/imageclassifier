@@ -2,7 +2,7 @@ package com.example.imageclassifier.dto;
 
 import java.util.List;
 
-/** What the model service answers to POST /classify (API.md section 7). */
+/** What the model service answers to POST /classify. */
 public record ClassifyResponse(String modelVersion, Size image, List<Bird> birds) {
 
     public record Size(int width, int height) {}

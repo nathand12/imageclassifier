@@ -2,7 +2,6 @@
 # no photos, training data, personal config or pi files.
 *
 !pyproject.toml
-!README.md
 !configs/default.toml
 !src/
 !docker/requirements.txt

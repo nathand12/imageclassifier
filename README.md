@@ -52,11 +52,9 @@ flowchart LR
   to the model, review of each detection (confirm, correct, reject, undo), sightings, and the species
   catalogue. Flyway manages the schema.
 - **Model** (`image-classifier-model/`): detection, cropping, classification and calibration, plus the
-  full training pipeline. [MODEL_CARD.md](image-classifier-model/MODEL_CARD.md) has the results and
-  [ARCHITECTURE.md](image-classifier-model/ARCHITECTURE.md) the design decisions.
+  full training pipeline.
 - **Species data** (`species-data/`): builds one record per species (size, colors, habitat, range,
   diet, population trend, conservation status, photo) by joining open datasets. Every value keeps its source.
-- **API contract**: [docs/API.md](docs/API.md) defines every request and response between the parts.
 
 ## Model results
 
@@ -80,8 +78,7 @@ docker compose up -d --build  # then open http://localhost:8080
 ```
 
 On a machine without an NVIDIA GPU, delete the `deploy:` block of the `model` service in
-`docker-compose.yaml`. To run each part from source, see [backend/README.md](backend/README.md),
-[frontend/README.md](frontend/README.md) and [image-classifier-model/SERVICE.md](image-classifier-model/SERVICE.md).
+`docker-compose.yaml`.
 
 ## Tests
 

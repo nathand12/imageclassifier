@@ -109,6 +109,34 @@ const CC0_PHOTO: Bird = {
     image_license: 'cc0',
     image_credit: 'Test Photographer',
     image_source: 'Example Source',
+    photos: [
+      {
+        url: TEST_PHOTO_URL,
+        thumb_url: TEST_PHOTO_URL,
+        page: 'https://example.com/test-photo',
+        license: 'cc0',
+        credit: 'Test Photographer',
+        source: 'Example Source',
+      },
+      {
+        url: TEST_PHOTO_URL,
+        thumb_url: null,
+        page: 'https://example.com/test-photo-2',
+        license: 'CC BY-SA 4.0',
+        credit: '(c) Second Photographer, some rights reserved (CC BY-SA)',
+        source: 'Wikimedia Commons',
+        sex: 'male',
+      },
+      {
+        // Not allowed (non-commercial): the page must leave it out.
+        url: TEST_PHOTO_URL,
+        thumb_url: null,
+        page: 'https://example.com/test-photo-3',
+        license: 'cc-by-nc',
+        credit: '(c) Third Photographer (CC BY-NC)',
+        source: 'iNaturalist',
+      },
+    ],
   },
 }
 
@@ -173,6 +201,19 @@ export function findBird(id: string): Bird | undefined {
   return ALL_BIRDS.find((bird) => bird.id === id)
 }
 
+// The old single image_* photo as a BirdPhoto, or null.
+function singlePhoto(media: Bird['media']): BirdSummary['photo'] {
+  if (!media.image_url) return null
+  return {
+    url: media.image_url,
+    thumb_url: null,
+    page: media.image_page,
+    license: media.image_license,
+    credit: media.image_credit,
+    source: media.image_source,
+  }
+}
+
 export function toSummary(bird: Bird): BirdSummary {
   return {
     id: bird.id,
@@ -181,5 +222,6 @@ export function toSummary(bird: Bird): BirdSummary {
     family_common: bird.taxonomy.family_common,
     habitat_primary: bird.habitat.primary,
     colors: bird.appearance.colors ?? { primary: [], accent: [] },
+    photo: bird.media.photos?.[0] ?? singlePhoto(bird.media),
   }
 }

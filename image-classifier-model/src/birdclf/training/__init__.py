@@ -8,6 +8,6 @@
     wise, leakage             WiSE-FT weight blending; pretraining-overlap check
     detcheck, nobird_train    detector check set; the trained not-a-bird check
 
-Inputs and results live in `training/` at the project root (see training/README.md). The
+Inputs and results live in `training/` at the project root. The
 finished model is written to `models/`, where classification picks it up.
 """

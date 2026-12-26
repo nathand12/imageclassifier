@@ -1,5 +1,6 @@
 package com.example.imageclassifier.repository;
 
+import com.example.imageclassifier.dto.BirdPhotoDto;
 import com.example.imageclassifier.dto.BirdSummaryDto;
 import com.example.imageclassifier.dto.ColorsDto;
 import com.example.imageclassifier.model.SpeciesInfo;
@@ -75,7 +76,16 @@ public class SpeciesRepository {
     public List<BirdSummaryDto> searchBirds(String q, String habitat, int limit, long offset) {
         return jdbc.sql("""
                         select id, common_name, scientific_name, family_common, habitat_primary,
-                               cast(colors as text) as colors
+                               cast(colors as text) as colors,
+                               cast(coalesce(data #> '{media,photos,0}',
+                                   case when data #>> '{media,image_url}' is not null then jsonb_build_object(
+                                       'url', data #>> '{media,image_url}',
+                                       'thumb_url', null,
+                                       'page', data #>> '{media,image_page}',
+                                       'license', data #>> '{media,image_license}',
+                                       'credit', data #>> '{media,image_credit}',
+                                       'source', data #>> '{media,image_source}',
+                                       'sex', null) end) as text) as photo
                         from species where %s
                         order by common_name, id
                         limit :limit offset :offset""".formatted(FILTER))
@@ -84,7 +94,7 @@ public class SpeciesRepository {
                 .param("offset", offset)
                 .query((rs, row) -> new BirdSummaryDto(rs.getString("id"), rs.getString("common_name"),
                         rs.getString("scientific_name"), rs.getString("family_common"),
-                        rs.getString("habitat_primary"), readColors(rs.getString("colors"))))
+                        rs.getString("habitat_primary"), readColors(rs.getString("colors")), readPhoto(rs.getString("photo"))))
                 .list();
     }
 
@@ -152,6 +162,18 @@ public class SpeciesRepository {
             return json.readValue(colorsJson, ColorsDto.class);
         } catch (RuntimeException e) {
             return ColorsDto.empty();
+        }
+    }
+
+    /** The photo JSON from the list query; null when the bird has no photo (or the JSON is unreadable). */
+    BirdPhotoDto readPhoto(String photoJson) {
+        if (photoJson == null) {
+            return null;
+        }
+        try {
+            return json.readValue(photoJson, BirdPhotoDto.class);
+        } catch (RuntimeException e) {
+            return null;
         }
     }
 }

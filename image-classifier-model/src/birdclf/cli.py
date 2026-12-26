@@ -16,7 +16,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="birdclf",
         description="Bird species classifier for personal photos.",
         epilog="classify: setup, predict, filter, batch, report, pipeline\n"
-        "training (see training/README.md): fetch, prepare, check, build-testset, bakeoff, "
+        "training: fetch, prepare, check, build-testset, bakeoff, "
         "train, evaluate, wise, leakage, detcheck",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

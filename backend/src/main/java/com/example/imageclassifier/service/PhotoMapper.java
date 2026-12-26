@@ -28,7 +28,7 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Turns database rows into the JSON shapes of API.md. It loads the detections of many photos
+ * Turns database rows into the JSON shapes the API returns. It loads the detections of many photos
  * with one query and the species details with one more, so a list of 100 photos stays quick.
  */
 @Component

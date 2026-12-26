@@ -7,6 +7,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
+from species_info import photos
 from species_info import text as tx
 from species_info.http import Http
 from species_info.names import label_to_scientific
@@ -68,8 +69,10 @@ def _dedupe(names) -> list[str]:
 
 
 class Builder:
-    def __init__(self, http: Http, overrides: dict[str, dict], common_names: dict[str, str]):
+    def __init__(self, http: Http, overrides: dict[str, dict], common_names: dict[str, str],
+                 scorer: photos.PhotoScorer | None = None):
         self.http = http
+        self.scorer = scorer
         self.overrides = overrides
         self.common_names = common_names
         print("Loading bulk datasets ...", flush=True)
@@ -79,6 +82,11 @@ class Builder:
         self.bbs = bulk.BreedingBirdSurvey(http)
         self.amniote = bulk.Amniote(http)
 
+    def _common_guess(self, label: str) -> str | None:
+        """English name before iNaturalist is consulted: eBird's, else the classifier's."""
+        ebird = self.ebird.lookup([label_to_scientific(label)], self.common_names.get(label))
+        return (ebird or {}).get("comName") or self.common_names.get(label)
+
     # -- per-source lookups ------------------------------------------------------------------
 
     def fetch_web(self, labels: list[str]) -> dict[str, dict]:
@@ -87,7 +95,7 @@ class Builder:
         print(f"iNaturalist taxa for {len(labels)} species (~1 request/s) ...", flush=True)
         for i, label in enumerate(labels, 1):
             sci = self.overrides.get(label, {}).get("inaturalist") or label_to_scientific(label)
-            taxon = web.inat_taxon(self.http, sci)
+            taxon = web.inat_taxon(self.http, sci, self._common_guess(label))
             found[label]["inat"] = web.inat_fields(taxon) if taxon else None
             if i % 50 == 0 or i == len(labels):
                 print(f"  {i}/{len(labels)}", flush=True)
@@ -121,6 +129,8 @@ class Builder:
             if i % 100 == 0 or i == len(labels):
                 print(f"  {i}/{len(labels)}", flush=True)
 
+        self._pick_photos(labels, found)
+
         print("Commons range-map licenses ...", flush=True)
         files = [(found[label]["wikidata"] or {}).get("range_map_file") for label in labels]
         commons = web.commons_file_info(self.http, [f for f in files if f])
@@ -128,6 +138,52 @@ class Builder:
             file = (found[label]["wikidata"] or {}).get("range_map_file")
             found[label]["range_map"] = commons.get(file) if file else None
         return found
+
+    def _pick_photos(self, labels: list[str], found: dict[str, dict]) -> None:
+        """Up to four clear, openly licensed, credited photos per species: found[label]["photos"].
+
+        Candidates: top-voted research-grade iNaturalist observations (adults first), the
+        taxon's curated photos, its default photo, then the Wikidata/Commons image. With a
+        scorer (the model service) they are ranked by how clearly the model sees the species;
+        without one they are kept in candidate order.
+        """
+        print("Photos with an open license ...", flush=True)
+
+        def taxon_id(label):
+            return (found[label]["inat"] or {}).get("id")
+
+        curated = web.inat_taxon_photos(self.http, [taxon_id(lb) for lb in labels if taxon_id(lb)])
+        files = {lb: (found[lb]["wikidata"] or {}).get("image_file") for lb in labels}
+        commons = web.commons_file_info(self.http, [f for f in files.values() if f],
+                                        thumb_width=500)
+
+        stats = Counter()
+        for i, label in enumerate(labels, 1):
+            pick = commons.get(files[label]) if files[label] else None
+            pool = photos.candidates(
+                self.http, taxon_id(label), curated.get(taxon_id(label), []),
+                (found[label]["inat"] or {}).get("photo"),
+                {**pick, "source": "Wikimedia Commons"} if pick else None,
+            )
+            if self.scorer and pool:
+                scored = self.scorer.score(pool, label)
+                chosen = photos.choose(scored)
+                if not chosen:
+                    stats["species not confirmed by the model (kept the clearest bird)"] += 1
+                    print(f"    model could not confirm {label}", flush=True)
+                    chosen = photos.most_visible(scored) or pool[:1]
+            else:
+                chosen = pool[: photos.MAX_PHOTOS]
+            found[label]["photos"] = [photos.finish(p) for p in chosen]
+            stats[f"{len(chosen)} photos"] += 1
+            if i % 25 == 0 or i == len(labels):
+                done = f", {self.scorer.classified} classified" if self.scorer else ""
+                print(f"  {i}/{len(labels)}{done}", flush=True)
+        for key, n in sorted(stats.items()):
+            print(f"  {key}: {n}", flush=True)
+        missing = [lb for lb in labels if not found[lb]["photos"]]
+        if missing:
+            print(f"  missing a photo: {', '.join(missing)}", flush=True)
 
     # -- assembly ----------------------------------------------------------------------------
 
@@ -175,7 +231,8 @@ class Builder:
             sizes["length_cm"] = None
         range_summary = tx.first_sentences(range_text, 2)
 
-        photo = inat.get("photo")
+        gallery = webdata.get("photos") or []
+        photo = gallery[0] if gallery else None
         range_map = webdata.get("range_map")
         genus = sci.split(" ", 1)[0]
 
@@ -265,11 +322,12 @@ class Builder:
                 "image_page": (photo or {}).get("page"),
                 "image_license": (photo or {}).get("license"),
                 "image_credit": (photo or {}).get("credit"),
-                "image_source": "iNaturalist" if photo else None,
+                "image_source": (photo or {}).get("source"),
+                "photos": gallery,
             },
         }
         rec["sources"] = self._sources(rec, ebird, avonet_row, call_row, bbs_row, amn_row,
-                                       inat, wd, article)
+                                       inat, wd, article, gallery)
         notes = []
         if ov.get("split_from") and av.get("name") == ov["split_from"]:
             notes.append(
@@ -294,7 +352,7 @@ class Builder:
         return rec
 
     @staticmethod
-    def _sources(rec, ebird, avonet_row, call_row, bbs_row, amn_row, inat, wd, article):
+    def _sources(rec, ebird, avonet_row, call_row, bbs_row, amn_row, inat, wd, article, gallery):
         used = []
 
         def add(key, used_for, url=None, **extra):
@@ -318,10 +376,14 @@ class Builder:
             add("amniote", ["ecology.clutch_size", "ecology.egg_mass_g", "ecology.incubation_days",
                             "ecology.fledging_days", "ecology.max_lifespan_years"])
         if inat:
-            add("inaturalist", ["external_ids.inaturalist_taxon", "media"],
+            inat_photo = any(p.get("source") == "iNaturalist" for p in gallery)
+            add("inaturalist",
+                ["external_ids.inaturalist_taxon"] + (["media"] if inat_photo else []),
                 f"https://www.inaturalist.org/taxa/{inat['id']}")
         if wd:
-            add("wikidata", ["conservation", "range.range_map"],
+            commons_photo = any(p.get("source") == "Wikimedia Commons" for p in gallery)
+            add("wikidata",
+                ["conservation", "range.range_map"] + (["media"] if commons_photo else []),
                 f"https://www.wikidata.org/wiki/{wd['qid']}")
         if article:
             add("wikipedia", ["appearance", "size.length_cm", "size.wingspan_cm",
@@ -353,7 +415,8 @@ COVERAGE_FIELDS = {
     "Max lifespan (Amniote)": lambda r: r["ecology"]["max_lifespan_years"],
     "IUCN status (Wikidata)": lambda r: r["conservation"]["iucn_status"],
     "Range map (Commons)": lambda r: r["range"]["range_map"],
-    "Photo (iNaturalist)": lambda r: r["media"]["image_url"],
+    "Photo, open license (iNaturalist or Commons)": lambda r: r["media"]["image_url"],
+    "Two or more photos": lambda r: len(r["media"]["photos"]) >= 2,
 }
 
 
@@ -363,7 +426,7 @@ def coverage_report(records: list[dict]) -> str:
         "# Species data coverage",
         "",
         f"Generated {dt.date.today().isoformat()} for {n} classifier species.",
-        "Regenerate with `python -m species_info` (see README.md).",
+        "Regenerate with `python -m species_info`.",
         "",
         "| Field | Species with data | % |",
         "|---|---:|---:|",
@@ -377,7 +440,7 @@ def coverage_report(records: list[dict]) -> str:
     lines += ["", "## AVONET primary habitat", "", "| Habitat | Species |", "|---|---:|"]
     lines += [f"| {h} | {c} |" for h, c in habitats.most_common()]
     lines += ["", "## Species missing a key source", "",
-              "Add a name to `overrides.json` to fix a taxonomy mismatch (see README.md).", ""]
+              "Add a name to `overrides.json` to fix a taxonomy mismatch.", ""]
     for name in ("eBird taxonomy", "Mass (AVONET)", "Wikipedia article",
                  "Population estimate (Callaghan)", "Population trend (BBS)"):
         labels = missing[name]

@@ -17,7 +17,7 @@ export function BirdStickerCard({ bird }: Props) {
         {bird.familyCommon && <span className={styles.family}>{bird.familyCommon}</span>}
       </div>
       {/* key: a new bird gets a fresh photo box, so an earlier load error is forgotten */}
-      <BirdPhoto key={bird.id} photo={bird.photo} commonName={bird.commonName} />
+      <BirdPhoto key={bird.id} photos={bird.photos} commonName={bird.commonName} />
       <h2 className={styles.name}>{bird.commonName}</h2>
       {bird.scientificName !== bird.commonName && (
         <HandwrittenText as="p" italic size="lg">

@@ -1,4 +1,4 @@
-"""The JSON shapes the service sends back (see docs/API.md section 7)."""
+"""The JSON shapes the service sends back to the backend."""
 
 from pydantic import BaseModel
 

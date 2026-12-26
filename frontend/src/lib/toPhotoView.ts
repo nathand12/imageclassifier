@@ -64,7 +64,7 @@ export function toPhotoView(photo: Photo): PhotoView {
   }
 }
 
-// The status word on a My photos card, in this order (API.md 4.1):
+// The status word on a My photos card, in this order:
 // 1 not CLASSIFIED -> "Didn't finish"; 2 no birds -> "No bird";
 // 3 lead bird UNREVIEWED -> "Needs review"; 4 otherwise "Spotted".
 export function getStatusWord(summary: PhotoSummary): PhotoStatusWord {

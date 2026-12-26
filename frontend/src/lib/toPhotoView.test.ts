@@ -54,7 +54,7 @@ describe('toPhotoView', () => {
 })
 
 describe('status word', () => {
-  it('follows the rule of API.md 4.1 in order', () => {
+  it('applies the status rules in order', () => {
     expect(getStatusWord(summary({ status: 'FAILED', bird_count: 0 }))).toBe("Didn't finish")
     expect(getStatusWord(summary({ bird_count: 0, review_status: null }))).toBe('No bird')
     expect(getStatusWord(summary({}))).toBe('Needs review')

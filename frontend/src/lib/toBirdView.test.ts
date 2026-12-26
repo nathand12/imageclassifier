@@ -71,4 +71,21 @@ describe('toBirdView', () => {
     expect(view.photo?.credit).toBe('Test Photographer')
     expect(view.photo?.licenseLabel).toBe('CC0 (public domain)')
   })
+
+  it('keeps only the allowed photos, best first, with a thumbnail when given', () => {
+    const view = toBirdView(TEST_BIRDS.find((b) => b.id === 'test_cc0_photo_bird')!)
+    expect(view.photos).toHaveLength(2) // the cc-by-nc one is left out
+    expect(view.photos[0].thumbUrl).toBeDefined()
+    expect(view.photos[1].thumbUrl).toBeUndefined()
+    expect(view.photos[1].licenseLabel).toBe('CC BY-SA')
+    expect(view.photos[1].licenseUrl).toBe('https://creativecommons.org/licenses/by-sa/4.0/')
+  })
+
+  it('falls back to the image_* fields when the record has no photos list', () => {
+    const base = TEST_BIRDS.find((b) => b.id === 'test_cc0_photo_bird')!
+    const old = { ...base, media: { ...base.media, photos: undefined } }
+    const view = toBirdView(old)
+    expect(view.photos).toHaveLength(1)
+    expect(view.photos[0].credit).toBe('Test Photographer')
+  })
 })

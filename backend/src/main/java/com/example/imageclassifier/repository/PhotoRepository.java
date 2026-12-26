@@ -24,7 +24,7 @@ public interface PhotoRepository extends JpaRepository<Photo, Long> {
     int updateThumbPath(@Param("id") Long id, @Param("thumbPath") String thumbPath);
 
     /**
-     * The My photos list. show is "all", "review", "spotted" or "nobird" (see API.md 4.2);
+     * The My photos list. show is "all", "review", "spotted" or "nobird";
      * species is a species id, or "" for no species filter. Newest upload first.
      */
     @Query("""

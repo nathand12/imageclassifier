@@ -23,11 +23,13 @@ export type HabitatView = {
 // A picture with its credit. Used for the bird photo and the range map.
 export type CreditedImage = {
   url: string
+  thumbUrl?: string // small version for cards and thumbnails
   pageUrl: string | null // where the image lives (the source link)
   credit: string | null // "(c) Jane Doe"
   source: string | null // "iNaturalist"
   licenseLabel: string // "CC0 (public domain)", "CC BY"
   licenseUrl: string | null // Creative Commons page, only when the data gives the version
+  sex?: 'male' | 'female' // only for bird photos tagged with the sex
 }
 
 export type PlumageRow = { label: 'Adult' | 'Male' | 'Female' | 'Juvenile'; text: string }
@@ -43,7 +45,8 @@ export type BirdView = {
   familyCommon: string | null
   colorKey: ColorKeyItem[] // known color names only, primary first, no duplicates
   theme: BirdTheme
-  photo: CreditedImage | null // null unless the license is allowed
+  photo: CreditedImage | null // the first of `photos`; null unless the license is allowed
+  photos: CreditedImage[] // every photo that may be shown, best first
 
   fieldMarks: string[] // first letter capitalized
   plumage: PlumageRow[] // only the ones with text
@@ -117,7 +120,7 @@ export type PhotoView = {
   detections: DetectionView[]
 }
 
-// The status word on a My photos card (API.md 4.1).
+// The status word on a My photos card.
 export type PhotoStatusWord = 'Spotted' | 'Needs review' | 'No bird' | "Didn't finish"
 
 // One card on My photos.

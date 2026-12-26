@@ -1,4 +1,4 @@
-// Raw shapes of the backend API. They mirror docs/API.md and the records in
+// Raw shapes of the backend API. They mirror the records in
 // species-data/output/species_info.json. Only src/api and src/lib read these;
 // components get display types from types/view.ts.
 
@@ -14,7 +14,7 @@ export type User = { id: number; username: string; email: string }
 // A page of a list. next_cursor is null on the last page.
 export type Page<T> = { items: T[]; total: number; next_cursor: string | null }
 
-// Spring's ProblemDetail error body (API.md 1.4).
+// Spring's ProblemDetail error body.
 export type ProblemDetail = {
   type?: string
   title?: string
@@ -142,9 +142,22 @@ export type Bird = {
     image_license: string | null // "cc-by-nc"
     image_credit: string | null
     image_source: string | null // "iNaturalist"
+    // 0-4 photos, best first (the image_* fields equal photos[0]). Older data has no such list.
+    photos?: BirdPhoto[]
   }
   sources: Source[]
   meta: { schema_version: string; matched_names: Record<string, string> }
+}
+
+// One licensed photo of a bird.
+export type BirdPhoto = {
+  url: string // ~500 px
+  thumb_url: string | null // ~240 px
+  page: string | null
+  license: string | null // "cc-by", "CC BY-SA 4.0"
+  credit: string | null
+  source: string | null // "iNaturalist", "Wikimedia Commons"
+  sex?: 'male' | 'female' | null // from the iNaturalist annotation, when someone tagged it
 }
 
 // GET /api/birds returns this smaller shape.
@@ -155,6 +168,7 @@ export type BirdSummary = {
   family_common: string
   habitat_primary: string | null
   colors: BirdColors
+  photo: BirdPhoto | null // the first photo, null when the bird has none
 }
 
 export type BirdListResponse = Page<BirdSummary>

@@ -1,7 +1,7 @@
 // Raw Bird (API) -> BirdView (what the bird page shows). Spec sections 4.3 and 8.
 // Missing data becomes null or an empty array, so the cards can hide those rows.
 
-import type { Bird, ImageCredit } from '../types/api'
+import type { Bird, BirdPhoto, ImageCredit } from '../types/api'
 import type { BirdView, CreditedImage, PlumageRow } from '../types/view'
 import { getBirdTheme, getColorKey } from './colors'
 import {
@@ -45,16 +45,38 @@ function toRangeMap(map: ImageCredit | null): CreditedImage | null {
   }
 }
 
-function toPhoto(media: Bird['media']): CreditedImage | null {
-  if (!media.image_url || !canShowImage(media.image_license, media.image_credit)) return null
+// One photo, or null when its license is not allowed (or it has no address).
+export function toCreditedPhoto(photo: BirdPhoto | null | undefined): CreditedImage | null {
+  if (!photo || !photo.url || !canShowImage(photo.license, photo.credit)) return null
   return {
-    url: media.image_url,
-    pageUrl: textOrNull(media.image_page),
-    credit: textOrNull(media.image_credit),
-    source: textOrNull(media.image_source),
-    licenseLabel: licenseLabel(media.image_license ?? ''),
-    licenseUrl: licenseUrl(media.image_license ?? ''),
+    url: photo.url,
+    thumbUrl: textOrNull(photo.thumb_url) ?? undefined,
+    pageUrl: textOrNull(photo.page),
+    credit: textOrNull(photo.credit),
+    source: textOrNull(photo.source),
+    licenseLabel: licenseLabel(photo.license ?? ''),
+    licenseUrl: licenseUrl(photo.license ?? ''),
+    ...(photo.sex === 'male' || photo.sex === 'female' ? { sex: photo.sex } : {}),
   }
+}
+
+// The photos of a bird that may be shown. Data without a `photos` list uses the single image_* photo.
+function toPhotos(media: Bird['media']): CreditedImage[] {
+  const list: BirdPhoto[] = media.photos?.length
+    ? media.photos
+    : media.image_url
+      ? [
+          {
+            url: media.image_url,
+            thumb_url: null,
+            page: media.image_page,
+            license: media.image_license,
+            credit: media.image_credit,
+            source: media.image_source,
+          },
+        ]
+      : []
+  return list.map(toCreditedPhoto).filter((photo): photo is CreditedImage => photo !== null)
 }
 
 function toPlumage(plumage: Bird['appearance']['plumage']): PlumageRow[] {
@@ -96,6 +118,7 @@ function toConservation(conservation: Bird['conservation']): string | null {
 
 export function toBirdView(bird: Bird): BirdView {
   const colors = bird.appearance.colors
+  const photos = toPhotos(bird.media)
   const habitat = getHabitat(bird.habitat.primary, bird.habitat.density)
   const taxonomy = [bird.taxonomy.order, bird.taxonomy.family, bird.taxonomy.genus].filter(Boolean)
 
@@ -106,7 +129,8 @@ export function toBirdView(bird: Bird): BirdView {
     familyCommon: textOrNull(bird.taxonomy.family_common),
     colorKey: getColorKey(colors),
     theme: getBirdTheme(colors),
-    photo: toPhoto(bird.media),
+    photo: photos[0] ?? null,
+    photos,
 
     fieldMarks: bird.appearance.field_marks.filter((mark) => mark.trim()).map(capitalizeFirst),
     plumage: toPlumage(bird.appearance.plumage),

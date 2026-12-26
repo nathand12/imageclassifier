@@ -1,4 +1,4 @@
-// Bird endpoints (API.md section 5).
+// Bird endpoints.
 
 import type { Bird, BirdListResponse } from '../types/api'
 import { request } from './http'

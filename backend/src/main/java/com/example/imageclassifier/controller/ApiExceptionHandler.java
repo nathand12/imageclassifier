@@ -23,7 +23,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import org.springframework.http.converter.HttpMessageNotReadableException;
 
 /**
- * The one place where every error becomes the JSON error body of API.md section 1.4
+ * The one place where every error becomes the JSON error body
  * (Spring's ProblemDetail, with an extra "fields" list on validation errors).
  *
  * It extends Spring's ResponseEntityExceptionHandler, which already handles the common web

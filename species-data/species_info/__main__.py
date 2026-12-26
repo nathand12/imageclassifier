@@ -14,6 +14,7 @@ from pathlib import Path
 
 from species_info.build import Builder, write_outputs
 from species_info.http import DEFAULT_USER_AGENT, Http
+from species_info.photos import PhotoScorer
 
 ROOT = Path(__file__).resolve().parent.parent
 CLASSIFIER_COMMON_NAMES = ROOT.parent / "image-classifier-model" / "models" / "common_names.json"
@@ -32,6 +33,9 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--only", nargs="+", metavar="LABEL", help="build just these labels")
     ap.add_argument("--limit", type=int, help="build only the first N labels")
     ap.add_argument("--refresh", action="store_true", help="ignore cached API responses")
+    ap.add_argument("--model-url", metavar="URL",
+                    help="bird model service (e.g. http://localhost:8100): rank photos by how "
+                         "clearly the model sees the species; without it photos are unranked")
     ap.add_argument("--user-agent", default=DEFAULT_USER_AGENT,
                     help="HTTP User-Agent; Wikimedia asks for a way to contact you")
     args = ap.parse_args(argv)
@@ -56,7 +60,8 @@ def main(argv: list[str] | None = None) -> None:
 
     start = time.monotonic()
     http = Http(args.cache, user_agent=args.user_agent, refresh=args.refresh)
-    builder = Builder(http, overrides, common_names)
+    scorer = PhotoScorer(args.model_url, args.cache, args.user_agent) if args.model_url else None
+    builder = Builder(http, overrides, common_names, scorer)
     webdata = builder.fetch_web(labels)
     records = [builder.record(label, webdata[label]) for label in labels]
     path = write_outputs(records, args.out)

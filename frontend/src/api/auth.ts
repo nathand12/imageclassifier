@@ -1,4 +1,4 @@
-// Auth endpoints (API.md section 3).
+// Auth endpoints.
 
 import type { CsrfResponse, LoginRequest, RegisterRequest, User } from '../types/api'
 import { fetchCsrfToken, request } from './http'

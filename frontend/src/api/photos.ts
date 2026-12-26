@@ -1,4 +1,4 @@
-// Photo endpoints (API.md section 4).
+// Photo endpoints.
 
 import type {
   Detection,

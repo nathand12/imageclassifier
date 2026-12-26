@@ -4,7 +4,7 @@ Move a folder? Change it here only -- everything else imports these names.
 
 Classification needs only `models/` (plus `configs/`); `data/samples/` holds example photos and
 `outputs/` what each run writes. Everything used only to build and measure the model lives in
-`training/`: its data, checkpoints and results (see training/README.md).
+`training/`: its data, checkpoints and results.
 """
 
 import os
@@ -27,7 +27,7 @@ COMMON_NAMES = MODELS / "common_names.json"  # species label -> common name
 HF_CACHE = MODELS / "hf-cache"  # Hugging Face downloads (BioCLIP 2, DFN2B; EVA-02 for bakeoff)
 SAMPLES = ROOT / "data" / "samples"  # your own photos, default input for `predict`
 
-# --- training only (gitignored data; see training/README.md) ---
+# --- training only (gitignored data) ---
 TRAINING = ROOT / "training"
 TRAINING_DATA = TRAINING / "data"
 TRAINING_MODELS = TRAINING / "models"  # checkpoints, probes, backups, the v0.2 model
