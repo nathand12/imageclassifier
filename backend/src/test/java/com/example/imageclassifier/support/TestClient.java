@@ -3,7 +3,6 @@ package com.example.imageclassifier.support;
 import jakarta.servlet.http.Cookie;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -13,7 +12,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Plays the part of a browser: it keeps the session and the XSRF-TOKEN cookie between
+ * Plays the part of a browser: it keeps the SESSION and the XSRF-TOKEN cookie between
  * requests and sends the CSRF header on every POST, PATCH and DELETE, the way the
  * frontend does. One TestClient is one browser.
  */
@@ -21,7 +20,7 @@ public class TestClient {
 
     private final MockMvc mvc;
     private final JsonMapper json;
-    private MockHttpSession session;
+    private String session; // the SESSION cookie
     private String xsrfToken;
 
     public TestClient(MockMvc mvc, JsonMapper json) {
@@ -54,6 +53,16 @@ public class TestClient {
     public ResultActions upload(String fileName, String contentType, byte[] bytes) throws Exception {
         return send(MockMvcRequestBuilders.multipart("/api/photos")
                 .file(new MockMultipartFile("file", fileName, contentType, bytes)), true);
+    }
+
+    /** Uploads with extra form fields, given as name, value, name, value. */
+    public ResultActions uploadWith(String fileName, byte[] bytes, String... fields) throws Exception {
+        var request = MockMvcRequestBuilders.multipart("/api/photos")
+                .file(new MockMultipartFile("file", fileName, "image/jpeg", bytes));
+        for (int i = 0; i < fields.length; i += 2) {
+            request.param(fields[i], fields[i + 1]);
+        }
+        return send(request, true);
     }
 
     /** A multipart request that has no "file" part. */
@@ -90,7 +99,7 @@ public class TestClient {
             request.cookie(new Cookie("XSRF-TOKEN", xsrfToken));
         }
         if (session != null) {
-            request.session(session);
+            request.cookie(new Cookie("SESSION", session));
         }
         MvcResult result = mvc.perform(request).andReturn();
         remember(result);
@@ -116,7 +125,9 @@ public class TestClient {
             if (cookie.getName().equals("XSRF-TOKEN")) {
                 xsrfToken = cookie.getMaxAge() == 0 ? null : cookie.getValue();
             }
+            if (cookie.getName().equals("SESSION")) {
+                session = cookie.getMaxAge() == 0 ? null : cookie.getValue();
+            }
         }
-        session = (MockHttpSession) result.getRequest().getSession(false);
     }
 }

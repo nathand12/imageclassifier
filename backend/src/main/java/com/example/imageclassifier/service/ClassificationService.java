@@ -5,6 +5,7 @@ import com.example.imageclassifier.dto.ClassifyResponse;
 import com.example.imageclassifier.model.Detection;
 import com.example.imageclassifier.model.Photo;
 import com.example.imageclassifier.model.PhotoStatus;
+import com.example.imageclassifier.model.Place;
 import com.example.imageclassifier.repository.DetectionRepository;
 import com.example.imageclassifier.repository.PhotoRepository;
 import java.util.List;
@@ -31,17 +32,19 @@ public class ClassificationService {
     private final ExifReader exifReader;
     private final PhotoRepository photos;
     private final DetectionRepository detections;
+    private final TagSightings tagSightings;
     private final TransactionTemplate transaction;
     private final JsonMapper json;
 
     public ClassificationService(ModelClient modelClient, FileStorage storage, ExifReader exifReader,
                                  PhotoRepository photos, DetectionRepository detections,
-                                 TransactionTemplate transaction, JsonMapper json) {
+                                 TagSightings tagSightings, TransactionTemplate transaction, JsonMapper json) {
         this.modelClient = modelClient;
         this.storage = storage;
         this.exifReader = exifReader;
         this.photos = photos;
         this.detections = detections;
+        this.tagSightings = tagSightings;
         this.transaction = transaction;
         this.json = json;
     }
@@ -54,12 +57,34 @@ public class ClassificationService {
     public Photo classify(Photo photo) {
         byte[] bytes = storage.read(photo.getFilePath());
         try {
-            ClassifyResponse answer = modelClient.classify(bytes, photo.getOriginalName());
+            ClassifyResponse answer = modelClient.classify(bytes, photo.getOriginalName(), placeOf(photo));
             return transaction.execute(status -> saveResult(photo.getId(), answer));
         } catch (RuntimeException | LinkageError e) {
             log.warn("Classifying photo {} failed: {}", photo.getId(), e.toString());
             return transaction.execute(status -> markFailed(photo.getId(), bytes));
         }
+    }
+
+    /**
+     * Asks the model again because the place changed, and replaces the birds it found before.
+     * The caller makes sure nobody has reviewed them. If the model fails the old answer stays.
+     */
+    public Photo classifyAtNewPlace(Photo photo) {
+        try {
+            ClassifyResponse answer = modelClient.classify(storage.read(photo.getFilePath()), photo.getOriginalName(), placeOf(photo));
+            return transaction.execute(status -> {
+                detections.deleteByPhotoId(photo.getId()); // their sightings go too (database cascade)
+                return saveResult(photo.getId(), answer);
+            });
+        } catch (RuntimeException e) {
+            log.warn("Classifying photo {} at its new place failed: {}", photo.getId(), e.toString());
+            return photo;
+        }
+    }
+
+    private static Place placeOf(Photo photo) {
+        return photo.getLatitude() == null ? null
+                : new Place(photo.getPlace(), photo.getLatitude(), photo.getLongitude());
     }
 
     private Photo saveResult(long photoId, ClassifyResponse answer) {
@@ -73,8 +98,11 @@ public class ClassificationService {
         photo.setHeight(answer.image().height());
         photo.setModelVersion(answer.modelVersion());
         photo.setStatus(PhotoStatus.CLASSIFIED);
-        detections.saveAll(found);
-        return photos.save(photo);
+        photo = photos.save(photo);
+        for (Detection detection : detections.saveAllAndFlush(found)) {
+            tagSightings.update(photo, detection); // a bird the model is sure about counts as seen
+        }
+        return photo;
     }
 
     private Detection toDetection(long photoId, ClassifyResponse.Bird bird) {

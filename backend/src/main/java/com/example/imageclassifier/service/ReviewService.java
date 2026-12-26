@@ -6,13 +6,10 @@ import com.example.imageclassifier.dto.ReviewRequest;
 import com.example.imageclassifier.model.Detection;
 import com.example.imageclassifier.model.Photo;
 import com.example.imageclassifier.model.ReviewStatus;
-import com.example.imageclassifier.model.Sighting;
 import com.example.imageclassifier.repository.DetectionRepository;
 import com.example.imageclassifier.repository.PhotoRepository;
-import com.example.imageclassifier.repository.SightingRepository;
 import com.example.imageclassifier.repository.SpeciesRepository;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.Locale;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,15 +24,15 @@ public class ReviewService {
 
     private final DetectionRepository detections;
     private final PhotoRepository photos;
-    private final SightingRepository sightings;
+    private final TagSightings tagSightings;
     private final SpeciesRepository species;
     private final PhotoMapper mapper;
 
-    public ReviewService(DetectionRepository detections, PhotoRepository photos, SightingRepository sightings,
+    public ReviewService(DetectionRepository detections, PhotoRepository photos, TagSightings tagSightings,
                          SpeciesRepository species, PhotoMapper mapper) {
         this.detections = detections;
         this.photos = photos;
-        this.sightings = sightings;
+        this.tagSightings = tagSightings;
         this.species = species;
         this.mapper = mapper;
     }
@@ -56,7 +53,7 @@ public class ReviewService {
         }
         detection.setReviewedAt(Instant.now());
         detections.save(detection);
-        replaceSighting(userId, photo, detection);
+        tagSightings.update(photo, detection);
         return mapper.toDetectionDto(detection);
     }
 
@@ -85,22 +82,5 @@ public class ReviewService {
     private void setSpecies(Detection detection, String speciesId, ReviewStatus status) {
         detection.setReviewStatus(status);
         detection.setConfirmedSpecies(speciesId);
-    }
-
-    /** A confirmed or corrected detection has exactly one sighting; every other state has none. */
-    private void replaceSighting(long userId, Photo photo, Detection detection) {
-        sightings.findByDetectionId(detection.getId()).ifPresent(sightings::delete);
-        sightings.flush(); // the delete must happen before the insert (detection_id is unique)
-
-        if (detection.getReviewStatus() == ReviewStatus.CONFIRMED || detection.getReviewStatus() == ReviewStatus.CORRECTED) {
-            Sighting sighting = new Sighting();
-            sighting.setUserId(userId);
-            sighting.setSpeciesId(detection.getConfirmedSpecies());
-            sighting.setDetectionId(detection.getId());
-            // When the photo was taken, or when it was uploaded if the camera did not say.
-            sighting.setSeenAt(photo.getTakenAt() != null
-                    ? photo.getTakenAt().toInstant(ZoneOffset.UTC) : photo.getUploadedAt());
-            sightings.save(sighting);
-        }
     }
 }

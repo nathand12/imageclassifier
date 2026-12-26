@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.example.imageclassifier.config.AppProperties;
 import com.example.imageclassifier.dto.ClassifyResponse;
+import com.example.imageclassifier.model.Place;
 import com.example.imageclassifier.service.HttpModelClient;
 import com.example.imageclassifier.service.ModelUnavailableException;
 import com.sun.net.httpserver.HttpServer;
@@ -62,7 +63,8 @@ class HttpModelClientTest {
                  "birds":[{"box":{"x1":1,"y1":2,"x2":3,"y2":4},"detector_confidence":0.91,"needs_review":false,
                            "top":[{"label":"Turdus_migratorius","common_name":"American Robin","confidence":0.94}]}]}""";
 
-        ClassifyResponse response = client(server.getAddress().getPort()).classify(new byte[] {1, 2, 3}, "IMG_0193.jpg");
+        ClassifyResponse response = client(server.getAddress().getPort()).classify(new byte[] {1, 2, 3}, "IMG_0193.jpg",
+                new Place("Hamilton", 43.25, -79.84));
 
         assertTrue(requestBody.get().contains("name=\"image\""));
         assertTrue(requestBody.get().contains("filename=\"IMG_0193.jpg\""));
@@ -78,20 +80,20 @@ class HttpModelClientTest {
         status = 503;
         answer = "{\"status\":\"loading\"}";
         assertThrows(ModelUnavailableException.class,
-                () -> client(server.getAddress().getPort()).classify(new byte[] {1}, "a.jpg"));
+                () -> client(server.getAddress().getPort()).classify(new byte[] {1}, "a.jpg", null));
     }
 
     @Test
     void aNonJsonAnswerBecomesModelUnavailable() {
         answer = "not json";
         assertThrows(ModelUnavailableException.class,
-                () -> client(server.getAddress().getPort()).classify(new byte[] {1}, "a.jpg"));
+                () -> client(server.getAddress().getPort()).classify(new byte[] {1}, "a.jpg", null));
     }
 
     @Test
     void nothingListeningBecomesModelUnavailable() {
         int closedPort = server.getAddress().getPort();
         server.stop(0);
-        assertThrows(ModelUnavailableException.class, () -> client(closedPort).classify(new byte[] {1}, "a.jpg"));
+        assertThrows(ModelUnavailableException.class, () -> client(closedPort).classify(new byte[] {1}, "a.jpg", null));
     }
 }

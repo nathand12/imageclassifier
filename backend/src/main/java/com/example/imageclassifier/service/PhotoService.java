@@ -5,11 +5,17 @@ import com.example.imageclassifier.dto.PageResponse;
 import com.example.imageclassifier.dto.PhotoSummaryDto;
 import com.example.imageclassifier.model.Photo;
 import com.example.imageclassifier.model.PhotoStatus;
+import com.example.imageclassifier.model.Place;
+import com.example.imageclassifier.model.ReviewStatus;
+import com.example.imageclassifier.repository.DetectionRepository;
 import com.example.imageclassifier.repository.PhotoRepository;
+import com.example.imageclassifier.repository.PhotoSearch;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.util.Set;
-import org.springframework.data.domain.Page;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -17,18 +23,22 @@ import org.springframework.stereotype.Service;
 @Service
 public class PhotoService {
 
-    private static final Set<String> SHOW_VALUES = Set.of("all", "review", "spotted", "nobird");
-
     private final PhotoRepository photos;
+    private final DetectionRepository detections;
+    private final PhotoSearch search;
+    private final Places places;
     private final PhotoMapper mapper;
     private final FileStorage storage;
     private final ExifReader exifReader;
     private final ThumbnailMaker thumbnailMaker;
     private final ClassificationService classification;
 
-    public PhotoService(PhotoRepository photos, PhotoMapper mapper, FileStorage storage, ExifReader exifReader,
+    public PhotoService(PhotoRepository photos, DetectionRepository detections, PhotoSearch search, Places places, PhotoMapper mapper, FileStorage storage, ExifReader exifReader,
                         ThumbnailMaker thumbnailMaker, ClassificationService classification) {
         this.photos = photos;
+        this.detections = detections;
+        this.search = search;
+        this.places = places;
         this.mapper = mapper;
         this.storage = storage;
         this.exifReader = exifReader;
@@ -44,15 +54,48 @@ public class PhotoService {
         return photos.findByIdAndUserId(photoId, userId).orElseThrow(ApiException::notFoundPhoto);
     }
 
-    public PageResponse<PhotoSummaryDto> list(long userId, String show, String species, PageParams params) {
-        String checkedShow = show == null || show.isBlank() ? "all" : show;
-        if (!SHOW_VALUES.contains(checkedShow)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Unknown show value '" + show + "'. Use all, review, spotted or nobird.");
+    public PageResponse<PhotoSummaryDto> list(long userId, PhotoSearch.Filter wanted, PageParams params) {
+        PhotoSearch.Filter filter = new PhotoSearch.Filter(orDefault(wanted.show(), "all"),
+                orDefault(wanted.species(), ""), orDefault(wanted.q(), ""), orDefault(wanted.sort(), "uploaded"));
+        if (!PhotoSearch.knowsShow(filter.show())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Unknown show value '" + filter.show() + "'. Use all, review, spotted or nobird.");
         }
-        Page<Photo> page = photos.search(userId, checkedShow, species == null ? "" : species.trim(),
-                new OffsetPageable(params.offset(), params.limit()));
-        return new PageResponse<>(mapper.toSummaries(page.getContent()), page.getTotalElements(),
-                params.nextCursor(page.getTotalElements()));
+        if (!PhotoSearch.knowsSort(filter.sort())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Unknown sort value '" + filter.sort() + "'. Use uploaded, newest, oldest or place.");
+        }
+        List<Long> ids = search.ids(userId, filter, params.limit(), params.offset());
+        Map<Long, Photo> found = photos.findAllById(ids).stream().collect(Collectors.toMap(Photo::getId, photo -> photo));
+        List<Photo> page = ids.stream().map(found::get).filter(Objects::nonNull).toList();
+        long total = search.count(userId, filter);
+        return new PageResponse<>(mapper.toSummaries(page), total, params.nextCursor(total));
+    }
+
+    private static String orDefault(String value, String fallback) {
+        return value == null || value.isBlank() ? fallback : value.trim();
+    }
+
+    /**
+     * Changes where the photo was taken. The place helps the model, so it looks again, unless the
+     * user already reviewed a bird on this photo: a review is never thrown away.
+     */
+    public Photo changePlace(long userId, long photoId, String placeName) {
+        Photo photo = requireOwned(userId, photoId);
+        setPlace(photo, placeName == null || placeName.isBlank() ? null : requirePlace(placeName));
+        photo = photos.save(photo);
+        boolean reviewed = detections.existsByPhotoIdAndReviewStatusNot(photoId, ReviewStatus.UNREVIEWED);
+        return photo.getStatus() == PhotoStatus.CLASSIFIED && !reviewed
+                ? classification.classifyAtNewPlace(photo) : photo;
+    }
+
+    public Place requirePlace(String name) {
+        return places.byName(name).orElseThrow(() ->
+                new ApiException(HttpStatus.BAD_REQUEST, "We don't know that place. Choose one from the list."));
+    }
+
+    static void setPlace(Photo photo, Place place) {
+        photo.setPlace(place == null ? null : place.name());
+        photo.setLatitude(place == null ? null : place.latitude());
+        photo.setLongitude(place == null ? null : place.longitude());
     }
 
     /** Deletes the photo and its files. Its detections and their sightings go with it (database cascade). */

@@ -1,5 +1,6 @@
 package com.example.imageclassifier.service;
 
+import com.example.imageclassifier.dto.BirdTagDto;
 import com.example.imageclassifier.dto.BoxDto;
 import com.example.imageclassifier.dto.ClassifyResponse;
 import com.example.imageclassifier.dto.ColorsDto;
@@ -60,6 +61,7 @@ public class PhotoMapper {
                         photo.getUploadedAt().truncatedTo(ChronoUnit.SECONDS),
                         photo.getTakenAt(),
                         photo.getCamera(),
+                        photo.getPlace(),
                         photo.getWidth(),
                         photo.getHeight(),
                         photo.getStatus().name(),
@@ -80,31 +82,25 @@ public class PhotoMapper {
             List<Detection> live = byPhoto.get(photo.getId()).stream()
                     .filter(d -> d.getReviewStatus() != ReviewStatus.REJECTED)
                     .toList();
+            List<BirdTagDto> birds = live.stream().map(d -> toTag(toDetectionDto(d, speciesById))).toList();
             // The "lead bird" is the first detection that is not rejected.
-            Detection lead = live.isEmpty() ? null : live.get(0);
-            String commonName = null;
-            String speciesId = null;
-            ColorsDto colors = null;
-            String reviewStatus = null;
-            if (lead != null) {
-                DetectionDto dto = toDetectionDto(lead, speciesById);
-                reviewStatus = dto.reviewStatus();
-                if (dto.confirmed() != null) {
-                    commonName = dto.confirmed().commonName();
-                    speciesId = dto.confirmed().speciesId();
-                    colors = dto.confirmed().colors();
-                } else {
-                    TopGuessDto best = dto.top().get(0);
-                    commonName = best.commonName();
-                    speciesId = best.speciesId();
-                    colors = best.colors();
-                }
-            }
+            BirdTagDto lead = birds.isEmpty() ? null : birds.get(0);
             result.add(new PhotoSummaryDto(photo.getId(), photo.getOriginalName(),
-                    photo.getUploadedAt().truncatedTo(ChronoUnit.SECONDS), photo.getStatus().name(),
-                    live.size(), commonName, speciesId, colors, reviewStatus));
+                    photo.getUploadedAt().truncatedTo(ChronoUnit.SECONDS), photo.getTakenAt(), photo.getPlace(),
+                    photo.getWidth(), photo.getHeight(), photo.getStatus().name(), birds.size(),
+                    lead == null ? null : lead.name(), lead == null ? null : lead.speciesId(),
+                    lead == null ? null : lead.colors(), lead == null ? null : lead.reviewStatus(), birds));
         }
         return result;
+    }
+
+    /** The user's species when there is one, else the model's best guess. */
+    private static BirdTagDto toTag(DetectionDto d) {
+        ConfirmedDto confirmed = d.confirmed();
+        TopGuessDto best = d.top().get(0);
+        return new BirdTagDto(d.id(), confirmed != null ? confirmed.speciesId() : best.speciesId(),
+                confirmed != null ? confirmed.commonName() : best.commonName(), d.box(),
+                confirmed != null ? confirmed.colors() : best.colors(), d.reviewStatus(), d.needsReview());
     }
 
     // ---- details -----------------------------------------------------------------------------

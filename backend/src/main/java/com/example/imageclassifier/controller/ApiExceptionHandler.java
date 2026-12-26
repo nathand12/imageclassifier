@@ -43,6 +43,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         if (!ex.fields().isEmpty()) {
             problem.setProperty("fields", ex.fields());
         }
+        if (ex.photoId() != null) {
+            problem.setProperty("photo_id", ex.photoId());
+        }
         return respond(problem, request);
     }
 

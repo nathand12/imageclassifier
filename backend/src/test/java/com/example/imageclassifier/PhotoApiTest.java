@@ -32,7 +32,8 @@ class PhotoApiTest extends ApiTestBase {
     @MockitoSpyBean ThumbnailMaker thumbnailMaker;
 
     private long uploadJpeg(TestClient client, String name) throws Exception {
-        MvcResult result = client.upload(name, "image/jpeg", TestImages.jpeg(300, 200)).andExpect(status().isCreated()).andReturn();
+        // Many tests upload the same picture again and again, which is fine for them.
+        MvcResult result = client.uploadWith(name, TestImages.jpeg(300, 200), "keep_duplicate", "true").andExpect(status().isCreated()).andReturn();
         return json.readTree(result.getResponse().getContentAsString()).get("id").asLong();
     }
 
@@ -250,7 +251,10 @@ class PhotoApiTest extends ApiTestBase {
     void listFiltersByShowAndSpecies() throws Exception {
         TestClient client = signedInClient("ann");
 
-        long reviewPhoto = uploadJpeg(client, "review.jpg");                  // one UNREVIEWED robin
+        model.answerWith(StubModelClient.response(StubModelClient.blueJay())); // the model is unsure
+        long reviewPhoto = uploadJpeg(client, "review.jpg");
+        model.reset();
+        long surePhoto = uploadJpeg(client, "sure.jpg");                      // a robin, no doubt, not reviewed
         long spottedPhoto = uploadJpeg(client, "spotted.jpg");
         client.patch("/api/detections/" + detectionIdOf(client, spottedPhoto), java.util.Map.of("action", "confirm"));
         model.answerWith(StubModelClient.response());                         // no bird
@@ -261,14 +265,14 @@ class PhotoApiTest extends ApiTestBase {
         model.failFromNowOn();
         long failedPhoto = uploadJpeg(client, "failed.jpg");
 
-        assertEquals(java.util.List.of(failedPhoto, rejectedPhoto, noBirdPhoto, spottedPhoto, reviewPhoto), ids(client, ""));
+        assertEquals(java.util.List.of(failedPhoto, rejectedPhoto, noBirdPhoto, spottedPhoto, surePhoto, reviewPhoto), ids(client, ""));
         assertEquals(java.util.List.of(reviewPhoto), ids(client, "?show=review"));
-        assertEquals(java.util.List.of(spottedPhoto), ids(client, "?show=spotted"));
+        assertEquals(java.util.List.of(spottedPhoto, surePhoto), ids(client, "?show=spotted"));
         // nobird: CLASSIFIED and no bird that is not rejected (a failed photo does not count)
         assertEquals(java.util.List.of(rejectedPhoto, noBirdPhoto), ids(client, "?show=nobird"));
-        assertEquals(java.util.List.of(spottedPhoto), ids(client, "?species=turdus_migratorius"));
-        assertEquals(java.util.List.of(), ids(client, "?species=cyanocitta_cristata"));
-        assertEquals(java.util.List.of(spottedPhoto), ids(client, "?show=spotted&species=turdus_migratorius"));
+        assertEquals(java.util.List.of(spottedPhoto, surePhoto), ids(client, "?species=turdus_migratorius"));
+        assertEquals(java.util.List.of(reviewPhoto), ids(client, "?species=cyanocitta_cristata"));
+        assertEquals(java.util.List.of(spottedPhoto, surePhoto), ids(client, "?show=spotted&species=turdus_migratorius"));
         assertEquals(java.util.List.of(), ids(client, "?show=review&species=turdus_migratorius"));
 
         client.get("/api/photos?show=bogus").andExpect(status().isBadRequest());
@@ -343,22 +347,25 @@ class PhotoApiTest extends ApiTestBase {
     // ---- review -------------------------------------------------------------------------------
 
     @Test
-    void confirmCreatesASightingAndUndoRemovesIt() throws Exception {
+    void anUnsureBirdCountsOnlyWhileConfirmed() throws Exception {
         TestClient client = signedInClient("ann");
+        model.answerWith(StubModelClient.response(StubModelClient.blueJay()));
         long photoId = uploadJpeg(client, "a.jpg");
         long detectionId = detectionIdOf(client, photoId);
+
+        client.get("/api/sightings").andExpect(jsonPath("$.items", hasSize(0)));
 
         client.patch("/api/detections/" + detectionId, java.util.Map.of("action", "confirm"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.review_status").value("CONFIRMED"))
-                .andExpect(jsonPath("$.confirmed_species").value("turdus_migratorius"))
-                .andExpect(jsonPath("$.confirmed.common_name").value("American Robin"))
-                .andExpect(jsonPath("$.confirmed.scientific_name").value("Turdus migratorius"));
+                .andExpect(jsonPath("$.confirmed_species").value("cyanocitta_cristata"))
+                .andExpect(jsonPath("$.confirmed.common_name").value("Blue Jay"))
+                .andExpect(jsonPath("$.confirmed.scientific_name").value("Cyanocitta cristata"));
 
         client.get("/api/sightings")
                 .andExpect(jsonPath("$.items", hasSize(1)))
-                .andExpect(jsonPath("$.items[0].species_id").value("turdus_migratorius"))
-                .andExpect(jsonPath("$.items[0].name").value("American Robin"))
+                .andExpect(jsonPath("$.items[0].species_id").value("cyanocitta_cristata"))
+                .andExpect(jsonPath("$.items[0].name").value("Blue Jay"))
                 .andExpect(jsonPath("$.items[0].count").value(1))
                 .andExpect(jsonPath("$.items[0].manual_count").value(0));
 
@@ -443,7 +450,9 @@ class PhotoApiTest extends ApiTestBase {
         long unknown = detectionIdOf(client, uploadJpeg(client, "b.jpg"));
         client.patch("/api/detections/" + unknown, java.util.Map.of("action", "confirm"))
                 .andExpect(status().isBadRequest());
-        client.get("/api/photos?show=review").andExpect(jsonPath("$.items", hasSize(2)));
+        // Only the unsure bird waits for a review; the confident one in a.jpg does not.
+        client.get("/api/photos?show=review").andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.items[0].original_name").value("b.jpg"));
     }
 
     // ---- helpers --------------------------------------------------------------------------------
@@ -460,5 +469,114 @@ class PhotoApiTest extends ApiTestBase {
     private long detectionIdOf(TestClient client, long photoId) throws Exception {
         String body = client.get("/api/photos/" + photoId).andReturn().getResponse().getContentAsString();
         return json.readTree(body).get("detections").get(0).get("id").asLong();
+    }
+
+    // ---- tags, search and order ------------------------------------------------------------------
+
+    @Test
+    void aSureBirdCountsAsSeenUntilTheUserSaysOtherwise() throws Exception {
+        TestClient client = signedInClient("ann");
+        long detectionId = detectionIdOf(client, uploadJpeg(client, "a.jpg"));
+        client.get("/api/sightings").andExpect(jsonPath("$.items[0].species_id").value("turdus_migratorius"));
+
+        client.patch("/api/detections/" + detectionId, java.util.Map.of("action", "reject"));
+        client.get("/api/sightings").andExpect(jsonPath("$.items", hasSize(0)));
+        client.patch("/api/detections/" + detectionId, java.util.Map.of("action", "undo"));
+        client.get("/api/sightings").andExpect(jsonPath("$.items[0].count").value(1));
+    }
+
+    @Test
+    void everyBirdOfAPhotoIsATagThatCanBeSearched() throws Exception {
+        TestClient client = signedInClient("ann");
+        model.answerWith(StubModelClient.response(StubModelClient.robin(), StubModelClient.blueJay()));
+        long both = uploadJpeg(client, "both.jpg");
+        model.reset();
+        long robin = uploadJpeg(client, "robin.jpg");
+
+        client.get("/api/photos?species=cyanocitta_cristata")
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].birds", hasSize(2)))
+                .andExpect(jsonPath("$.items[0].birds[1].name").value("Blue Jay"))
+                .andExpect(jsonPath("$.items[0].birds[1].box.x1").value(210))
+                .andExpect(jsonPath("$.items[0].width").value(400));
+        client.get("/api/photos/species")
+                .andExpect(jsonPath("$.items", hasSize(2)))
+                .andExpect(jsonPath("$.items[0].name").value("American Robin"))
+                .andExpect(jsonPath("$.items[0].photo_count").value(2));
+        assertEquals(java.util.List.of(both), ids(client, "?q=blue-jays"));
+        assertEquals(java.util.List.of(robin, both), ids(client, "?q=AMERICAN rob"));
+        assertEquals(java.util.List.of(both), ids(client, "?q=both.jpg"));
+
+        // A corrected bird is found under its new name only.
+        client.patch("/api/detections/" + detectionIdOf(client, robin), java.util.Map.of("action", "correct", "species", "cardinalis_cardinalis"));
+        assertEquals(java.util.List.of(robin), ids(client, "?q=cardinal"));
+        assertEquals(java.util.List.of(both), ids(client, "?species=turdus_migratorius"));
+    }
+
+    @Test
+    void photosSortByDateTakenAndByPlace() throws Exception {
+        TestClient client = signedInClient("ann");
+        String[][] photos = {{"2027:03:01 08:00:00", "Toronto, Ontario, Canada"}, {"2025:03:01 08:00:00", "Boston, Massachusetts, USA"}, {"2026:03:01 08:00:00", ""}};
+        for (String[] p : photos) {
+            client.uploadWith(p[0].substring(0, 4) + ".jpg", TestImages.jpegWithExif(300, 200, 1, "C", "C", p[0]), "place", p[1])
+                    .andExpect(status().isCreated());
+        }
+        assertEquals(java.util.List.of(1L, 3L, 2L), ids(client, "?sort=newest"));
+        assertEquals(java.util.List.of(2L, 3L, 1L), ids(client, "?sort=oldest"));
+        assertEquals(java.util.List.of(2L, 1L, 3L), ids(client, "?sort=place")); // Boston, Toronto, unknown
+        assertEquals(java.util.List.of(1L), ids(client, "?q=toronto"));
+        client.get("/api/photos?sort=bogus").andExpect(status().isBadRequest());
+    }
+
+    // ---- place -----------------------------------------------------------------------------------
+
+    @Test
+    void thePlaceIsSentToTheModelAndCanBeChanged() throws Exception {
+        TestClient client = signedInClient("ann");
+        client.uploadWith("a.jpg", TestImages.jpeg(300, 200), "place", "Toronto, Ontario, Canada")
+                .andExpect(jsonPath("$.place").value("Toronto, Ontario, Canada"));
+        assertEquals(43.7, model.lastPlace().latitude(), 0.1);
+
+        // A new place makes the model look again; its new answer replaces the old one.
+        model.answerWith(StubModelClient.response(StubModelClient.blueJay()));
+        client.patch("/api/photos/1", java.util.Map.of("place", "Boston, Massachusetts, USA"))
+                .andExpect(jsonPath("$.place").value("Boston, Massachusetts, USA"))
+                .andExpect(jsonPath("$.detections", hasSize(1)))
+                .andExpect(jsonPath("$.detections[0].species_id").value("cyanocitta_cristata"));
+
+        // Once reviewed, the birds stay as they are.
+        client.patch("/api/detections/" + detectionIdOf(client, 1), java.util.Map.of("action", "confirm"));
+        model.reset();
+        client.patch("/api/photos/1", java.util.Map.of("place", "Toronto, Ontario, Canada"))
+                .andExpect(jsonPath("$.detections[0].confirmed_species").value("cyanocitta_cristata"));
+
+        client.patch("/api/photos/1", java.util.Map.of("place", "Atlantis")).andExpect(status().isBadRequest());
+        signedInClient("bob").patch("/api/photos/1", java.util.Map.of("place", "Boston, Massachusetts, USA")).andExpect(status().isNotFound());
+        client.get("/api/places?q=st johns").andExpect(jsonPath("$.items[0].name").value("St. John's, Newfoundland and Labrador, Canada"));
+    }
+
+    @Test
+    void aModelFailureWhileChangingThePlaceKeepsTheBirds() throws Exception {
+        TestClient client = signedInClient("ann");
+        long id = uploadJpeg(client, "a.jpg");
+        model.failFromNowOn();
+        client.patch("/api/photos/" + id, java.util.Map.of("place", "Boston, Massachusetts, USA"))
+                .andExpect(jsonPath("$.status").value("CLASSIFIED"))
+                .andExpect(jsonPath("$.detections", hasSize(1)));
+    }
+
+    // ---- the same photo twice ----------------------------------------------------------------------
+
+    @Test
+    void theSameFileTwiceIsRefusedUnlessTheUserWantsBoth() throws Exception {
+        TestClient ann = signedInClient("ann");
+        byte[] photo = TestImages.jpeg(310, 200);
+        ann.uploadWith("a.jpg", photo).andExpect(status().isCreated());
+        ann.uploadWith("copy of a.jpg", photo)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("You already have this photo."))
+                .andExpect(jsonPath("$.photo_id").value(1));
+        ann.uploadWith("a.jpg", photo, "keep_duplicate", "true").andExpect(status().isCreated());
+        signedInClient("bob").uploadWith("a.jpg", photo).andExpect(status().isCreated()); // another user's photo is not a copy
     }
 }

@@ -2,6 +2,7 @@ package com.example.imageclassifier.support;
 
 import com.example.imageclassifier.dto.BoxDto;
 import com.example.imageclassifier.dto.ClassifyResponse;
+import com.example.imageclassifier.model.Place;
 import com.example.imageclassifier.service.ModelClient;
 import com.example.imageclassifier.service.ModelUnavailableException;
 import java.util.List;
@@ -19,10 +20,12 @@ public class StubModelClient implements ModelClient {
     private ClassifyResponse answer;
     private boolean failing;
     private String lastFileName;
+    private Place lastPlace;
 
     @Override
-    public ClassifyResponse classify(byte[] imageBytes, String fileName) {
+    public ClassifyResponse classify(byte[] imageBytes, String fileName, Place place) {
         lastFileName = fileName;
+        lastPlace = place;
         if (failing) {
             throw new ModelUnavailableException("stub: model is down", null);
         }
@@ -40,6 +43,8 @@ public class StubModelClient implements ModelClient {
     public void answerWith(ClassifyResponse response) { answer = response; }
 
     public String lastFileName() { return lastFileName; }
+
+    public Place lastPlace() { return lastPlace; }
 
     public static ClassifyResponse response(ClassifyResponse.Bird... birds) {
         return new ClassifyResponse("test-1.0", new ClassifyResponse.Size(400, 300), List.of(birds));

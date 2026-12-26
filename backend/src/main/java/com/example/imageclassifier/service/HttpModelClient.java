@@ -2,6 +2,7 @@ package com.example.imageclassifier.service;
 
 import com.example.imageclassifier.config.AppProperties;
 import com.example.imageclassifier.dto.ClassifyResponse;
+import com.example.imageclassifier.model.Place;
 import java.time.Duration;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -31,7 +32,7 @@ public class HttpModelClient implements ModelClient {
     }
 
     @Override
-    public ClassifyResponse classify(byte[] imageBytes, String fileName) {
+    public ClassifyResponse classify(byte[] imageBytes, String fileName, Place place) {
         try {
             // A resource that reports the user's file name becomes the multipart filename.
             MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
@@ -41,6 +42,11 @@ public class HttpModelClient implements ModelClient {
                     return fileName;
                 }
             });
+
+            if (place != null) {
+                form.add("lat", Double.toString(place.latitude()));
+                form.add("lon", Double.toString(place.longitude()));
+            }
 
             // Read the answer as text and parse it ourselves, so the same JSON settings
             // (snake_case) apply as everywhere else in this app.

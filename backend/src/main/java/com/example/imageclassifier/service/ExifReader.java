@@ -1,9 +1,11 @@
 package com.example.imageclassifier.service;
 
 import com.drew.imaging.ImageMetadataReader;
+import com.drew.lang.GeoLocation;
 import com.drew.metadata.Metadata;
 import com.drew.metadata.exif.ExifIFD0Directory;
 import com.drew.metadata.exif.ExifSubIFDDirectory;
+import com.drew.metadata.exif.GpsDirectory;
 import java.io.ByteArrayInputStream;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -11,7 +13,7 @@ import java.util.Date;
 import java.util.TimeZone;
 import org.springframework.stereotype.Component;
 
-/** Reads the taken-at time, the camera and the orientation note from a photo. */
+/** Reads the taken-at time, the camera, the GPS place and the orientation note from a photo. */
 @Component
 public class ExifReader {
 
@@ -44,7 +46,11 @@ public class ExifReader {
             // gives back exactly the digits the camera wrote.
             LocalDateTime takenAt = taken == null ? null
                     : LocalDateTime.ofInstant(taken.toInstant(), ZoneOffset.UTC);
-            return new ExifInfo(takenAt, camera, orientation);
+            GpsDirectory gps = metadata.getFirstDirectoryOfType(GpsDirectory.class);
+            GeoLocation point = gps == null ? null : gps.getGeoLocation();
+            boolean known = point != null && !point.isZero(); // 0, 0 is what a camera writes without a signal
+            return new ExifInfo(takenAt, camera, orientation,
+                    known ? point.getLatitude() : null, known ? point.getLongitude() : null);
         } catch (Exception e) {
             // Not every photo has metadata, and broken metadata must not stop an upload.
             return ExifInfo.none();

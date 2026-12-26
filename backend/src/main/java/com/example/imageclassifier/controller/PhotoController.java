@@ -3,14 +3,19 @@ package com.example.imageclassifier.controller;
 import com.example.imageclassifier.config.AppUserPrincipal;
 import com.example.imageclassifier.dto.PageResponse;
 import com.example.imageclassifier.dto.PhotoDto;
+import com.example.imageclassifier.dto.PhotoPlaceRequest;
+import com.example.imageclassifier.dto.PhotoSpeciesDto;
 import com.example.imageclassifier.dto.PhotoSummaryDto;
 import com.example.imageclassifier.model.Photo;
+import com.example.imageclassifier.repository.PhotoSearch;
 import com.example.imageclassifier.service.FileStorage;
 import com.example.imageclassifier.service.ImageType;
 import com.example.imageclassifier.service.PageParams;
 import com.example.imageclassifier.service.PhotoMapper;
 import com.example.imageclassifier.service.PhotoService;
 import com.example.imageclassifier.service.UploadService;
+import java.util.List;
+import java.util.Map;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -20,8 +25,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -38,29 +45,48 @@ public class PhotoController {
     private final PhotoService photos;
     private final PhotoMapper mapper;
     private final FileStorage storage;
+    private final PhotoSearch search;
 
-    public PhotoController(UploadService uploads, PhotoService photos, PhotoMapper mapper, FileStorage storage) {
+    public PhotoController(UploadService uploads, PhotoService photos, PhotoMapper mapper, FileStorage storage,
+                           PhotoSearch search) {
         this.uploads = uploads;
         this.photos = photos;
         this.mapper = mapper;
         this.storage = storage;
+        this.search = search;
     }
 
     /** Answers 201 also when the model failed: the photo was saved, its status says FAILED. */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public PhotoDto upload(@AuthenticationPrincipal AppUserPrincipal user,
-                           @RequestParam(value = "file", required = false) MultipartFile file) {
-        return mapper.toDto(uploads.upload(user.id(), file));
+                           @RequestParam(value = "file", required = false) MultipartFile file,
+                           @RequestParam(required = false) String place,
+                           @RequestParam(name = "keep_duplicate", defaultValue = "false") boolean keepDuplicate) {
+        return mapper.toDto(uploads.upload(user.id(), file, place, keepDuplicate));
     }
 
     @GetMapping
     public PageResponse<PhotoSummaryDto> list(@AuthenticationPrincipal AppUserPrincipal user,
                                               @RequestParam(required = false) String show,
                                               @RequestParam(required = false) String species,
+                                              @RequestParam(required = false) String q,
+                                              @RequestParam(required = false) String sort,
                                               @RequestParam(required = false) Integer limit,
                                               @RequestParam(required = false) String cursor) {
-        return photos.list(user.id(), show, species, PageParams.of(limit, cursor));
+        return photos.list(user.id(), new PhotoSearch.Filter(show, species, q, sort), PageParams.of(limit, cursor));
+    }
+
+    /** The species on this user's photos, each with its number of photos. */
+    @GetMapping("/species")
+    public Map<String, List<PhotoSpeciesDto>> species(@AuthenticationPrincipal AppUserPrincipal user) {
+        return Map.of("items", search.speciesOf(user.id()));
+    }
+
+    @PatchMapping("/{id}")
+    public PhotoDto changePlace(@AuthenticationPrincipal AppUserPrincipal user, @PathVariable long id,
+                                @RequestBody PhotoPlaceRequest request) {
+        return mapper.toDto(photos.changePlace(user.id(), id, request.place()));
     }
 
     @GetMapping("/{id}")

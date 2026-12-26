@@ -1,5 +1,6 @@
 package com.example.imageclassifier.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -35,6 +36,12 @@ public class Photo {
     /** Camera clock, no time zone. */
     private LocalDateTime takenAt;
     private String camera;
+    private Double latitude;
+    private Double longitude;
+    /** The name shown for that point: "Hamilton, Ontario, Canada". */
+    private String place;
+    @Column(name = "content_sha256")
+    private String contentSha256;
     private Instant uploadedAt;
 
     @Enumerated(EnumType.STRING)

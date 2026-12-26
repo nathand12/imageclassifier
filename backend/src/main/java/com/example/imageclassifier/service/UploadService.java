@@ -3,6 +3,7 @@ package com.example.imageclassifier.service;
 import com.example.imageclassifier.controller.ApiException;
 import com.example.imageclassifier.model.Photo;
 import com.example.imageclassifier.model.PhotoStatus;
+import com.example.imageclassifier.model.Place;
 import com.example.imageclassifier.repository.PhotoRepository;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -21,16 +22,24 @@ public class UploadService {
     private final ExifReader exifReader;
     private final PhotoRepository photos;
     private final ClassificationService classification;
+    private final Places places;
+    private final PhotoService photoService;
 
     public UploadService(FileStorage storage, ExifReader exifReader, PhotoRepository photos,
-                         ClassificationService classification) {
+                         ClassificationService classification, Places places, PhotoService photoService) {
         this.storage = storage;
         this.exifReader = exifReader;
         this.photos = photos;
         this.classification = classification;
+        this.places = places;
+        this.photoService = photoService;
     }
 
-    public Photo upload(long userId, MultipartFile file) {
+    /**
+     * @param placeName     where it was taken, from the list of places, or null; the photo's own GPS note wins
+     * @param keepDuplicate save the photo even when the user already has exactly this file
+     */
+    public Photo upload(long userId, MultipartFile file, String placeName, boolean keepDuplicate) {
         if (file == null || file.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Send the photo in a form part named 'file'.");
         }
@@ -47,7 +56,16 @@ public class UploadService {
         ImageType type = ImageType.sniff(bytes).orElseThrow(() ->
                 new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Only JPEG and PNG photos can be identified."));
 
+        String hash = FileStorage.sha256(bytes);
+        if (!keepDuplicate) {
+            photos.findFirstByUserIdAndContentSha256OrderByIdDesc(userId, hash).ifPresent(existing -> {
+                throw ApiException.duplicatePhoto(existing.getId());
+            });
+        }
+
         ExifInfo exif = exifReader.read(bytes);
+        Place place = exif.latitude() != null ? places.describe(exif.latitude(), exif.longitude())
+                : placeName == null || placeName.isBlank() ? null : photoService.requirePlace(placeName);
 
         // The photo is saved BEFORE the model is asked, so a model failure never loses it.
         Photo photo = new Photo();
@@ -56,6 +74,8 @@ public class UploadService {
         photo.setFilePath(storage.save(userId, bytes, "." + type.extension()));
         photo.setTakenAt(exif.takenAt());
         photo.setCamera(exif.camera());
+        photo.setContentSha256(hash);
+        PhotoService.setPlace(photo, place);
         photo.setUploadedAt(Instant.now());
         photo.setStatus(PhotoStatus.PENDING);
         photo = photos.save(photo);
