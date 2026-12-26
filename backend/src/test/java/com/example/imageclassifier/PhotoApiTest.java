@@ -579,4 +579,44 @@ class PhotoApiTest extends ApiTestBase {
         ann.uploadWith("a.jpg", photo, "keep_duplicate", "true").andExpect(status().isCreated());
         signedInClient("bob").uploadWith("a.jpg", photo).andExpect(status().isCreated()); // another user's photo is not a copy
     }
+
+    @Test
+    void theReviewQueueHasEveryUnsureBirdWithACropOfThePhoto() throws Exception {
+        TestClient ann = signedInClient("ann");
+        uploadJpeg(ann, "sure.jpg");
+        model.answerWith(StubModelClient.response(StubModelClient.robin(), StubModelClient.blueJay(), StubModelClient.unknownBird()));
+        long photo = uploadJpeg(ann, "mixed.jpg");
+
+        ann.get("/api/photos/counts").andExpect(status().isOk())
+                .andExpect(jsonPath("$.all").value(2)).andExpect(jsonPath("$.review").value(1))
+                .andExpect(jsonPath("$.spotted").value(2)).andExpect(jsonPath("$.nobird").value(0))
+                .andExpect(jsonPath("$.birds").value(2));
+        MvcResult queue = ann.get("/api/detections/waiting").andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2)).andExpect(jsonPath("$.items", hasSize(2)))
+                .andExpect(jsonPath("$.items[0].original_name").value("mixed.jpg"))
+                .andExpect(jsonPath("$.items[0].detection.photo_id").value(photo))
+                .andExpect(jsonPath("$.items[0].detection.top[0].common_name").value("Blue Jay"))
+                .andExpect(jsonPath("$.items[0].detection.top[0].photo.url").isString())
+                .andExpect(jsonPath("$.items[0].crop.x2").isNumber()).andReturn();
+        long jay = json.readTree(queue.getResponse().getContentAsString()).at("/items/0/detection/id").asLong();
+
+        ann.get("/api/detections/" + jay + "/crop").andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_JPEG));
+        assertTrue(ImageIO.read(new ByteArrayInputStream(ann.getBytes("/api/detections/" + jay + "/crop"))).getWidth() > 100);
+
+        ann.patch("/api/detections/" + jay, java.util.Map.of("action", "confirm")).andExpect(status().isOk());
+        ann.get("/api/detections/waiting?limit=1").andExpect(jsonPath("$.total").value(1));
+
+        TestClient bob = signedInClient("bob");
+        bob.get("/api/detections/waiting").andExpect(jsonPath("$.total").value(0));
+        bob.get("/api/detections/" + jay + "/crop").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theListHasPageNumbers() throws Exception {
+        TestClient client = signedInClient("ann");
+        for (int i = 0; i < 3; i++) uploadJpeg(client, i + ".jpg");
+        client.get("/api/photos?limit=2&page=2").andExpect(jsonPath("$.items", hasSize(1))).andExpect(jsonPath("$.total").value(3));
+        client.get("/api/photos?page=0").andExpect(status().isBadRequest());
+    }
 }

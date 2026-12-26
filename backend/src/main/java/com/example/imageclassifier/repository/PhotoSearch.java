@@ -4,6 +4,7 @@ import com.example.imageclassifier.dto.PhotoSpeciesDto;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -61,6 +62,19 @@ public class PhotoSearch {
     public long count(long userId, Filter filter) {
         return jdbc.sql("select count(*) from photo p where " + where(filter))
                 .params(params(userId, filter)).query(Long.class).single();
+    }
+
+    /** How many photos each "show" value has, and how many birds wait for a review. */
+    public Map<String, Long> counts(long userId) {
+        String columns = SHOW.entrySet().stream()
+                .map(show -> "count(*) filter (where " + show.getValue() + ") as " + show.getKey())
+                .collect(Collectors.joining(", "));
+        Map<String, Long> result = new HashMap<>();
+        jdbc.sql("select " + columns + ", (select count(*) from detection d join photo o on o.id = d.photo_id"
+                        + " where o.user_id = :userId and " + unsure() + ") as birds from photo p where p.user_id = :userId")
+                .param("userId", userId).query().singleRow()
+                .forEach((name, count) -> result.put(name, ((Number) count).longValue()));
+        return result;
     }
 
     public List<Long> ids(long userId, Filter filter, int limit, long offset) {

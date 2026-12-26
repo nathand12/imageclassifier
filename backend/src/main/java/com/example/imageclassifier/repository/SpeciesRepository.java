@@ -36,7 +36,7 @@ public class SpeciesRepository {
     }
 
     public Optional<SpeciesInfo> findInfo(String id) {
-        return jdbc.sql("select id, common_name, scientific_name, cast(colors as text) as colors from species where id = :id")
+        return jdbc.sql("select " + INFO + " from species where id = :id")
                 .param("id", id)
                 .query(this::toInfo)
                 .optional();
@@ -48,7 +48,7 @@ public class SpeciesRepository {
         if (ids.isEmpty()) {
             return result;
         }
-        jdbc.sql("select id, common_name, scientific_name, cast(colors as text) as colors from species where id in (:ids)")
+        jdbc.sql("select " + INFO + " from species where id in (:ids)")
                 .param("ids", ids)
                 .query(this::toInfo)
                 .list()
@@ -152,6 +152,9 @@ public class SpeciesRepository {
 
     // ---- helpers -----------------------------------------------------------------------------
 
+    private static final String INFO =
+            "id, common_name, scientific_name, cast(colors as text) as colors, " + photoSql("data") + " as photo";
+
     private static final String SUMMARY = """
             id, common_name, scientific_name, family_common, habitat_primary, cast(colors as text) as colors,
             """ + photoSql("data") + " as photo";
@@ -201,7 +204,7 @@ public class SpeciesRepository {
 
     private SpeciesInfo toInfo(ResultSet rs, int row) throws SQLException {
         return new SpeciesInfo(rs.getString("id"), rs.getString("common_name"), rs.getString("scientific_name"),
-                readColors(rs.getString("colors")));
+                readColors(rs.getString("colors")), readPhoto(rs.getString("photo")));
     }
 
     public ColorsDto readColors(String colorsJson) {

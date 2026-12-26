@@ -73,14 +73,21 @@ public class PhotoController {
                                               @RequestParam(required = false) String q,
                                               @RequestParam(required = false) String sort,
                                               @RequestParam(required = false) Integer limit,
-                                              @RequestParam(required = false) String cursor) {
-        return photos.list(user.id(), new PhotoSearch.Filter(show, species, q, sort), PageParams.of(limit, cursor));
+                                              @RequestParam(required = false) String cursor,
+                                              @RequestParam(required = false) Integer page) {
+        return photos.list(user.id(), new PhotoSearch.Filter(show, species, q, sort), PageParams.of(limit, cursor, page));
     }
 
     /** The species on this user's photos, each with its number of photos. */
     @GetMapping("/species")
     public Map<String, List<PhotoSpeciesDto>> species(@AuthenticationPrincipal AppUserPrincipal user) {
         return Map.of("items", search.speciesOf(user.id()));
+    }
+
+    /** Photos per "show" value; "birds" is the number of birds that wait for a review. */
+    @GetMapping("/counts")
+    public Map<String, Long> counts(@AuthenticationPrincipal AppUserPrincipal user) {
+        return search.counts(user.id());
     }
 
     @PatchMapping("/{id}")

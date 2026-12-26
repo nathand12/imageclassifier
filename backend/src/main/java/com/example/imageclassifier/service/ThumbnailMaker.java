@@ -22,7 +22,7 @@ public class ThumbnailMaker {
         if (source == null) {
             throw new IOException("Not an image we can decode");
         }
-        BufferedImage small = shrink(source);
+        BufferedImage small = shrink(source, MAX_SIDE);
         BufferedImage upright = turnUpright(small, orientation);
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -31,10 +31,10 @@ public class ThumbnailMaker {
     }
 
     // Shrink first (cheap), then rotate the small picture.
-    private BufferedImage shrink(BufferedImage source) {
+    static BufferedImage shrink(BufferedImage source, int maxSide) {
         int w = source.getWidth();
         int h = source.getHeight();
-        double scale = Math.min(1.0, (double) MAX_SIDE / Math.max(w, h));
+        double scale = Math.min(1.0, (double) maxSide / Math.max(w, h));
         int newW = Math.max(1, (int) Math.round(w * scale));
         int newH = Math.max(1, (int) Math.round(h * scale));
 
@@ -57,7 +57,7 @@ public class ThumbnailMaker {
      * 5 transposed, 6 needs 90 degrees clockwise, 7 transversed, 8 needs 90 degrees counter-clockwise.
      * For each pixel we compute where it lands in the upright picture.
      */
-    private BufferedImage turnUpright(BufferedImage in, int orientation) {
+    static BufferedImage turnUpright(BufferedImage in, int orientation) {
         if (orientation == 1) {
             return in;
         }

@@ -5,6 +5,8 @@ import com.example.imageclassifier.model.ReviewStatus;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -19,6 +21,15 @@ public interface DetectionRepository extends JpaRepository<Detection, Long> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from Detection d where d.photoId = :photoId")
     void deleteByPhotoId(@Param("photoId") Long photoId);
+
+    /** The birds the model was unsure about and nobody looked at yet, newest photo first. */
+    @Query("""
+            select d from Detection d, Photo p
+            where d.photoId = p.id and p.userId = :userId and d.needsReview = true
+              and d.reviewStatus = com.example.imageclassifier.model.ReviewStatus.UNREVIEWED
+            order by p.uploadedAt desc, p.id desc, d.id
+            """)
+    Page<Detection> findWaiting(@Param("userId") Long userId, Pageable page);
 
     /** A detection, but only if its photo belongs to the user. */
     @Query("""

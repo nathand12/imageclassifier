@@ -1,7 +1,10 @@
 package com.example.imageclassifier.service;
 
 import com.example.imageclassifier.controller.ApiException;
+import com.example.imageclassifier.dto.BoxDto;
 import com.example.imageclassifier.dto.DetectionDto;
+import com.example.imageclassifier.dto.PageResponse;
+import com.example.imageclassifier.dto.ReviewItemDto;
 import com.example.imageclassifier.dto.ReviewRequest;
 import com.example.imageclassifier.model.Detection;
 import com.example.imageclassifier.model.Photo;
@@ -9,8 +12,15 @@ import com.example.imageclassifier.model.ReviewStatus;
 import com.example.imageclassifier.repository.DetectionRepository;
 import com.example.imageclassifier.repository.PhotoRepository;
 import com.example.imageclassifier.repository.SpeciesRepository;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,14 +37,43 @@ public class ReviewService {
     private final TagSightings tagSightings;
     private final SpeciesRepository species;
     private final PhotoMapper mapper;
+    private final FileStorage storage;
+    private final ExifReader exifReader;
+    private final BirdCropper cropper;
 
     public ReviewService(DetectionRepository detections, PhotoRepository photos, TagSightings tagSightings,
-                         SpeciesRepository species, PhotoMapper mapper) {
+                         SpeciesRepository species, PhotoMapper mapper, FileStorage storage,
+                         ExifReader exifReader, BirdCropper cropper) {
         this.detections = detections;
         this.photos = photos;
         this.tagSightings = tagSightings;
         this.species = species;
         this.mapper = mapper;
+        this.storage = storage;
+        this.exifReader = exifReader;
+        this.cropper = cropper;
+    }
+
+    /** The birds that wait for the user, at most {@code limit}; total counts all of them. */
+    public PageResponse<ReviewItemDto> waiting(long userId, int limit) {
+        Page<Detection> page = detections.findWaiting(userId, PageRequest.of(0, limit));
+        List<Long> photoIds = page.stream().map(Detection::getPhotoId).distinct().toList();
+        Map<Long, Photo> byId = photos.findAllById(photoIds).stream().collect(Collectors.toMap(Photo::getId, p -> p));
+        return new PageResponse<>(mapper.toReviewItems(page.getContent(), byId), page.getTotalElements(), null);
+    }
+
+    /** A JPEG of the bird and its surroundings, cut from the original photo. */
+    public byte[] crop(long userId, long detectionId) {
+        Detection bird = detections.findOwned(detectionId, userId).orElseThrow(ApiException::notFoundDetection);
+        Photo photo = photos.findById(bird.getPhotoId()).orElseThrow(ApiException::notFoundDetection);
+        byte[] original = storage.read(photo.getFilePath());
+        BoxDto box = new BoxDto(bird.getBoxX1(), bird.getBoxY1(), bird.getBoxX2(), bird.getBoxY2());
+        try {
+            return cropper.cut(original, exifReader.read(original).orientation(),
+                    BirdCropper.area(box, photo.getWidth(), photo.getHeight()), photo.getWidth(), photo.getHeight());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     @Transactional

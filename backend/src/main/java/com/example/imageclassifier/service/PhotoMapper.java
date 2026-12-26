@@ -8,6 +8,7 @@ import com.example.imageclassifier.dto.ConfirmedDto;
 import com.example.imageclassifier.dto.DetectionDto;
 import com.example.imageclassifier.dto.PhotoDto;
 import com.example.imageclassifier.dto.PhotoSummaryDto;
+import com.example.imageclassifier.dto.ReviewItemDto;
 import com.example.imageclassifier.dto.TopGuessDto;
 import com.example.imageclassifier.model.Detection;
 import com.example.imageclassifier.model.Photo;
@@ -70,6 +71,17 @@ public class PhotoMapper {
                 .toList();
     }
 
+    /** The birds of a review queue. {@code photos} holds the photo of every one of them. */
+    public List<ReviewItemDto> toReviewItems(List<Detection> birds, Map<Long, Photo> photos) {
+        Map<String, SpeciesInfo> speciesById = speciesFor(birds);
+        return birds.stream().map(bird -> {
+            Photo photo = photos.get(bird.getPhotoId());
+            DetectionDto dto = toDetectionDto(bird, speciesById);
+            return new ReviewItemDto(dto, BirdCropper.area(dto.box(), photo.getWidth(), photo.getHeight()),
+                    photo.getOriginalName(), photo.getWidth(), photo.getHeight(), photo.getTakenAt(), photo.getPlace());
+        }).toList();
+    }
+
     public DetectionDto toDetectionDto(Detection detection) {
         return toDetectionDto(detection, speciesFor(List.of(detection)));
     }
@@ -112,7 +124,8 @@ public class PhotoMapper {
             return new TopGuessDto(guess.label(), guess.commonName(), guess.confidence(),
                     info == null ? null : info.id(),
                     info == null ? guess.label().replace('_', ' ') : info.scientificName(),
-                    info == null ? ColorsDto.empty() : info.colors());
+                    info == null ? ColorsDto.empty() : info.colors(),
+                    info == null ? null : info.photo());
         }).toList();
 
         SpeciesInfo confirmedInfo = d.getConfirmedSpecies() == null ? null : speciesById.get(d.getConfirmedSpecies());
