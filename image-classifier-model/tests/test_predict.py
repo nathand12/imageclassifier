@@ -43,7 +43,7 @@ class Scorer:
             a = np.asarray(c.convert("L"), dtype=float)
             half = a.shape[1] // 2
             out.append([1.0, 0.0] if a[:, :half].mean() > a[:, half:].mean() else [0.0, 1.0])
-        return np.array(out)
+        return np.array(out), np.array(out) * 3  # the features need not have length 1
 
 
 @pytest.fixture
@@ -133,6 +133,15 @@ def test_classify_crops_batches_and_handles_empty(make):
     assert predictor.classify_crops(crops).shape == (predict.BATCH + 3, 2)
     assert scorer.batches == [predict.BATCH, 3]
     assert predictor.classify_crops([]).shape == (0, 2)
+
+
+def test_a_found_bird_has_a_fingerprint_of_length_one(make):
+    predictor, scorer, _ = make()
+    first, second = predictor.predict_all(photo())
+    assert first["fingerprint"].dtype == np.float32
+    assert np.linalg.norm(first["fingerprint"]) == pytest.approx(1)
+    assert scorer.batches == [4, 4]  # no extra pass through the model
+    np.testing.assert_allclose(predictor.fingerprint(photo(), first["box"]), first["fingerprint"])
 
 
 class FakeCheck:

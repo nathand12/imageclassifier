@@ -9,9 +9,10 @@ it sees at prediction time.
 import numpy as np
 from PIL import Image
 
-from birdclf import paths
+from birdclf import gpu, paths
 
 BIRD_CLASS = 14  # COCO "bird"
+STRIP = 64  # rows copied at a time
 _detectors: dict = {}  # weights file name -> loaded detector
 
 Box = tuple[float, float, float, float]  # x1, y1, x2, y2 in pixels
@@ -81,15 +82,37 @@ def crop_box(img: Image.Image, box: Box, pad: float, out_size: int) -> Image.Ima
     return crop.resize((out_size, out_size), Image.Resampling.BICUBIC)
 
 
+def _bgr(img: Image.Image) -> np.ndarray:
+    """The pixels as the detector wants them: (height, width, BGR).
+
+    Copied in strips. Python does nothing else during such a copy, so one long copy of a big
+    photo would keep the GPU waiting for the next step of another photo.
+    """
+    rgb = img if img.mode == "RGB" else img.convert("RGB")
+    w, h = img.size
+    out = np.empty((h, w, 3), np.uint8)
+    for y in range(0, h, STRIP):
+        end = min(y + STRIP, h)
+        strip = rgb.crop((0, y, w, end)).tobytes("raw", "BGR")
+        out[y:end] = np.frombuffer(strip, np.uint8).reshape(end - y, w, 3)
+    return out
+
+
 def _detect(
     img: Image.Image, imgsz: int, conf: float, model: str | None = None
 ) -> list[tuple[Box, float]]:
     """One detector pass: every bird box with its confidence."""
-    res = get_detector(model)(img, imgsz=imgsz, conf=conf, classes=[BIRD_CLASS], verbose=False)[0]
-    if len(res.boxes) == 0:
-        return []
-    boxes = res.boxes.xyxy.cpu().numpy()
-    confs = res.boxes.conf.cpu().numpy()
+    # The detector would make this same BGR copy itself, but slower and while holding the lock.
+    pixels = _bgr(img)
+
+    def run(_start: int, _end: int):
+        detector = get_detector(model)
+        res = detector(pixels, imgsz=imgsz, conf=conf, classes=[BIRD_CLASS], verbose=False)[0]
+        if len(res.boxes) == 0:
+            return [], []
+        return res.boxes.xyxy.cpu().numpy(), res.boxes.conf.cpu().numpy()
+
+    [(boxes, confs)] = gpu.in_parts(run, 1, 1)
     return [(tuple(float(v) for v in b), float(c)) for b, c in zip(boxes, confs, strict=True)]
 
 

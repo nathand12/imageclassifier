@@ -50,6 +50,9 @@ def test_predict_proba_applies_temperature():
     assert torch.allclose(model.predict_proba(px), torch.softmax(logits, -1), atol=1e-6)
     model.temperature = 2.0
     assert torch.allclose(model.predict_proba(px), torch.softmax(logits / 2, -1), atol=1e-6)
+    probs, features = model.predict_with_features(px)
+    assert torch.allclose(probs, model.predict_proba(px), atol=1e-6)
+    assert torch.allclose(model.head(features), logits, atol=1e-5)
 
 
 def test_save_load_roundtrip(tmp_path):

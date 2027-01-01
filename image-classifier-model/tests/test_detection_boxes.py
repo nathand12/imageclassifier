@@ -1,7 +1,9 @@
+import threading
+
 import numpy as np
 from PIL import Image
 
-from birdclf import detection
+from birdclf import detection, gpu
 from birdclf.detection import (
     crop_bird,
     crop_box,
@@ -99,7 +101,7 @@ class FakeDetector:
         self.outputs, self.sizes = list(outputs), []
 
     def __call__(self, img, **_):
-        self.sizes.append(img.size)
+        self.sizes.append((img.shape[1], img.shape[0]))  # a (height, width, BGR) array
         xyxy, conf = self.outputs.pop(0) if self.outputs else ([], [])
         return [_Result(xyxy, conf)]
 
@@ -107,6 +109,30 @@ class FakeDetector:
 def _use(monkeypatch, detector):
     monkeypatch.setattr(detection, "get_detector", lambda name=None: detector)
     return detector
+
+
+def test_detector_gets_bgr_pixels_and_holds_the_gpu_lock(monkeypatch):
+    seen = {}
+
+    def detector(img, **_):
+        def try_lock():
+            seen["free"] = gpu.LOCK.acquire(blocking=False)
+
+        other = threading.Thread(target=try_lock)
+        other.start()
+        other.join()
+        seen["pixel"] = img[0, 0].tolist()
+        return [_Result([], [])]
+
+    _use(monkeypatch, detector)
+    detect_birds(Image.new("RGB", (40, 30), (1, 2, 3)), tile=False)
+    assert seen == {"free": False, "pixel": [3, 2, 1]}
+
+
+def test_bgr_copy_has_every_row():
+    rows = detection.STRIP * 2 + 5  # the last strip is a short one
+    rgb = np.random.default_rng(0).integers(0, 256, (rows, 7, 3), np.uint8)
+    assert np.array_equal(detection._bgr(Image.fromarray(rgb)), rgb[:, :, ::-1])
 
 
 def test_detect_birds_sorts_by_conf_times_area(monkeypatch):

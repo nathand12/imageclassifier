@@ -64,7 +64,14 @@ class BirdModel(nn.Module):
     @torch.no_grad()
     def predict_proba(self, pixels: torch.Tensor) -> torch.Tensor:
         """(N, 3, H, W) normalized pixels -> (N, C) calibrated probabilities."""
-        return torch.softmax(self.logits(pixels).float() / self.temperature, dim=-1)
+        return self.predict_with_features(pixels)[0]
+
+    @torch.no_grad()
+    def predict_with_features(self, pixels: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """The probabilities, and the (N, feat_dim) backbone features they were made from."""
+        features = self.backbone(pixels.to(self.device()))
+        logits = self.head(features).float()
+        return torch.softmax(logits / self.temperature, dim=-1), features.float()
 
     def save(self, path: Path | None = None) -> None:
         path = Path(path or paths.BIRD_MODEL)

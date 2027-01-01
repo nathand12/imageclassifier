@@ -35,6 +35,10 @@ ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 YOLO_OFFLINE=1 \
     YOLO_CONFIG_DIR=/app/.config/ultralytics MPLCONFIGDIR=/tmp/matplotlib \
     PYTHONUNBUFFERED=1
 
+# Fewer memory pools: with several big photos at once the peak is 4.0 GB instead of 6.0 GB,
+# at the same speed. (Also setting MALLOC_MMAP_THRESHOLD_ made single photos 60% slower.)
+ENV MALLOC_ARENA_MAX=2
+
 RUN useradd --create-home --uid 1000 birder \
  && mkdir -p /app/.config/ultralytics && chown -R birder /app/.config
 USER birder

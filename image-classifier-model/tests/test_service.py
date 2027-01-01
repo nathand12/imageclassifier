@@ -1,12 +1,19 @@
 """Tests for the model service. They use the fake predictor: no GPU, no weights."""
 
+import base64
 import io
+import json
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
 from birdclf.service.app import create_app
+from birdclf.service.limits import Gate
 from birdclf.service.loader import ModelLoader
 from birdclf.service.predictors import FakePredictor
 
@@ -30,7 +37,8 @@ def make_png(width: int = 50, height: int = 50) -> bytes:
 
 @pytest.fixture
 def client() -> TestClient:
-    return TestClient(create_app(loader=ModelLoader.ready(FakePredictor())))
+    gate = Gate(cores=lambda: 8, free_memory=lambda: 10**10)
+    return TestClient(create_app(loader=ModelLoader.ready(FakePredictor()), gate=gate))
 
 
 def post(client: TestClient, data: bytes, name: str = "bird.jpg"):
@@ -46,6 +54,7 @@ def test_health_ok(client):
         "model_version": "fake",
         "device": "none",
         "species_count": 3,
+        "photos_at_once": 4,
     }
 
 
@@ -144,3 +153,46 @@ def test_place_reaches_the_predictor():
     assert spy.place == (43.7, -79.4)
     files = {"image": ("a.jpg", make_jpeg(), "image/jpeg")}
     assert client.post("/classify", files=files, data={"lat": "95", "lon": "0"}).status_code == 422
+
+
+def test_photos_run_side_by_side_up_to_the_limit():
+    class Counter(FakePredictor):
+        now = most = 0
+        lock = threading.Lock()
+
+        def classify(self, img, filename, place=None):
+            with self.lock:
+                self.now += 1
+                self.most = max(self.most, self.now)
+            time.sleep(0.1)
+            with self.lock:
+                self.now -= 1
+            return super().classify(img, filename, place)
+
+    counter = Counter()
+    gate = Gate(cores=lambda: 6, free_memory=lambda: 10**9)
+    app = create_app(loader=ModelLoader.ready(counter), gate=gate)
+    with TestClient(app) as client:
+        with ThreadPoolExecutor(10) as pool:
+            answers = list(pool.map(lambda _: post(client, make_jpeg()), range(10)))
+    assert all(a.status_code == 200 for a in answers)
+    assert counter.most == 3  # half of the cores
+
+
+def ask_fingerprints(client: TestClient, boxes: str):
+    files = {"image": ("a.jpg", make_jpeg(), "image/jpeg")}
+    return client.post("/fingerprint", files=files, data={"boxes": boxes})
+
+
+def test_fingerprint_of_a_bird_that_was_found_before(client):
+    bird = post(client, make_jpeg()).json()["birds"][0]
+    vector = np.frombuffer(base64.b64decode(bird["fingerprint"]), "<f4")
+    assert np.linalg.norm(vector) == pytest.approx(1)
+    answer = ask_fingerprints(client, json.dumps([bird["box"]] * 2))
+    assert answer.status_code == 200
+    assert answer.json() == {"fingerprints": [bird["fingerprint"]] * 2}
+
+
+def test_fingerprint_checks_the_boxes(client):
+    assert ask_fingerprints(client, "nonsense").status_code == 422
+    assert ask_fingerprints(client, '[{"x1": 1}]').status_code == 422

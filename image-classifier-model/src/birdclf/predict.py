@@ -10,10 +10,12 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps
 
-from birdclf import detection, geo, imaging, paths
+from birdclf import detection, geo, gpu, imaging, paths
 from birdclf.labels import load_common_names, pretty
 
 BATCH = 16  # crops per forward pass
+# Class probabilities and backbone features of the same crops, one row each.
+Scores = tuple[np.ndarray, np.ndarray]
 
 
 def model_file(name: str) -> Path:
@@ -55,11 +57,16 @@ class Predictor:
             self.img_size = self.model.img_size
             transform = self.model.transform()
 
-            def score(crops: list[Image.Image]) -> np.ndarray:
+            def score(crops: list[Image.Image]) -> Scores:
                 import torch
 
                 pixels = torch.stack([transform(c.convert("RGB")) for c in crops])
-                return self.model.predict_proba(pixels).cpu().numpy()
+
+                def run(start: int, end: int) -> Scores:
+                    probs, features = self.model.predict_with_features(pixels[start:end])
+                    return probs.cpu().numpy(), features.cpu().numpy()
+
+                return _joined(gpu.in_parts(run, len(crops), BATCH))
 
         else:
             from birdclf.classifier import LinearHead
@@ -71,8 +78,12 @@ class Predictor:
             self.model_name = f"{head.backbone} (linear probe)"
             self.img_size = backbone.img_size
 
-            def score(crops: list[Image.Image]) -> np.ndarray:
-                return head.probs(backbone.embed(crops)).cpu().numpy()
+            def score(crops: list[Image.Image]) -> Scores:
+                def run(start: int, end: int) -> Scores:
+                    features = backbone.embed(crops[start:end])
+                    return head.probs(features).cpu().numpy(), features.cpu().numpy()
+
+                return _joined(gpu.in_parts(run, len(crops), BATCH))
 
         self.device = device
         self._score = score
@@ -81,8 +92,17 @@ class Predictor:
         """Probabilities (N, C) for square crops that are already cut out."""
         if not crops:
             return np.zeros((0, len(self.classes)))
-        parts = [self._score(crops[i : i + BATCH]) for i in range(0, len(crops), BATCH)]
-        return np.concatenate(parts).astype(float)
+        return self._score_crops(crops)[0]
+
+    def _score_crops(self, crops: list[Image.Image]) -> Scores:
+        probs, features = _joined(
+            [self._score(crops[i : i + BATCH]) for i in range(0, len(crops), BATCH)]
+        )
+        return probs.astype(float), features
+
+    def fingerprint(self, img: Image.Image, box: detection.Box) -> np.ndarray:
+        """What the bird in this box looks like to the model, the same as in `predict_all`."""
+        return _fingerprint(self._score_crops(self._tta_crops(img, box))[1])
 
     def _base_crops(self, img: Image.Image, box: detection.Box) -> list[Image.Image]:
         """The un-mirrored crops of one bird: one per TTA pad, or the single crop pad."""
@@ -132,8 +152,9 @@ class Predictor:
         return self._check_birds(img, birds, k) if check else birds
 
     def _classify_box(self, img, box, conf: float, k: int, factors) -> dict:
-        probs = self.classify_crops(self._tta_crops(img, box)).mean(0)
-        return self._result(box, conf, True, geo.apply(probs, factors), k)
+        probs, features = self._score_crops(self._tta_crops(img, box))
+        result = self._result(box, conf, True, geo.apply(probs.mean(0), factors), k)
+        return {**result, "fingerprint": _fingerprint(features)}
 
     def _second_look(self, img: Image.Image, k: int, factors) -> dict | None:
         """Nothing was found: try a mirrored and two smaller copies of the photo.
@@ -189,6 +210,7 @@ class Predictor:
         """Every bird (most prominent first, up to `predict.max_birds`) with its top-k guesses.
 
         Each dict has box, det_conf, found, probs (all classes) and top [(label, prob), ...].
+        A found bird also has its fingerprint: two photos of one bird have similar ones.
         With no bird (or use_crop off) the list holds one entry for the whole frame, found=False.
         Boxes the not-a-bird check rejects come last with not_bird=True (and bird_prob).
         `place` is (latitude, longitude): species never recorded there become less likely.
@@ -212,6 +234,17 @@ class Predictor:
 
     def pretty(self, label: str) -> str:
         return pretty(label, self.names)
+
+
+def _joined(parts: list[Scores]) -> Scores:
+    probs, features = zip(*parts, strict=True)
+    return np.concatenate(probs), np.concatenate(features)
+
+
+def _fingerprint(features: np.ndarray) -> np.ndarray:
+    """One vector of length 1 for all crops of a bird. The dot product of two is their likeness."""
+    mean = features.mean(0)
+    return (mean / max(float(np.linalg.norm(mean)), 1e-12)).astype(np.float32)
 
 
 def spread(files: list, n: int | None) -> list:

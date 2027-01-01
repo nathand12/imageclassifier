@@ -57,7 +57,8 @@ def photos(tmp_path, monkeypatch):
     def fake_load(self):
         self.model, self.classes, self.model_name = None, ["a_b", "c_d"], "fake"
         self.device, self.img_size = "cpu", 32
-        self._score = lambda crops: np.tile([0.3, 0.7], (len(crops), 1))  # always "review"
+        # always "review"
+        self._score = lambda crops: (np.tile([0.3, 0.7], (len(crops), 1)), np.ones((len(crops), 2)))
 
     monkeypatch.setattr(Predictor, "_load_model", fake_load)
     monkeypatch.setattr(predict, "load_common_names", lambda: {})

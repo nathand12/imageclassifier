@@ -14,7 +14,7 @@ Everything runs locally; the weights are downloaded once into models/hf-cache.
 import torch
 from PIL import Image
 
-from birdclf import paths
+from birdclf import gpu, paths
 
 # key -> (open_clip architecture, pretrained tag)
 MODELS = {
@@ -100,9 +100,13 @@ class BirdVerifier:
         out = []
         for i in range(0, len(boxes), batch):
             x = torch.stack([self.preprocess(letterbox(img, b)) for b in boxes[i : i + batch]])
-            with torch.autocast(self.device, enabled=self.device == "cuda"):
-                f = self.model.encode_image(x.to(self.device)).float()
-            out.append((f / f.norm(dim=-1, keepdim=True)).cpu())
+
+            def run(start: int, end: int, x=x) -> torch.Tensor:
+                with torch.autocast(self.device, enabled=self.device == "cuda"):
+                    f = self.model.encode_image(x[start:end].to(self.device)).float()
+                return (f / f.norm(dim=-1, keepdim=True)).cpu()
+
+            out += gpu.in_parts(run, len(x), batch)
         return torch.cat(out) if out else torch.zeros(0, self.text.shape[1])
 
     @torch.no_grad()
@@ -112,11 +116,12 @@ class BirdVerifier:
         img = img.convert("RGB")
         for i in range(0, len(boxes), batch):
             x = torch.stack([self.preprocess(letterbox(img, b)) for b in boxes[i : i + batch]])
-            with torch.autocast(self.device, enabled=self.device == "cuda"):
-                f = self.model.encode_image(x.to(self.device)).float()
-            f = f / f.norm(dim=-1, keepdim=True)
-            p = (self.scale * f @ self.text.T).softmax(-1)
-            out += p[:, : len(BIRD_PROMPTS)].sum(-1).tolist()
+            with gpu.LOCK:
+                with torch.autocast(self.device, enabled=self.device == "cuda"):
+                    f = self.model.encode_image(x.to(self.device)).float()
+                f = f / f.norm(dim=-1, keepdim=True)
+                p = (self.scale * f @ self.text.T).softmax(-1)
+                out += p[:, : len(BIRD_PROMPTS)].sum(-1).tolist()
         return out
 
 
