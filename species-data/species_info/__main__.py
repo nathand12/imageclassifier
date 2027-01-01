@@ -3,6 +3,7 @@
     python -m species_info                       # all species in species_list.txt
     python -m species_info --only Turdus_migratorius Cardinalis_cardinalis
     python -m species_info --limit 20 --out output/sample
+    python -m species_info --add-photos --model-url http://localhost:8100
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ import json
 import time
 from pathlib import Path
 
-from species_info.build import Builder, write_outputs
+from species_info.build import Builder, add_labelled_photos, write_outputs
 from species_info.http import DEFAULT_USER_AGENT, Http
 from species_info.photos import PhotoScorer
 
@@ -38,7 +39,12 @@ def main(argv: list[str] | None = None) -> None:
                          "clearly the model sees the species; without it photos are unranked")
     ap.add_argument("--user-agent", default=DEFAULT_USER_AGENT,
                     help="HTTP User-Agent; Wikimedia asks for a way to contact you")
+    ap.add_argument("--add-photos", action="store_true",
+                    help="only add a female and a juvenile photo to the species in the existing "
+                         "output file; needs --model-url")
     args = ap.parse_args(argv)
+    if args.add_photos and not args.model_url:
+        ap.error("--add-photos needs --model-url")
 
     labels = [
         line.strip()
@@ -61,6 +67,10 @@ def main(argv: list[str] | None = None) -> None:
     start = time.monotonic()
     http = Http(args.cache, user_agent=args.user_agent, refresh=args.refresh)
     scorer = PhotoScorer(args.model_url, args.cache, args.user_agent) if args.model_url else None
+    if args.add_photos:
+        stats = add_labelled_photos(args.out / "species_info.json", http, scorer, overrides)
+        print(f"Added: {dict(stats)} ({http.network_calls} network calls)")
+        return
     builder = Builder(http, overrides, common_names, scorer)
     webdata = builder.fetch_web(labels)
     records = [builder.record(label, webdata[label]) for label in labels]

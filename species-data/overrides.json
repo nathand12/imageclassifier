@@ -1,5 +1,5 @@
 {
-  "_comment": "Per-label fixes for names that differ between sources. former_names: older scientific names, used for every source. split_from: parent species, used only for AVONET traits (noted in meta.notes). Also: scientific_name, inaturalist, ebird, avonet (scientific names), bbs (English name), wikipedia (article title). habitat_also: further habitats besides the one AVONET gives (it never says Desert). photo_first: the page of the photo to lead with, where the measured order opens with a poor one.",
+  "_comment": "Per-label fixes for names that differ between sources. former_names: older scientific names, used for every source. split_from: parent species, used only for AVONET traits (noted in meta.notes). Also: scientific_name, inaturalist, ebird, avonet (scientific names), bbs (English name), wikipedia (article title). habitat_also: further habitats besides the one AVONET gives (it never says Desert). photo_first: the page of the photo to lead with, where the measured order opens with a poor one. photo_skip: pages of female or juvenile photos not to use (hardly any bird to see, another bird than labelled, dead).",
   "Aechmophorus_clarkii": {
     "bbs": "Western & Clark's Grebe"
   },
@@ -99,6 +99,9 @@
   "Chordeiles_acutipennis": {
     "habitat_also": [
       "Desert"
+    ],
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/88140969"
     ]
   },
   "Colaptes_chrysoides": {
@@ -132,6 +135,9 @@
   "Eremophila_alpestris": {
     "habitat_also": [
       "Desert"
+    ],
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/24342872"
     ]
   },
   "Euthlypis_lachrymosa": {
@@ -314,7 +320,11 @@
     ]
   },
   "Tyto_furcata": {
-    "split_from": "Tyto alba"
+    "split_from": "Tyto alba",
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/304311704",
+      "https://www.inaturalist.org/photos/259451537"
+    ]
   },
   "Vireo_swainsoni": {
     "split_from": "Vireo gilvus"
@@ -333,7 +343,10 @@
     "photo_first": "https://www.inaturalist.org/photos/413285358"
   },
   "Leuconotopicus_borealis": {
-    "photo_first": "https://www.inaturalist.org/photos/620663870"
+    "photo_first": "https://www.inaturalist.org/photos/620663870",
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/63391804"
+    ]
   },
   "Sitta_pygmaea": {
     "photo_first": "https://www.inaturalist.org/photos/157189241"
@@ -348,13 +361,19 @@
     "photo_first": "https://www.inaturalist.org/photos/693430012"
   },
   "Catharus_bicknelli": {
-    "photo_first": "https://www.inaturalist.org/photos/10433664"
+    "photo_first": "https://www.inaturalist.org/photos/10433664",
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/229588"
+    ]
   },
   "Himatione_sanguinea": {
     "photo_first": "https://www.inaturalist.org/photos/171738733"
   },
   "Leiothlypis_peregrina": {
-    "photo_first": "https://www.inaturalist.org/photos/759751064"
+    "photo_first": "https://www.inaturalist.org/photos/759751064",
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/591790146"
+    ]
   },
   "Sturnella_magna": {
     "photo_first": "https://www.inaturalist.org/photos/641763682"
@@ -381,7 +400,10 @@
     "photo_first": "https://www.inaturalist.org/photos/355685518"
   },
   "Bulweria_bulwerii": {
-    "photo_first": "https://www.inaturalist.org/photos/519395662"
+    "photo_first": "https://www.inaturalist.org/photos/519395662",
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/710069375"
+    ]
   },
   "Gallinago_delicata": {
     "photo_first": "https://www.inaturalist.org/photos/358271076"
@@ -442,5 +464,158 @@
   },
   "Tringa_solitaria": {
     "photo_first": "https://www.inaturalist.org/photos/216126337"
+  },
+  "Acridotheres_tristis": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/594636357"
+    ]
+  },
+  "Anser_anser": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/96105180",
+      "https://www.inaturalist.org/photos/442088133"
+    ]
+  },
+  "Anser_cygnoides": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/527784690",
+      "https://www.inaturalist.org/photos/562755550"
+    ]
+  },
+  "Aramus_guarauna": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/289894069"
+    ]
+  },
+  "Asio_flammeus": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/736814871"
+    ]
+  },
+  "Bombycilla_cedrorum": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/307890244"
+    ]
+  },
+  "Calcarius_ornatus": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/710420543"
+    ]
+  },
+  "Calypte_anna": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/240951771"
+    ]
+  },
+  "Caracara_plancus": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/346901939"
+    ]
+  },
+  "Columba_livia": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/657874969"
+    ]
+  },
+  "Columbina_passerina": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/605374221"
+    ]
+  },
+  "Cynanthus_latirostris": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/691557363"
+    ]
+  },
+  "Dendragapus_obscurus": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/417092778"
+    ]
+  },
+  "Dumetella_carolinensis": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/227426395"
+    ]
+  },
+  "Fringilla_montifringilla": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/168804871"
+    ]
+  },
+  "Fulica_americana": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/706660060"
+    ]
+  },
+  "Larus_californicus": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/23120876"
+    ]
+  },
+  "Leptotila_verreauxi": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/27779845"
+    ]
+  },
+  "Lophura_leucomelanos": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/624215908"
+    ]
+  },
+  "Loxops_mana": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/460989618"
+    ]
+  },
+  "Megascops_asio": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/199232603"
+    ]
+  },
+  "Mniotilta_varia": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/172577339"
+    ]
+  },
+  "Nyctanassa_violacea": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/413199124"
+    ]
+  },
+  "Picoides_dorsalis": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/423948877"
+    ]
+  },
+  "Poecile_gambeli": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/110554246"
+    ]
+  },
+  "Psaltriparus_minimus": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/94932330",
+      "https://www.inaturalist.org/photos/24151028"
+    ]
+  },
+  "Rallus_crepitans": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/12251461"
+    ]
+  },
+  "Rissa_tridactyla": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/250973739"
+    ]
+  },
+  "Setophaga_chrysoparia": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/390831115"
+    ]
+  },
+  "Vireo_atricapilla": {
+    "photo_skip": [
+      "https://www.inaturalist.org/photos/19920108"
+    ]
   }
 }

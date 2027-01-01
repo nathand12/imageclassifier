@@ -36,6 +36,10 @@ The app itself uses a few more, outside `species_info.json`:
   skipped), the taxon's curated and default photos, and the species' Wikidata/Commons image.
   With `--model-url` the bird model ranks them by how sure it is, how sharp, large and well lit the
   bird is, and up to four are kept. `photo_first` in `overrides.json` names a better lead photo.
+  Then a female and a juvenile are added where one is clear, from research-grade observations
+  annotated as such by the iNaturalist community. Observations with several ages or sexes and
+  photos with several birds are left out, since the label may be about another bird. All added
+  photos were looked at once; `photo_skip` in `overrides.json` lists the ones not to use.
 
 ## Considered but not used
 

@@ -141,7 +141,9 @@ class Builder:
         return found
 
     def _pick_photos(self, labels: list[str], found: dict[str, dict]) -> None:
-        """Up to four clear, openly licensed, credited photos per species: found[label]["photos"].
+        """Clear, openly licensed, credited photos per species: found[label]["photos"].
+
+        Up to four, then a labelled female and juvenile where the model finds a clear one.
 
         Candidates: top-voted research-grade iNaturalist observations (adults first), the
         taxon's curated photos, its default photo, then the Wikidata/Commons image. With a
@@ -175,7 +177,11 @@ class Builder:
                     chosen = photos.most_visible(scored) or pool[:1]
             else:
                 chosen = pool[: photos.MAX_PHOTOS]
-            chosen = photos.lead_with(chosen, self.overrides.get(label, {}).get("photo_first"))
+            override = self.overrides.get(label, {})
+            chosen = photos.lead_with(chosen, override.get("photo_first"))
+            if self.scorer:
+                chosen += photos.labelled_extras(self.http, self.scorer, label, taxon_id(label),
+                                                 chosen, override.get("photo_skip"))
             found[label]["photos"] = [photos.finish(p) for p in chosen]
             stats[f"{len(chosen)} photos"] += 1
             if i % 25 == 0 or i == len(labels):
@@ -453,6 +459,29 @@ def coverage_report(records: list[dict]) -> str:
         lines.append(", ".join(f"`{x}`" for x in labels) if labels else "None.")
         lines.append("\n</details>\n")
     return "\n".join(lines) + "\n"
+
+
+def add_labelled_photos(path: Path, http: Http, scorer: photos.PhotoScorer,
+                        overrides: dict) -> Counter:
+    """Adds a female and a juvenile photo to the species in an existing species_info.json.
+
+    Nothing else in the file changes. A second run finds the same photos and adds none.
+    """
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    stats = Counter()
+    for i, record in enumerate(doc["species"], 1):
+        gallery = record["media"]["photos"]
+        for photo in gallery:
+            photo.setdefault("life_stage", None)
+        extras = photos.labelled_extras(http, scorer, record["label"],
+                                        record["external_ids"].get("inaturalist_taxon"), gallery,
+                                        overrides.get(record["label"], {}).get("photo_skip"))
+        gallery += [photos.finish(p) for p in extras]
+        stats[" and ".join(p["life_stage"] or p["sex"] for p in extras) or "nothing"] += 1
+        if i % 50 == 0 or i == len(doc["species"]):
+            print(f"  {i}/{len(doc['species'])} {dict(stats)}", flush=True)
+    path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return stats
 
 
 def write_outputs(records: list[dict], out_dir: Path) -> Path:

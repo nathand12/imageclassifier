@@ -1,7 +1,10 @@
+import json
+
 import numpy as np
 from PIL import Image, ImageFilter
 
 from species_info import photos
+from species_info.build import add_labelled_photos
 
 
 def result(boxes, labels, conf=0.9, size=(1000, 800)):
@@ -119,3 +122,101 @@ def test_clarity_prefers_sharp_large_and_well_lit_birds():
 def test_quality_needs_both_a_sure_name_and_a_clear_picture():
     assert photos.quality({"score": 0.9, "clarity": 0.9}) > photos.quality({"score": 1, "clarity": 0.3})
     assert photos.quality({"score": 0.2, "clarity": 1}) < photos.quality({"score": 0.9, "clarity": 0.5})
+
+
+def observation(photo_id, *annotations, who="Ann"):
+    return {
+        "annotations": [{"controlled_attribute_id": a, "controlled_value_id": v}
+                        for a, v in annotations],
+        "photos": [{"id": photo_id, "url": f"https://x/photos/{photo_id}/square.jpg",
+                    "license_code": "cc-by", "attribution": f"(c) {who}"}],
+    }
+
+
+class FakeHttp:
+    def __init__(self, females=(), juveniles=()):
+        self.answers = {10: list(females), 8: list(juveniles)}
+
+    def get_json(self, url, params):
+        return {"results": self.answers[params["term_value_id"]]}
+
+
+class FakeScorer:
+    def __init__(self, scores):
+        self.scores = scores  # photo id -> score result
+
+    def score(self, pool, label):
+        found = [(p, self.scores.get(int(p["page"].rsplit("/", 1)[1]))) for p in pool]
+        return [(p, s) for p, s in found if s]
+
+
+ADULT, JUVENILE, FEMALE, MALE = (1, 2), (1, 8), (9, 10), (9, 11)
+CLEAR = {"score": 0.9, "clarity": 1.0, "other_birds": 0}
+LEAD = {"page": "https://www.inaturalist.org/photos/1", "sex": "male"}
+
+
+def test_labelled_photos_skip_observations_with_conflicting_labels():
+    http = FakeHttp(
+        females=[observation(1, FEMALE, MALE), observation(2, FEMALE, JUVENILE),
+                 observation(3, FEMALE, ADULT)],
+        juveniles=[observation(4, JUVENILE, ADULT), observation(5, JUVENILE, FEMALE, MALE),
+                   observation(6, JUVENILE, (17, 19)), observation(7, JUVENILE, MALE)],
+    )
+    females = photos.labelled_photos(http, 9, photos.FEMALE)
+    juveniles = photos.labelled_photos(http, 9, photos.JUVENILE)
+    assert [(p["page"][-1], p["sex"], p["life_stage"]) for p in females] == [("3", "female", None)]
+    assert [(p["page"][-1], p["sex"], p["life_stage"]) for p in juveniles] == [
+        ("7", "male", "juvenile")]
+
+
+def test_extras_are_the_clearest_female_and_juvenile():
+    http = FakeHttp([observation(2, FEMALE), observation(3, FEMALE)], [observation(4, JUVENILE)])
+    scorer = FakeScorer({2: {**CLEAR, "score": 0.5}, 3: CLEAR, 4: CLEAR})
+    extras = photos.labelled_extras(http, scorer, "x", 9, [LEAD])
+    assert [(p["page"][-1], p["sex"], p["life_stage"]) for p in extras] == [
+        ("3", "female", None), ("4", None, "juvenile")]
+
+
+def test_extras_need_a_clear_bird_that_is_alone():
+    http = FakeHttp([observation(2, FEMALE)], [observation(4, JUVENILE)])
+    scorer = FakeScorer({2: {**CLEAR, "score": 0.2}, 4: {**CLEAR, "other_birds": 1}})
+    assert photos.labelled_extras(http, scorer, "x", 9, [LEAD]) == []
+
+
+def test_extras_add_no_second_female_and_no_photo_twice():
+    http = FakeHttp([observation(3, FEMALE)], [observation(1, JUVENILE), observation(4, JUVENILE)])
+    scorer = FakeScorer({1: CLEAR, 3: CLEAR, 4: CLEAR})
+    extras = photos.labelled_extras(http, scorer, "x", 9, [LEAD, {"page": "p", "sex": "female"}])
+    assert [p["page"][-1] for p in extras] == ["4"]
+
+
+def test_extras_leave_out_skipped_photos():
+    http = FakeHttp([observation(2, FEMALE), observation(3, FEMALE)])
+    scorer = FakeScorer({2: CLEAR, 3: {**CLEAR, "score": 0.5}})
+    skip = ["https://www.inaturalist.org/photos/2"]
+    extras = photos.labelled_extras(http, scorer, "x", 9, [LEAD], skip)
+    assert [p["page"][-1] for p in extras] == ["3"]
+
+
+def test_no_extras_without_a_first_photo():
+    http = FakeHttp([observation(3, FEMALE)], [observation(4, JUVENILE)])
+    assert photos.labelled_extras(http, FakeScorer({3: CLEAR, 4: CLEAR}), "x", 9, []) == []
+
+
+def test_add_labelled_photos_changes_only_the_photos_and_once(tmp_path):
+    record = {"label": "x", "external_ids": {"inaturalist_taxon": 9}, "size": {"length": "é"},
+              "media": {"image_url": "u", "photos": [photos.finish({**LEAD, "url": "u"})]}}
+    path = tmp_path / "species_info.json"
+    path.write_text(json.dumps({"schema_version": "1", "species": [record]}))
+    http = FakeHttp([observation(3, FEMALE)], [observation(4, JUVENILE)])
+    scorer = FakeScorer({3: CLEAR, 4: CLEAR})
+    add_labelled_photos(path, http, scorer, {})
+    first = path.read_bytes()
+    after = json.loads(first)["species"][0]
+    assert after["media"]["photos"][0] == record["media"]["photos"][0]
+    assert [(p["sex"], p["life_stage"]) for p in after["media"]["photos"]] == [
+        ("male", None), ("female", None), (None, "juvenile")]
+    after["media"]["photos"] = record["media"]["photos"]
+    assert after == record
+    add_labelled_photos(path, http, scorer, {})
+    assert path.read_bytes() == first

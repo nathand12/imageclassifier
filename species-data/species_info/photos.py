@@ -29,6 +29,7 @@ from species_info.http import Http
 from species_info.sources import web
 
 MAX_PHOTOS = 4  # photos kept per species
+MAX_LABELLED = 12  # candidates looked at for one female or juvenile
 MAX_CANDIDATES = 16  # photos scored per species at most
 GOOD_ENOUGH = 0.8  # stop scoring once MAX_PHOTOS photos reach this score
 MIN_SCORE = 0.35  # below this a photo is not used when the model is available
@@ -40,17 +41,32 @@ MALE_FIRST = 0.7  # a male photo leads when it is at least this good, compared w
 ADULT = {"term_id": 1, "term_value_id": 2}
 # iNaturalist annotation "Sex" (term 9): Female (value 10), Male (value 11).
 MALE = {"term_id": 9, "term_value_id": 11}
+FEMALE = {"term_id": 9, "term_value_id": 10}
 SEX = {10: "female", 11: "male"}
+JUVENILE = {"term_id": 1, "term_value_id": 8}
 # Observations annotated with any of these are skipped: (term, value) =
 # Alive or Dead: Dead; Life Stage: Juvenile, Egg; Evidence of Presence: anything but Organism.
 UNWANTED = {(17, 19), (1, 7), (1, 8)} | {(22, v) for v in (23, 25, 26, 27, 28, 30, 31, 35)}
 
 
+def _labels(obs: dict) -> set[tuple[int, int]]:
+    return {(a.get("controlled_attribute_id"), a.get("controlled_value_id"))
+            for a in obs.get("annotations") or []}
+
+
 def _unwanted(obs: dict) -> bool:
-    return any(
-        (a.get("controlled_attribute_id"), a.get("controlled_value_id")) in UNWANTED
-        for a in obs.get("annotations") or []
-    )
+    return bool(_labels(obs) & UNWANTED)
+
+
+def _certain(obs: dict, wanted: tuple[int, int]) -> bool:
+    """True when ``wanted`` is the observation's only sex or life stage, and nothing else is odd.
+
+    Two sexes or two ages mean several birds, and the label may be about another one.
+    """
+    labels = _labels(obs)
+    same_kind = {label for label in labels if label[0] == wanted[0]}
+    sexes = {label for label in labels if label[0] == 9}
+    return same_kind == {wanted} and len(sexes) <= 1 and not labels & (UNWANTED - {wanted})
 
 
 # --- candidates -------------------------------------------------------------------------------
@@ -92,6 +108,30 @@ def observation_photos(http: Http, taxon_id: int, annotation: dict | None,
             if web.photo_is_open(picked):
                 out.append({**picked, "sex": _sex(obs)})
                 break  # the observer's lead photo only: one per observation
+    return out
+
+
+def labelled_photos(http: Http, taxon_id: int, annotation: dict) -> list[dict]:
+    """Photos of females or juveniles (``FEMALE`` or ``JUVENILE``), the most faved first.
+
+    ``life_stage`` is "juvenile" or None. iNaturalist has no "immature", so neither has the guide.
+    """
+    wanted = (annotation["term_id"], annotation["term_value_id"])
+    params = {
+        "taxon_id": taxon_id,
+        "photo_license": web.INAT_OPEN_LICENSE_CODES,
+        "quality_grade": "research",
+        "photos": "true",
+        "order_by": "votes",
+        "per_page": 30,
+        **annotation,
+    }
+    out = []
+    for obs in http.get_json(web.INAT_OBSERVATIONS, params).get("results", []):
+        lead = web.inat_photo((obs.get("photos") or [None])[0])
+        if _certain(obs, wanted) and web.photo_is_open(lead):
+            stage = "juvenile" if wanted == (1, 8) else None
+            out.append({**lead, "sex": _sex(obs), "life_stage": stage})
     return out
 
 
@@ -322,6 +362,47 @@ def choose(scored: list[tuple[dict, dict]]) -> list[dict]:
     return out
 
 
+def best_labelled(scored: list[tuple[dict, dict]]) -> tuple[dict, dict] | None:
+    """The best photo with a female or juvenile, or None when none is clear.
+
+    The bird must be alone: beside a parent or a mate, the label may be about the other bird.
+    """
+    alone = [pair for pair in scored
+             if pair[1]["score"] >= MIN_SCORE and not pair[1].get("other_birds")]
+    return max(alone, key=lambda pair: quality(pair[1]), default=None)
+
+
+def labelled_extras(http: Http, scorer: PhotoScorer, label: str, taxon_id: int | None,
+                    chosen: list[dict], skip: list[str] | None = None) -> list[dict]:
+    """A female and a juvenile to add after the ``chosen`` photos, where a clear one exists.
+
+    A second one of either is not added. They come last: the first photo is the one on the cards.
+    ``skip`` holds the pages of photos that a person found wrong or useless.
+    """
+    if not taxon_id or not chosen:
+        return []
+    used = {photo.get("page") for photo in chosen} | set(skip or [])
+    wanted = []
+    if not any(p.get("sex") == "female" and not p.get("life_stage") for p in chosen):
+        wanted.append(FEMALE)
+    if not any(p.get("life_stage") for p in chosen):
+        wanted.append(JUVENILE)
+    out = []
+    for annotation in wanted:
+        pool = [p for p in labelled_photos(http, taxon_id, annotation) if p["page"] not in used]
+        scored: list[tuple[dict, dict]] = []
+        best = None
+        for i in range(0, min(len(pool), MAX_LABELLED), 4):
+            scored += scorer.score(pool[i : min(i + 4, MAX_LABELLED)], label)
+            best = best_labelled(scored)
+            if best and quality(best[1]) >= GOOD_ENOUGH:
+                break
+        if best:
+            used.add(best[0]["page"])
+            out.append(best[0])
+    return out
+
+
 def lead_with(chosen: list[dict], page: str | None) -> list[dict]:
     """Moves the photo with this page to the front. Without such a photo nothing changes."""
     return sorted(chosen, key=lambda photo: not page or photo.get("page") != page)
@@ -340,7 +421,7 @@ def _photographer(credit: str | None) -> str:
 
 
 def finish(photo: dict) -> dict:
-    """The record shape: url, thumb_url, page, license, credit, source."""
+    """The record shape. ``sex`` and ``life_stage`` come from the iNaturalist annotations."""
     return {
         "url": photo["url"],
         "thumb_url": thumb_url(photo),
@@ -349,5 +430,6 @@ def finish(photo: dict) -> dict:
         # Public-domain files may have no author on record; credit the source instead.
         "credit": photo.get("credit") or f"Public domain, via {photo.get('source')}",
         "source": photo.get("source"),
-        "sex": photo.get("sex"),  # from the iNaturalist annotation: "male", "female" or None
+        "sex": photo.get("sex"),  # "male", "female" or None
+        "life_stage": photo.get("life_stage"),  # "juvenile" or None
     }
