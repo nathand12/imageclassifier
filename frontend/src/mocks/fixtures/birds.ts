@@ -137,6 +137,16 @@ const CC0_PHOTO: Bird = {
         credit: '(c) Third Photographer (CC BY-NC)',
         source: 'iNaturalist',
       },
+      {
+        url: TEST_PHOTO_URL,
+        thumb_url: null,
+        page: 'https://example.com/test-photo-4',
+        license: 'cc-by',
+        credit: '(c) Fourth Photographer, some rights reserved (CC BY)',
+        source: 'iNaturalist',
+        sex: 'male',
+        life_stage: 'juvenile',
+      },
     ],
   },
 }

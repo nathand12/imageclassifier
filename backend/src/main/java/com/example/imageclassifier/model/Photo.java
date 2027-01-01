@@ -45,6 +45,13 @@ public class Photo {
     @Column(name = "content_sha256")
     private String contentSha256;
     private Instant uploadedAt;
+    // Only BurstGroups and PhotoGroups write these, with SQL: saving a photo must not put back an old value.
+    /** Photos taken together share this number; null for a photo on its own. */
+    @Column(insertable = false, updatable = false)
+    private Long groupId;
+    /** Photos that may show the same bird share this number, until the user has answered. */
+    @Column(insertable = false, updatable = false)
+    private Long suggestionId;
 
     @Enumerated(EnumType.STRING)
     private PhotoStatus status;

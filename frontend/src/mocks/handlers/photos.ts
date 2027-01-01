@@ -2,13 +2,20 @@ import { delay, http, HttpResponse } from 'msw'
 import type {
   BirdTag,
   Detection,
+  GroupUndo,
   Photo,
   PhotoCounts,
+  PhotoGroup,
   PhotoSpecies,
   PhotoSummary,
+  ReviewCounts,
   ReviewItem,
+  ReviewList,
+  ReviewStatus,
 } from '../../types/api'
 import { findBird } from '../fixtures/birds'
+import { dayOf } from '../../lib/format'
+import { birdsOn } from '../../lib/groupNames'
 import { placeholderSvg } from '../placeholderImage'
 import { BOXES, PLACES, confirmedOf, makeDetection } from '../seed'
 import { mockSettings, state, userData } from '../state'
@@ -20,6 +27,52 @@ function findPhoto(id: string): Photo | undefined {
   return userData(currentUserId()).photos.find((p) => String(p.id) === id)
 }
 
+// The answers that leave a bird without a name.
+const CLEARED: Record<string, ReviewStatus> = {
+  reject: 'REJECTED',
+  blurry: 'TOO_BLURRY',
+  discard: 'UNRELIABLE',
+  no: 'UNREVIEWED',
+  not_sure: 'UNREVIEWED',
+  undo: 'UNREVIEWED',
+}
+
+// The model was unsure, or the user is.
+const unsureOf = (d: Detection) => d.needs_review || !!d.not_sure || !!d.wrong_species
+const isOpen = (d: Detection) => unsureOf(d) && d.review_status === 'UNREVIEWED'
+
+// Set aside by the user: without a name, and counted nowhere.
+const isSetAside = ({ review_status: status }: { review_status: ReviewStatus }) =>
+  ['REJECTED', 'TOO_BLURRY', 'UNRELIABLE'].includes(status)
+
+const matesOf = (id: number) =>
+  userData(currentUserId()).photos.filter(
+    (photo) => photo.id !== id && groupOf(photo.id).includes(id),
+  )
+
+// The name of an unsure bird from a sure photo of its group. The real backend compares what the
+// birds look like; here the first guess has to be the same.
+function groupNameOf(detection: Detection) {
+  if (!isOpen(detection)) return null
+  const sure = matesOf(detection.photo_id)
+    .flatMap((photo) => photo.detections)
+    .some(
+      (d) =>
+        !isOpen(d) &&
+        !isSetAside(d) &&
+        (d.confirmed_species ?? d.species_id) === detection.species_id,
+    )
+  if (detection.species_id === detection.wrong_species) return null
+  return sure && detection.species_id ? confirmedOf(detection.species_id) : null
+}
+
+const withGroup = (photo: Photo): Photo => ({
+  ...photo,
+  detections: photo.detections.map((d) => ({ ...d, from_group: groupNameOf(d) })),
+  group_id: userData(currentUserId()).groups.get(photo.id) ?? null,
+  group_size: groupOf(photo.id).length,
+})
+
 // The species a bird is tagged as: the user's choice, else the best guess.
 function tagOf(detection: Detection): BirdTag {
   return {
@@ -29,7 +82,8 @@ function tagOf(detection: Detection): BirdTag {
     box: detection.box,
     colors: detection.confirmed?.colors ?? detection.top[0].colors,
     review_status: detection.review_status,
-    needs_review: detection.needs_review,
+    needs_review: unsureOf(detection),
+    from_group: groupNameOf(detection) !== null,
   }
 }
 
@@ -37,11 +91,41 @@ function tagOf(detection: Detection): BirdTag {
 const hashOf = (photo: Photo) => `sha-${photo.original_name}`
 
 function tagsOf(photo: Photo): BirdTag[] {
-  return photo.detections.filter((d) => d.review_status !== 'REJECTED').map(tagOf)
+  return photo.detections.filter((d) => !isSetAside(d)).map(tagOf)
 }
 
 // The model was unsure and nobody looked at it yet.
-const isUnsure = (bird: BirdTag) => bird.needs_review && bird.review_status === 'UNREVIEWED'
+const isUnsure = (bird: BirdTag) =>
+  bird.needs_review && bird.review_status === 'UNREVIEWED' && !bird.from_group
+
+// The list of the server that the bird is in; null when its group gives the name.
+function listOf(d: Detection): ReviewList | 'too_blurry' | 'not_a_bird' | null {
+  if (d.review_status === 'TOO_BLURRY') return 'too_blurry'
+  if (d.review_status === 'REJECTED') return 'not_a_bird'
+  if (d.review_status === 'UNRELIABLE') return 'discarded'
+  if (d.review_status !== 'UNREVIEWED') return 'reviewed'
+  if (!isOpen(d)) return 'automatic'
+  if (groupNameOf(d)) return null
+  if (d.not_sure) return 'not_sure'
+  return d.wrong_species ? 'wrong_guess' : 'to_review'
+}
+
+const birdsIn = (photo: Photo, list: string) =>
+  photo.detections.filter(
+    (d) => listOf(d) === list && !sameWaiting(d).some((other) => other.id < d.id),
+  )
+
+// The same bird on the other photos of the group, where it waits too.
+const sameWaiting = (detection: Detection) =>
+  matesOf(detection.photo_id)
+    .flatMap((photo) => photo.detections)
+    .filter(
+      (d) =>
+        isOpen(d) &&
+        isOpen(detection) &&
+        listOf(d) === listOf(detection) &&
+        d.species_id === detection.species_id,
+    )
 
 const takenAt = (photo: Photo) => photo.taken_at ?? photo.uploaded_at
 
@@ -60,9 +144,17 @@ const ORDER: Record<string, (a: Photo, b: Photo) => number> = {
     (a.place ?? '').localeCompare(b.place ?? ''),
 }
 
-// The "lead bird": the first detection that is not REJECTED.
+// The ids of the photos of its group, this one included.
+function groupOf(id: number): number[] {
+  const { groups, photos } = userData(currentUserId())
+  const group = groups.get(id)
+  if (group === undefined) return [id]
+  return photos.map((photo) => photo.id).filter((other) => groups.get(other) === group)
+}
+
+// The "lead bird": the first detection that is not set aside.
 function summaryOf(photo: Photo): PhotoSummary {
-  const live = photo.detections.filter((d) => d.review_status !== 'REJECTED')
+  const live = photo.detections.filter((d) => !isSetAside(d))
   const lead = live[0]
   const name = lead ? (lead.confirmed?.common_name ?? lead.top[0].common_name) : null
   return {
@@ -80,15 +172,65 @@ function summaryOf(photo: Photo): PhotoSummary {
     colors: lead ? (lead.confirmed?.colors ?? lead.top[0].colors) : null,
     review_status: lead ? lead.review_status : null,
     birds: tagsOf(photo),
+    too_blurry: photo.detections.filter((d) => d.review_status === 'TOO_BLURRY').length,
+    group_id: userData(currentUserId()).groups.get(photo.id) ?? null,
+    group_size: groupOf(photo.id).length,
   }
 }
 
+// How the photos are now, for an undo.
+type Before = {
+  photos: { id: number; group: number | null }[]
+  birds: Detection[]
+  refused: number[]
+}
+
+const beforeChange = (ids: number[], refused: number[] = []): Before => {
+  const { groups, photos } = userData(currentUserId())
+  return {
+    photos: ids.map((id) => ({ id, group: groups.get(id) ?? null })),
+    birds: photos
+      .filter(({ id }) => ids.includes(id))
+      .flatMap((p) => structuredClone(p.detections)),
+    refused,
+  }
+}
+
+// Answers a change, after the sightings of the photos were worked out again.
+function changed(ids: number[], before: Before) {
+  const data = userData(currentUserId())
+  for (const id of [...data.groups.keys()]) if (groupOf(id).length < 2) data.groups.delete(id)
+  for (const photo of data.photos.filter(({ id }) => ids.includes(id))) {
+    photo.detections.forEach((detection) => syncSighting(photo, detection))
+  }
+  return HttpResponse.json(before as unknown as GroupUndo)
+}
+
+function toGroup(id: number, suggestion: boolean, ids: number[]): PhotoGroup {
+  const photos = userData(currentUserId()).photos.filter((photo) => ids.includes(photo.id))
+  return {
+    id,
+    suggestion,
+    by_hand: !suggestion,
+    photos: photos.sort((a, b) => takenAt(a).localeCompare(takenAt(b))).map(summaryOf),
+  }
+}
+
+// One photo for each group: one that waits for the user, else the one the model saw best.
+function oneOfEach(photos: Photo[]): Photo[] {
+  const rank = (photo: Photo) =>
+    (tagsOf(photo).some(isUnsure) ? 2 : 0) +
+    Math.max(0, ...photo.detections.map((d) => d.top[0]?.confidence ?? 0))
+  return photos.filter((photo) => {
+    const mates = photos.filter((p) => p !== photo && groupOf(photo.id).includes(p.id))
+    return mates.every((p) => rank(p) < rank(photo) || (rank(p) === rank(photo) && p.id > photo.id))
+  })
+}
+
 function matchesShow(photo: Photo, show: string): boolean {
-  const states = photo.detections.map((d) => d.review_status)
   if (show === 'review') return tagsOf(photo).some(isUnsure)
   if (show === 'spotted') return tagsOf(photo).some((bird) => !isUnsure(bird))
-  if (show === 'nobird')
-    return photo.status === 'CLASSIFIED' && states.every((s) => s === 'REJECTED')
+  if (show === 'nobird') return photo.status === 'CLASSIFIED' && photo.detections.every(isSetAside)
   return true
 }
 
@@ -112,7 +254,7 @@ function syncSighting(photo: Photo, detection: Detection) {
   const data = userData(currentUserId())
   data.sightings = data.sightings.filter((s) => s.detectionId !== detection.id)
   const tag = tagOf(detection)
-  if (tag.species_id && tag.review_status !== 'REJECTED' && !isUnsure(tag)) {
+  if (tag.species_id && !isSetAside(tag) && !isUnsure(tag)) {
     data.sightings.push({
       id: state.nextSightingId++,
       speciesId: tag.species_id,
@@ -183,28 +325,57 @@ export const photoHandlers = [
     }
     const species = url.searchParams.get('species')
     const q = url.searchParams.get('q') ?? ''
-    const matches = userData(currentUserId())
+    const moment = (name: string) =>
+      new Date(url.searchParams.get(name) ?? 0).toISOString().replace('.000Z', 'Z')
+    const from = url.searchParams.has('uploaded_from') && moment('uploaded_from')
+    const to = moment('uploaded_to')
+    const found = userData(currentUserId())
       .photos.filter((p) => matchesShow(p, show))
       .filter((p) => !species || tagsOf(p).some((bird) => bird.species_id === species))
       .filter((p) => !q || matchesText(p, q))
-      .sort(order)
-      .map(summaryOf)
+      .filter((p) => !from || (p.uploaded_at >= from && p.uploaded_at < to))
+    const cards = url.searchParams.get('grouped') === 'true' ? oneOfEach(found) : found
+    const grouped = url.searchParams.get('grouped') === 'true'
+    const all = userData(currentUserId()).photos
+    const matches = cards.sort(order).map((photo) => {
+      const mates = all.filter((p) => groupOf(photo.id).includes(p.id))
+      const inGroup = grouped && mates.length > 1
+      return { ...summaryOf(photo), group_birds: inGroup ? birdsOn(mates.map(summaryOf)) : null }
+    })
     const page = Number(url.searchParams.get('page') ?? 1)
     const offset = paging.offset || (page - 1) * paging.limit
     return HttpResponse.json(pageOf(matches, paging.limit, offset))
   }),
 
+  // Every photo is an upload of its own here.
+  http.get('/api/photos/uploads', ({ request }) => {
+    const failed = check(request)
+    if (failed) return failed
+    const items = userData(currentUserId())
+      .photos.map(({ uploaded_at: from }) => ({
+        from,
+        to: new Date(Date.parse(from) + 1000).toISOString(),
+        photos: 1,
+      }))
+      .sort((a, b) => b.from.localeCompare(a.from))
+    return HttpResponse.json({ items })
+  }),
+
+  http.get('/api/photos/limits', () => HttpResponse.json({ photos_at_once: 4 })),
+
   http.get('/api/photos/counts', ({ request }) => {
     const failed = check(request)
     if (failed) return failed
     const { photos } = userData(currentUserId())
-    const count = (show: string) => photos.filter((photo) => matchesShow(photo, show)).length
+    const count = (show: string) =>
+      oneOfEach(photos.filter((photo) => matchesShow(photo, show))).length
     const counts: PhotoCounts = {
-      all: photos.length,
+      all: count('all'),
       review: count('review'),
       spotted: count('spotted'),
       nobird: count('nobird'),
-      birds: photos.flatMap(tagsOf).filter(isUnsure).length,
+      groups: new Set(userData(currentUserId()).groups.values()).size,
+      suggestions: userData(currentUserId()).suggested.length,
     }
     return HttpResponse.json(counts)
   }),
@@ -212,23 +383,129 @@ export const photoHandlers = [
   http.get('/api/detections/waiting', ({ request }) => {
     const failed = check(request)
     if (failed) return failed
-    const items: ReviewItem[] = userData(currentUserId()).photos.flatMap((photo) =>
-      photo.detections
-        .filter((d) => d.needs_review && d.review_status === 'UNREVIEWED')
-        .map((detection) => ({
-          detection,
+    const params = new URL(request.url).searchParams
+    const day = params.get('day')
+    const list = params.get('list') ?? 'to_review'
+    const items: ReviewItem[] = userData(currentUserId())
+      .photos.filter((photo) => !day || dayOf(new Date(photo.uploaded_at)) === day)
+      .flatMap((photo) =>
+        birdsIn(photo, list).map((detection) => ({
+          detection: { ...detection, needs_review: unsureOf(detection) },
           crop: detection.box,
           original_name: photo.original_name,
           width: photo.width,
           height: photo.height,
+          uploaded_at: photo.uploaded_at,
           taken_at: photo.taken_at,
           place: photo.place,
+          photo_ids: [photo.id, ...sameWaiting(detection).map((d) => d.photo_id)],
+          detection_ids: [detection.id, ...sameWaiting(detection).map((d) => d.id)],
         })),
-    )
+      )
     return HttpResponse.json({ items, total: items.length, next_cursor: null })
   }),
 
-  // Before /api/photos/:id, which would take "species" for an id.
+  http.get('/api/detections/counts', ({ request }) => {
+    const failed = check(request)
+    if (failed) return failed
+    const { photos } = userData(currentUserId())
+    const count = (list: string) => photos.flatMap((photo) => birdsIn(photo, list)).length
+    return HttpResponse.json({
+      to_review: count('to_review'),
+      reviewed: count('reviewed'),
+      wrong_guess: count('wrong_guess'),
+      not_sure: count('not_sure'),
+      discarded: count('discarded'),
+      automatic: count('automatic'),
+      too_blurry: count('too_blurry'),
+      not_a_bird: count('not_a_bird'),
+    } satisfies ReviewCounts & Record<string, number>)
+  }),
+
+  http.get('/api/detections/waiting/days', ({ request }) => {
+    const failed = check(request)
+    if (failed) return failed
+    const days = new Map<string, number>()
+    for (const photo of userData(currentUserId()).photos) {
+      const birds = birdsIn(photo, 'to_review').length
+      const day = dayOf(new Date(photo.uploaded_at))
+      if (birds > 0) days.set(day, (days.get(day) ?? 0) + birds)
+    }
+    const items = [...days].map(([day, birds]) => ({ day, birds }))
+    items.sort((a, b) => b.day.localeCompare(a.day))
+    return HttpResponse.json({ items })
+  }),
+
+  // Before /api/photos/:id, which would take "groups" and "species" for an id.
+  http.get('/api/photos/groups', ({ request }) => {
+    const failed = check(request)
+    if (failed) return failed
+    const params = new URL(request.url).searchParams
+    const only = params.get('group')
+    const limit = Number(params.get('limit') ?? 24)
+    const { groups } = userData(currentUserId())
+    const ids = [...new Set(groups.values())].filter((id) => !only || String(id) === only)
+    const items = ids.map((id) =>
+      toGroup(
+        id,
+        false,
+        [...groups].flatMap(([photo, group]) => (group === id ? photo : [])),
+      ),
+    )
+    return HttpResponse.json(pageOf(items, limit, (Number(params.get('page') ?? 1) - 1) * limit))
+  }),
+
+  http.get('/api/photos/groups/suggested', ({ request }) => {
+    const failed = check(request)
+    if (failed) return failed
+    const items = userData(currentUserId()).suggested.map((ids) => toGroup(ids[0], true, ids))
+    return HttpResponse.json(pageOf(items, 24, 0))
+  }),
+
+  http.get('/api/photos/groups/:id/around', ({ request, params }) => {
+    const failed = check(request)
+    if (failed) return failed
+    const { groups, photos } = userData(currentUserId())
+    const others = photos.filter((photo) => groups.get(photo.id) !== Number(params.id))
+    return HttpResponse.json({ items: others.map(summaryOf) })
+  }),
+
+  http.post('/api/photos/groups/refuse', async ({ request }) => {
+    const failed = check(request)
+    if (failed) return failed
+    const { photo_ids: ids } = (await request.json()) as { photo_ids: number[] }
+    const data = userData(currentUserId())
+    data.suggested = data.suggested.filter((group) => !group.every((id) => ids.includes(id)))
+    return changed([], beforeChange([], ids))
+  }),
+
+  http.post('/api/photos/groups/restore', async ({ request }) => {
+    const failed = check(request)
+    if (failed) return failed
+    const before = (await request.json()) as Before
+    const data = userData(currentUserId())
+    for (const { id, group } of before.photos) {
+      if (group === null) data.groups.delete(id)
+      else data.groups.set(id, group)
+      const photo = data.photos.find((p) => p.id === id)
+      if (photo) photo.detections = before.birds.filter((d) => d.photo_id === id)
+    }
+    if (before.refused.length > 0) data.suggested.push(before.refused)
+    changed(
+      before.photos.map(({ id }) => id),
+      before,
+    )
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  http.post('/api/photos/current', async ({ request }) => {
+    const failed = check(request)
+    if (failed) return failed
+    const { photo_ids: ids } = (await request.json()) as { photo_ids: number[] }
+    const items = userData(currentUserId()).photos.filter((photo) => ids.includes(photo.id))
+    return HttpResponse.json({ items: items.map(withGroup) })
+  }),
+
   http.get('/api/photos/species', ({ request }) => {
     const failed = check(request)
     if (failed) return failed
@@ -277,7 +554,7 @@ export const photoHandlers = [
     const failed = check(request)
     if (failed) return failed
     const photo = findPhoto(String(params.id))
-    return photo ? HttpResponse.json(photo) : problem(404, NO_PHOTO)
+    return photo ? HttpResponse.json(withGroup(photo)) : problem(404, NO_PHOTO)
   }),
 
   http.post('/api/photos/:id/classify', async ({ request, params }) => {
@@ -320,6 +597,43 @@ export const photoHandlers = [
     return HttpResponse.json(photo)
   }),
 
+  http.post('/api/photos/group', async ({ request }) => {
+    const failed = check(request)
+    if (failed) return failed
+    const body = (await request.json()) as {
+      photo_ids: number[]
+      species: string | null
+      exact?: boolean
+    }
+    if (body.photo_ids.length < 2) return problem(400, 'Choose two or more photos.')
+    const data = userData(currentUserId())
+    const { groups, photos } = data
+    const all = body.photo_ids.flatMap(groupOf)
+    const ids = body.exact ? body.photo_ids : all
+    const before = beforeChange(all)
+    data.suggested = data.suggested.filter((group) => !group.some((id) => ids.includes(id)))
+    const group = Math.max(0, ...groups.values()) + 1
+    for (const id of ids) groups.set(id, group)
+    for (const photo of photos.filter(({ id }) => ids.includes(id))) {
+      const [bird, ...others] = photo.detections.filter((d) => !isSetAside(d))
+      if (!body.species || !bird || others.length > 0) continue
+      bird.review_status = body.species === bird.species_id ? 'CONFIRMED' : 'CORRECTED'
+      bird.confirmed_species = body.species
+      bird.confirmed = confirmedOf(body.species)
+    }
+    return changed(all, before)
+  }),
+
+  http.post('/api/photos/ungroup', async ({ request }) => {
+    const failed = check(request)
+    if (failed) return failed
+    const { photo_ids: ids } = (await request.json()) as { photo_ids: number[] }
+    const all = ids.flatMap(groupOf)
+    const before = beforeChange(all)
+    for (const id of ids) userData(currentUserId()).groups.delete(id)
+    return changed(all, before)
+  }),
+
   http.delete('/api/photos/:id', ({ request, params }) => {
     const failed = check(request)
     if (failed) return failed
@@ -342,7 +656,20 @@ export const photoHandlers = [
     const detection = photo?.detections.find((d) => String(d.id) === String(params.id))
     if (!photo || !detection) return problem(404, "We couldn't find that bird on your photo.")
 
-    const body = (await request.json()) as { action?: string; species?: string }
+    const body = (await request.json()) as {
+      action?: string
+      species?: string
+      also?: number[]
+    }
+    const shown = body.species ?? detection.confirmed_species ?? detection.species_id
+    const same = photos
+      .flatMap((p) => p.detections)
+      .filter((d) => body.also?.includes(d.id) && !d.confirmed_species)
+    if (body.action === 'confirm' || body.action === 'correct') {
+      detection.not_sure = false
+      detection.wrong_species = null
+      for (const d of same) if (d.wrong_species === shown) d.wrong_species = null
+    }
     if (body.action === 'confirm') {
       if (!detection.species_id) return problem(400, 'The best guess is not in the species list.')
       detection.review_status = 'CONFIRMED'
@@ -357,14 +684,20 @@ export const photoHandlers = [
       detection.review_status = body.species === detection.species_id ? 'CONFIRMED' : 'CORRECTED'
       detection.confirmed_species = body.species
       detection.confirmed = confirmedOf(body.species)
-    } else if (body.action === 'reject' || body.action === 'undo') {
-      detection.review_status = body.action === 'reject' ? 'REJECTED' : 'UNREVIEWED'
-      detection.confirmed_species = null
-      detection.confirmed = null
+    } else if (body.action && body.action in CLEARED) {
+      for (const each of [detection, ...same]) {
+        each.not_sure = body.action === 'not_sure'
+        each.wrong_species = body.action === 'no' ? shown : null
+        each.review_status = CLEARED[body.action]
+        each.confirmed_species = null
+        each.confirmed = null
+      }
     } else {
-      return problem(400, 'The action must be confirm, correct, reject or undo.')
+      return problem(400, 'The action is not known.')
     }
-    syncSighting(photo, detection)
+    for (const each of [photo, ...matesOf(photo.id)]) {
+      each.detections.forEach((d) => syncSighting(each, d))
+    }
     return HttpResponse.json(detection)
   }),
 ]

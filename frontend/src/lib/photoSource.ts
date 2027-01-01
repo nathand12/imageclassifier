@@ -12,6 +12,7 @@ import {
 } from '../api/photos'
 import type { Photo } from '../types/api'
 import { getDesktop, originalUrl, type FolderPhoto } from './desktop'
+import { addSkippedPhoto } from './storage'
 
 export type PhotoSource = File | FolderPhoto
 
@@ -29,7 +30,12 @@ export async function identifyPhoto(
   options?: UploadOptions,
 ): Promise<Photo> {
   if (!('sha256' in source)) return uploadPhoto(source, signal, options)
-  const photo = await uploadPhoto(await readOriginal(source, signal), signal, options)
+  const original = await readOriginal(source, signal)
+  const photo = await uploadPhoto(original, signal, options).catch((error: unknown) => {
+    // The user has this shot from another file. Remember it, or the folder offers it every time.
+    if (error instanceof ApiError && error.photoId !== null) addSkippedPhoto(source.sha256)
+    throw error
+  })
   if (photo.status !== 'CLASSIFIED') return photo // the app needs its copy to try again
   // If this fails, the photo is there all the same, and the folder card offers it again.
   return linkPhoto(photo.id, source.sha256).catch(() => photo)

@@ -7,7 +7,6 @@ import type { RecentBird } from '../types/view'
 export const RECENT_KEY = 'fieldguide.recent.v1'
 export const PLACE_KEY = 'fieldguide.place.v1'
 export const DELETED_KEY = 'fieldguide.deletedphotos.v1'
-export const DOUBTS_KEY = 'fieldguide.doubts.v1'
 export const MAX_RECENT = 30 // enough to fill the side tabs and the stack below them
 
 export function readText(key: string): string | null {
@@ -74,22 +73,14 @@ export function savePlace(place: string | null): void {
   writeText(PLACE_KEY, place ?? '')
 }
 
-// The birds the user said "no" to in the review and has not named yet.
-export function loadDoubts(): number[] {
-  return loadList(DOUBTS_KEY).filter((id) => typeof id === 'number')
-}
-
-export function saveDoubts(ids: number[]): void {
-  writeText(DOUBTS_KEY, JSON.stringify(ids))
-}
-
-// Photos (by content) that the user deleted here while they are still in a photo folder.
-export function loadDeletedPhotos(): string[] {
+// Photos (by content) in a photo folder that must not be offered as new: the user deleted them
+// here, or has the same shot already (RAW + JPEG).
+export function loadSkippedPhotos(): string[] {
   return loadList(DELETED_KEY).filter((sha256) => typeof sha256 === 'string')
 }
 
-export function addDeletedPhoto(sha256: string): void {
-  writeText(DELETED_KEY, JSON.stringify([...new Set([...loadDeletedPhotos(), sha256])]))
+export function addSkippedPhoto(sha256: string): void {
+  writeText(DELETED_KEY, JSON.stringify([...new Set([...loadSkippedPhotos(), sha256])]))
 }
 
 function loadList(key: string): unknown[] {

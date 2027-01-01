@@ -19,7 +19,7 @@ then confirm it.
 
 ![Uploading a photo with two birds, switching between them and confirming one](docs/screenshots/identify.gif)
 
-**Upload a folder.** Photos upload two at a time; each is identified on its own and lands in My photos.
+**Upload a folder.** Several photos upload at a time, as many as the computer can take (or fewer, in Settings); each is identified on its own and lands in My photos.
 
 ![Dropping eight photos at once and watching them get identified](docs/screenshots/folder-upload.gif)
 
@@ -91,6 +91,9 @@ cd desktop && npm install
 npm start                     # open the app
 npm run dist                  # build an installer for the system you are on, into desktop/dist
 ```
+
+The window has no title bar: drag the empty part of the top row to move it. The minimize, maximize and
+close buttons are at the end of that row.
 
 It opens `http://localhost:8080`; set `BIRD_APP_URL` to use another address.
 

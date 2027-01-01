@@ -9,15 +9,67 @@
     <title>Bird Classifier</title>
     <style>
       body {
+        box-sizing: border-box;
         margin: 0;
-        min-height: 100vh;
-        display: grid;
-        place-content: center;
+        height: 100vh;
+        border: 14px solid #5e1f26; /* the cover of the book */
+        border-radius: 32px; /* inside: 18px */
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
         text-align: center;
         font-family: system-ui, sans-serif;
         line-height: 1.6;
         color: #2f3a44;
+      }
+      main {
+        flex: 1;
+        display: grid;
+        place-content: center;
+        border-radius: 0 0 18px 18px;
         background: #fcfbf7;
+      }
+      header {
+        display: flex;
+        justify-content: flex-end;
+        gap: 2px;
+        padding: 6px 8px 5px;
+        border-bottom: 1px solid #2a2f35;
+        border-radius: 18px 18px 0 0;
+        background: #eeebe4;
+        -webkit-app-region: drag;
+      }
+      button {
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 32px;
+        padding: 0;
+        border: 0;
+        border-radius: 10px;
+        color: #4f5862;
+        background: none;
+        cursor: pointer;
+        -webkit-app-region: no-drag;
+      }
+      button:hover {
+        color: #2a2f35;
+        background: #dedad1;
+      }
+      #close:hover {
+        color: #fff;
+        background: #9c2f1f;
+      }
+      button:focus-visible {
+        outline: 3px solid currentColor;
+        outline-offset: -6px;
+      }
+      svg {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
       code {
         padding: 2px 6px;
@@ -27,6 +79,20 @@
     </style>
   </head>
   <body>
+    <!-- The same buttons as in the app (frontend/src/components/WindowButtons.tsx). -->
+    <header>
+      <button id="minimize" aria-label="Minimize" title="Minimize">
+        <svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8h10" /></svg>
+      </button>
+      <button id="maximize" aria-label="Maximize or restore" title="Maximize or restore">
+        <svg width="16" height="16" viewBox="0 0 16 16">
+          <rect x="3" y="3" width="10" height="10" rx="2" />
+        </svg>
+      </button>
+      <button id="close" aria-label="Close" title="Close">
+        <svg width="16" height="16" viewBox="0 0 16 16"><path d="m3.5 3.5 9 9m0-9-9 9" /></svg>
+      </button>
+    </header>
     <main>
       <h1>Waiting for the server</h1>
       <p>Nothing is answering at <code id="url"></code> yet.</p>

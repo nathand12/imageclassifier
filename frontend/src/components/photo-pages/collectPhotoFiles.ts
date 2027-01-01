@@ -37,12 +37,12 @@ function withType(file: File): File {
   return new File([file], file.name, { type: photoTypeOf(file), lastModified: file.lastModified })
 }
 
-// "3 files skipped: not JPEG or PNG, or over 20 MB". Empty when nothing was skipped.
+// "3 files skipped: not JPEG, PNG or RAF, or over 20 MB". Empty when nothing was skipped.
 export function skippedLine({ skipped, copies }: Omit<Sorted, 'photos'>): string {
   const lines: string[] = []
   if (skipped > 0) {
     const files = skipped === 1 ? '1 file' : `${skipped} files`
-    lines.push(`${files} skipped: not JPEG or PNG, or over 20 MB`)
+    lines.push(`${files} skipped: not JPEG, PNG or RAF, or over 20 MB`)
   }
   if (copies > 0) {
     lines.push(`${copies === 1 ? '1 small copy' : `${copies} small copies`} skipped`)

@@ -35,6 +35,9 @@
   --slate: #2f3a44;
   --slate-active: #3e4a56;
   --tab: #dedad1;
+  --desk: #eeebe4; /* the bar with the top tabs, and the strip with the ribbons */
+  --ribbon: #d5d0c5;
+  --backdrop: rgba(30, 34, 38, 0.55); /* over the page, under a dialog */
   --cream: #f3eedf;
   --cool: #e6e9ec;
   --row: #eeebe4;
@@ -55,7 +58,8 @@
   --font-hand: 'Patrick Hand', 'Comic Sans MS', cursive;
 
   /* Radii */
-  --radius-paper: 20px;
+  --radius-paper: 18px;
+  --radius-tab: 13px;
   --radius-card: 20px;
   --radius-sticker: 24px;
   --radius-strip: 10px;
@@ -66,6 +70,7 @@
   --border-tint: 2px solid rgba(42, 47, 53, 0.18);
   --border-strip: 2px solid var(--ink);
   --border-picture: 2px solid var(--ink);
+  --shadow-ribbon: drop-shadow(1px 2px 1px rgba(40, 40, 40, 0.25));
   --shadow-sticker: 4px 5px 0 rgba(40, 40, 40, 0.1);
 
   --fade: 300ms;
@@ -84,12 +89,17 @@ html {
 
 body {
   margin: 0;
-  background: var(--slate);
+  background: var(--desk);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 15px;
   line-height: 1.45;
   overflow-wrap: anywhere; /* long names wrap, no horizontal page scroll */
+}
+
+/* The desktop app: a see-through window, so its corners are round. */
+[data-window='clear'] body {
+  background: none;
 }
 
 h1,

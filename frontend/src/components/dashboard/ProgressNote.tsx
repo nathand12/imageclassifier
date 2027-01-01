@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import styles from './ProgressNote.module.css'
 
 type Props = {
@@ -5,11 +6,11 @@ type Props = {
   total: number | null // birds in the guide; null while unknown (then only `spotted` shows)
 }
 
-// "SPOTTED 12 / 540" with a bar, in white on the cover.
+// "SPOTTED 12 / 540" with a bar, for the left page. Opens the Spotted page.
 export function ProgressNote({ spotted, total }: Props) {
   const percent = total ? Math.min(100, Math.round((spotted / total) * 100)) : 0
   return (
-    <div className={styles.note}>
+    <Link to="/spotted" className={styles.note}>
       <p className={styles.text}>
         {total === null ? `SPOTTED ${spotted}` : `SPOTTED ${spotted} / ${total}`}
       </p>
@@ -25,6 +26,6 @@ export function ProgressNote({ spotted, total }: Props) {
           <div className={styles.bar} style={{ width: `${percent}%` }} />
         </div>
       )}
-    </div>
+    </Link>
   )
 }

@@ -1,27 +1,25 @@
-import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
-import styles from './BottomTabs.module.css'
+import styles from './TopTabs.module.css'
+import { WindowButtons } from './WindowButtons'
 
 type Props = {
   disabled: boolean // true when signed out
-  fieldNotesId: string | null // the most recent bird; null disables FIELD NOTES
-  children?: ReactNode // shown at the end of the row
+  waiting?: number // birds that wait for a review, or for a name after "No" or "Not sure"
 }
 
-type Tab = { label: string; to: string | null; active: boolean }
+type Tab = { label: string; to: string; active: boolean; count?: number }
 
-// The tabs on the cover, under the paper. The active one looks like a piece of the paper.
-export function BottomTabs({ disabled, fieldNotesId, children }: Props) {
+// The tabs in the bar above the paper. The active one is a piece of the paper.
+// In the desktop app this row is also the title bar: its empty part moves the window.
+export function TopTabs({ disabled, waiting = 0 }: Props) {
   const { pathname } = useLocation()
   const tabs: Tab[] = [
     { label: 'IDENTIFY', to: '/identify', active: pathname === '/identify' },
     { label: 'MY PHOTOS', to: '/photos', active: pathname.startsWith('/photos') },
-    { label: 'BROWSE', to: '/', active: pathname === '/' },
-    {
-      label: 'FIELD NOTES',
-      to: fieldNotesId ? `/birds/${fieldNotesId}` : null,
-      active: pathname.startsWith('/birds/'),
-    },
+    { label: 'REVIEW', to: '/review', active: pathname === '/review', count: waiting },
+    // A bird's page belongs to Browse.
+    { label: 'BROWSE', to: '/', active: pathname === '/' || pathname.startsWith('/birds/') },
+    { label: 'SPOTTED', to: '/spotted', active: pathname === '/spotted' },
     { label: 'MY SIGHTINGS', to: '/sightings', active: pathname === '/sightings' },
     { label: 'SETTINGS', to: '/settings', active: pathname === '/settings' },
   ]
@@ -32,7 +30,7 @@ export function BottomTabs({ disabled, fieldNotesId, children }: Props) {
         <ul className={styles.list}>
           {tabs.map((tab) => (
             <li key={tab.label}>
-              {disabled || tab.to === null ? (
+              {disabled ? (
                 // Not a link: nothing to go to yet.
                 <span className={`${styles.tab} ${styles.disabled}`} aria-disabled="true">
                   {tab.label}
@@ -40,17 +38,19 @@ export function BottomTabs({ disabled, fieldNotesId, children }: Props) {
               ) : (
                 <Link
                   to={tab.to}
+                  aria-label={tab.count ? `${tab.label}, ${tab.count} to review` : undefined}
                   aria-current={tab.active ? 'page' : undefined}
                   className={`${styles.tab} ${tab.active ? styles.active : ''}`}
                 >
                   {tab.label}
+                  {!!tab.count && <span className={styles.count}>{tab.count}</span>}
                 </Link>
               )}
             </li>
           ))}
         </ul>
       </nav>
-      {children}
+      <WindowButtons />
     </div>
   )
 }

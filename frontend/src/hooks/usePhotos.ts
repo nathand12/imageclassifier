@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { isAbortError } from '../api/http'
 import { listPhotos, type PhotoSearch } from '../api/photos'
+import type { Period } from '../lib/uploadTime'
 import type { PhotoShow, PhotoSort, PhotoSummary } from '../types/api'
 
 const PENDING_POLL_MS = 3000
@@ -15,6 +16,8 @@ export type PhotoFilter = {
   species: string | null // a species id
   q: string
   sort: PhotoSort
+  uploaded?: Period | null // only photos uploaded then
+  grouped?: boolean // one item for all photos of a group
   page: number // 1 is the first
 }
 
@@ -23,6 +26,7 @@ export type PhotosResult = {
   items: PhotoSummary[] // empty while loading
   total: number // photos on all pages; the last known number while loading
   retry: () => void // repeats the request that failed
+  reload: () => Promise<void> // the photos changed: loads the page again and keeps it on screen
 }
 
 type Answer = {
@@ -81,5 +85,14 @@ export function usePhotos(filter: PhotoFilter, pageSize = 24): PhotosResult {
     setAttempt((n) => n + 1)
   }, [])
 
-  return { status: current?.status ?? 'loading', items, total: answer?.total ?? 0, retry }
+  const reload = useCallback(async () => {
+    try {
+      const { items, total } = await listPhotos(JSON.parse(key) as PhotoSearch)
+      setAnswer((old) => (old?.key === key ? { key, status: 'ready', items, total } : old))
+    } catch {
+      setAnswer((old) => (old?.key === key ? { key, status: 'error', items: NONE, total: 0 } : old))
+    }
+  }, [key])
+
+  return { status: current?.status ?? 'loading', items, total: answer?.total ?? 0, retry, reload }
 }

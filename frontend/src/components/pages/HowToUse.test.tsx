@@ -6,7 +6,7 @@ describe('HowToUse', () => {
   it('shows four numbered cards with the four sentences', () => {
     render(<HowToUse />)
     expect(screen.getByRole('heading', { level: 1, name: 'How to use' })).toBeInTheDocument()
-    expect(screen.getAllByRole('listitem')).toHaveLength(4)
+    expect(screen.getAllByRole('listitem')).toHaveLength(6)
     expect(
       screen.getByText('Upload a photo. Every bird in it gets a box and a name.'),
     ).toBeInTheDocument()

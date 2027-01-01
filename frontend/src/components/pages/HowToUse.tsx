@@ -1,4 +1,4 @@
-// /about. Four numbered sticker cards, neutral colors.
+// /about. Numbered sticker cards, neutral colors.
 import { HandwrittenText } from '../ui/HandwrittenText'
 import { HeaderStrip } from '../ui/HeaderStrip'
 import { StickerCard } from '../ui/StickerCard'
@@ -9,10 +9,16 @@ export type Props = Record<string, never>
 const STEPS = [
   { text: 'Upload a photo. Every bird in it gets a box and a name.' },
   {
-    text: 'Sure names join your sightings by themselves. Confirm the unsure ones, or pick another name.',
+    text: 'Sure names join your sightings by themselves. Go through the unsure ones on the Review page: yes (→), no (←) or not sure (↓). Up (↑) takes back the last answer. Your answers have tabs there, where you can change them later; what is too blurry (B) or not a bird (N) is under Discarded. Your photos are never deleted by an answer.',
   },
   {
     text: "Each bird page takes on that bird's own colors. The habitat photo shows where to look.",
+  },
+  {
+    text: 'Photos taken seconds apart are one group, and each bird on them counts once. To group others, select them in My photos and press Group.',
+  },
+  {
+    text: 'The Spotted page is your checklist: every family of birds, what you have spotted and what is left.',
   },
   { text: "No camera? Press + on a bird's page every time you see one." },
 ]

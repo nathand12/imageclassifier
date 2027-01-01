@@ -65,6 +65,7 @@ export function toCreditedPhoto(photo: BirdPhoto | null | undefined): CreditedIm
     licenseLabel: licenseLabel(photo.license ?? ''),
     licenseUrl: licenseUrl(photo.license ?? ''),
     ...(photo.sex === 'male' || photo.sex === 'female' ? { sex: photo.sex } : {}),
+    ...(photo.life_stage === 'juvenile' ? { juvenile: true } : {}),
   }
 }
 

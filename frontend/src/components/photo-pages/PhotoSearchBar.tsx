@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import type { PhotoSort, PhotoSpecies } from '../../types/api'
+import type { Period } from '../../lib/uploadTime'
+import type { PhotoSort, PhotoSpecies, UploadBatch } from '../../types/api'
+import { UploadedFilter } from './UploadedFilter'
 import styles from './PhotoSearchBar.module.css'
 
 type Props = {
@@ -8,6 +10,9 @@ type Props = {
   species: string | null
   sort: PhotoSort
   allSpecies: PhotoSpecies[] // the species on the user's photos
+  uploaded: Period | null // only photos uploaded then
+  uploads: UploadBatch[]
+  onUploaded: (period: string | null) => void
   onSearch: (q: string) => void
   onSpecies: (species: string | null) => void
   onSort: (sort: PhotoSort) => void
@@ -20,9 +25,10 @@ const SORTS: { value: PhotoSort; label: string }[] = [
   { value: 'place', label: 'Place, A to Z' },
 ]
 
-// The ways to find a photo: words, one species, and the order of the cards.
+// The ways to find a photo: words, one species, the time of the upload, and the order of the cards.
 export function PhotoSearchBar(props: Props) {
-  const { q, species, sort, allSpecies, onSearch, onSpecies, onSort } = props
+  const { q, species, sort, allSpecies, uploaded, uploads } = props
+  const { onSearch, onSpecies, onSort, onUploaded } = props
   const [text, setText] = useState(q)
   const pause = useDebouncedValue(text, 250)
 
@@ -72,6 +78,7 @@ export function PhotoSearchBar(props: Props) {
           ))}
         </select>
       </label>
+      <UploadedFilter period={uploaded} uploads={uploads} onChange={onUploaded} />
       <label className={styles.field}>
         Sort by
         <select

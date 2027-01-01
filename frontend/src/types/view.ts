@@ -31,6 +31,7 @@ export type CreditedImage = {
   licenseLabel: string // "CC0 (public domain)", "CC BY"
   licenseUrl: string | null // Creative Commons page, only when the data gives the version
   sex?: 'male' | 'female' // only for bird photos tagged with the sex
+  juvenile?: true // only for bird photos tagged as a young bird
 }
 
 export type PlumageRow = { label: 'Adult' | 'Male' | 'Female' | 'Juvenile'; text: string }
@@ -87,6 +88,7 @@ export type GuessView = {
   scientificName: string
   speciesId: string | null // null when the species table does not know it
   percent: number // 0 to 100, whole number
+  unusual: boolean // not regularly seen in the area: listed after the birds that are
   photo: CreditedImage | null // from the guide
 }
 
@@ -102,7 +104,8 @@ export type DetectionView = {
   speciesId: string | null // confirmed species, else the best guess's
   percent: number // confidence of the best guess, 0 to 100
   stateWord: ConfidenceWord
-  needsReview: boolean
+  needsReview: boolean // the model was unsure, and no other photo of the group gives the name
+  fromGroup: boolean // the name comes from another photo of the same bird
   reviewStatus: ReviewStatus
   guesses: GuessView[] // all of them, best first
   theme: BirdTheme // from the name's colors, or the neutral theme
@@ -123,12 +126,14 @@ export type PhotoView = {
   pending: boolean // status is PENDING: the model is still working on it
   fileUrl: string // /api/photos/{id}/file
   thumbUrl: string
+  groupId: number | null
+  groupSize: number // photos taken together, this one included
   detections: DetectionView[]
 }
 
 // The status word on a My photos card.
 export type PhotoStatusWord =
-  'Spotted' | 'Needs review' | 'No bird' | 'Identifying…' | "Didn't finish"
+  'Spotted' | 'Needs review' | 'No bird' | 'Too blurry' | 'Identifying…' | "Didn't finish"
 
 // One species on a card, with how many birds of it are on the photo.
 export type SpeciesTag = { name: string; count: number; pop: string }
@@ -136,19 +141,28 @@ export type SpeciesTag = { name: string; count: number; pop: string }
 // The outline of a bird the user searched for, in pixels of the photo.
 export type CardBox = { detectionId: number; box: Box }
 
+// A bird to draw a box around on an enlarged photo.
+export type OutlinedBird = CardBox & { pop: string } // the bird's pop shade
+
 // One card on My photos.
 export type PhotoCardView = {
   id: number
   fileName: string
   thumbUrl: string
   href: string // opens the photo, on the bird that was searched for
+  opens: string // "Review", "Photo notes" or, for a group, "All 3 photos"
+  groupTags: SpeciesTag[] // of a group: every species on its photos; empty without a group
+  toCheck: number // of a group: species that are only a guess, next to the sure ones
   tags: SpeciesTag[] // every species on the photo, once each
   date: string // ISO: the day it was taken, or else uploaded
   place: string | null
   statusWord: PhotoStatusWord
+  groupId: number | null
+  groupSize: number // photos taken together, this one included
   width: number
   height: number
   boxes: CardBox[] // the birds that match the search; empty without one
+  birds: OutlinedBird[] // every bird, for the enlarged photo
   linkedSha256: string | null // the original is in the user's own folder
 }
 

@@ -2,6 +2,7 @@ package com.example.imageclassifier.repository;
 
 import com.example.imageclassifier.model.Photo;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -28,12 +29,31 @@ public interface PhotoRepository extends JpaRepository<Photo, Long> {
     /** The newest photo of this user with exactly this file content. */
     Optional<Photo> findFirstByUserIdAndContentSha256OrderByIdDesc(Long userId, String contentSha256);
 
+    List<Photo> findByUserIdAndTakenAt(Long userId, LocalDateTime takenAt);
+
     List<Photo> findByUserIdAndContentSha256InOrderByIdAsc(Long userId, Collection<String> hashes);
 
     @Transactional
     @Modifying(clearAutomatically = true)
     @Query("update Photo p set p.filePath = :filePath, p.linked = :linked where p.id = :id")
     int updateFile(@Param("id") Long id, @Param("filePath") String filePath, @Param("linked") boolean linked);
+
+    /** The other photos in the group of a photo, and in the suggestion it is part of. */
+    @Query("""
+            select o.id from Photo o, Photo p where p.id = :id and o.id <> p.id
+              and (o.groupId = p.groupId or (o.userId = p.userId and o.suggestionId = p.suggestionId))
+            """)
+    List<Long> sameGroup(@Param("id") Long id);
+
+    List<Photo> findByGroupIdIn(Collection<Long> groupIds);
+
+    interface GroupSize {
+        Long getGroupId();
+        long getPhotos();
+    }
+
+    @Query("select p.groupId as groupId, count(p) as photos from Photo p where p.groupId in :groupIds group by p.groupId")
+    List<GroupSize> groupSizes(@Param("groupIds") Collection<Long> groupIds);
 
     interface StoredFile {
         Long getId();

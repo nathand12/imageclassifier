@@ -1,10 +1,14 @@
 // The desktop window. It shows the web app that docker-compose.yaml serves, so the page and
 // /api share one origin and the session and CSRF cookies work exactly as in a browser.
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, screen, shell } from 'electron'
+import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import path from 'node:path'
+import { Readable } from 'node:stream'
 import { pathToFileURL } from 'node:url'
+import { createFillScreen } from './fillScreen.js'
 import { PhotoFolders } from './photoFolders.js'
+import { isRaw, pictureIn } from './rawPhoto.js'
 
 const APP_URL = new URL(process.env.BIRD_APP_URL ?? 'http://localhost:8080')
 const WAITING_PAGE = path.join(import.meta.dirname, 'waiting.html')
@@ -12,6 +16,8 @@ const RETRY_MS = 2000
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null
+/** @type {ReturnType<typeof createFillScreen> | null} */
+let fillScreen = null
 
 const photoFolders = new PhotoFolders(path.join(app.getPath('userData'), 'photo-folders.json'))
 
@@ -29,8 +35,15 @@ async function servePhoto(request) {
   const sha256 = new URL(request.url).pathname.slice(1)
   const file = /^[0-9a-f]{64}$/.test(sha256) ? await photoFolders.find(sha256) : null
   if (!file) return new Response(null, { status: 404 })
-  const response = await net.fetch(pathToFileURL(file).href)
-  return new Response(response.body, {
+  let body
+  try {
+    body = isRaw(file)
+      ? Readable.toWeb(createReadStream(file, await pictureIn(file)))
+      : (await net.fetch(pathToFileURL(file).href)).body
+  } catch {
+    return new Response(null, { status: 404 }) // it went away just now
+  }
+  return new Response(body, {
     headers: {
       'Content-Type': /\.png$/i.test(file) ? 'image/png' : 'image/jpeg',
       'Access-Control-Allow-Origin': APP_URL.origin,
@@ -74,6 +87,20 @@ function answerPage() {
   )
 }
 
+/** The page's own minimize, maximize and close buttons: the window has no title bar. */
+function answerWindowButtons() {
+  // Both the app and the waiting page have the buttons, so there is no check of the origin.
+  const handle = (channel, answer) =>
+    ipcMain.handle(channel, (event) => {
+      const window = BrowserWindow.fromWebContents(event.sender)
+      return window ? answer(window) : undefined
+    })
+  handle('window:minimize', (window) => window.minimize())
+  handle('window:toggle-maximize', () => fillScreen?.toggle())
+  handle('window:close', (window) => window.close()) // the page may still object (see below)
+  handle('window:is-filled', () => fillScreen?.isFilled() ?? false)
+}
+
 /** True once both nginx and the backend behind it answer. */
 async function serverIsUp() {
   try {
@@ -114,6 +141,8 @@ function createWindow() {
     minWidth: 380,
     minHeight: 560,
     title: 'Bird Classifier',
+    frame: false, // the top row of the page moves the window and has its buttons
+    transparent: true, // only the paper and its tabs show, with nothing behind them
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(import.meta.dirname, 'preload.cjs') },
   })
@@ -122,6 +151,28 @@ function createWindow() {
   window.on('closed', () => {
     mainWindow = null
   })
+
+  const fill = createFillScreen(window, {
+    imitate: process.platform === 'win32',
+    workArea: () => screen.getDisplayMatching(window.getBounds()).workArea,
+    onChange: (filled) => webContents.send('window:filled', filled),
+  })
+  fillScreen = fill
+
+  // Windows does not know that the window fills the screen. So it stays in place until it is made
+  // smaller, and a double click is handled here.
+  if (process.platform === 'win32') {
+    const stay = (event) => {
+      if (fill.isFilled()) event.preventDefault()
+    }
+    window.on('will-move', stay)
+    window.on('will-resize', stay)
+    const WM_NCLBUTTONDBLCLK = 0x00a3
+    const HTCAPTION = 2 // the part of the page that moves the window
+    window.hookWindowMessage(WM_NCLBUTTONDBLCLK, (wParam) => {
+      if (wParam.readUInt32LE(0) === HTCAPTION) fill.toggle()
+    })
+  }
 
   // Links to photo credits and data sources open in the user's own browser.
   webContents.setWindowOpenHandler(({ url }) => {
@@ -215,6 +266,7 @@ if (!app.requestSingleInstanceLock()) {
     await photoFolders.load()
     protocol.handle(PHOTO_SCHEME, servePhoto)
     answerPage()
+    answerWindowButtons()
     Menu.setApplicationMenu(createMenu())
     createWindow()
   })

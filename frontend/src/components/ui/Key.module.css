@@ -1,0 +1,49 @@
+/* A white cap with a thick lower edge. */
+.key {
+  --edge: 4px;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 24px;
+  height: 25px;
+  padding: 0 4px;
+  border: 1.5px solid var(--ink);
+  border-bottom-width: var(--edge);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
+}
+/* Letters sit high in their line; this puts them in the middle of the cap. */
+.key:not(:has(svg)) {
+  padding-top: 3px;
+}
+.large {
+  --edge: 6px;
+  min-width: 42px;
+  height: 40px;
+  border-width: 2px;
+  border-bottom-width: var(--edge);
+  border-radius: 9px;
+}
+.key svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.large svg {
+  width: 24px;
+  height: 24px;
+}
+button:active:not(:disabled) > .key {
+  translate: 0 2px;
+  border-bottom-width: calc(var(--edge) - 2px);
+}

@@ -8,6 +8,9 @@ import com.example.imageclassifier.repository.PhotoRepository;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.Locale;
+import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -53,13 +56,19 @@ public class UploadService {
         }
 
         ExifInfo exif = exifReader.read(bytes);
+        String name = cleanName(file.getOriginalFilename());
+        if (!keepDuplicate) {
+            otherVersion(userId, name, exif.takenAt()).ifPresent(existing -> {
+                throw ApiException.duplicatePhoto(existing.getId());
+            });
+        }
         Place place = exif.latitude() != null ? places.describe(exif.latitude(), exif.longitude())
                 : placeName == null || placeName.isBlank() ? null : photoService.requirePlace(placeName);
 
         // The photo is saved BEFORE the model is asked, so a model failure never loses it.
         Photo photo = new Photo();
         photo.setUserId(userId);
-        photo.setOriginalName(cleanName(file.getOriginalFilename()));
+        photo.setOriginalName(name);
         photo.setFilePath(storage.save(userId, bytes, "." + type.extension()));
         photo.setTakenAt(exif.takenAt());
         photo.setCamera(exif.camera());
@@ -72,6 +81,29 @@ public class UploadService {
         // Always returns the photo: when the model fails it is FAILED, not an error. That is why
         // the upload answers 201 even then (the photo exists and can be classified again).
         return classification.classify(photo);
+    }
+
+    /**
+     * The same shot from the other file of a RAW + JPEG pair. (Of a raw photo we get the picture inside
+     * it, under the raw file's name.) The pictures differ, but the number and the second are the same.
+     */
+    private Optional<Photo> otherVersion(long userId, String name, LocalDateTime takenAt) {
+        if (takenAt == null) {
+            return Optional.empty(); // the number alone starts again after 9999 photos
+        }
+        return photos.findByUserIdAndTakenAt(userId, takenAt).stream()
+                .filter(photo -> isRaw(photo.getOriginalName()) != isRaw(name)
+                        && withoutExtension(photo.getOriginalName()).equalsIgnoreCase(withoutExtension(name)))
+                .findFirst();
+    }
+
+    private static boolean isRaw(String name) {
+        return name != null && name.toLowerCase(Locale.ROOT).endsWith(".raf");
+    }
+
+    private static String withoutExtension(String name) {
+        int dot = name == null ? -1 : name.lastIndexOf('.');
+        return dot < 0 ? String.valueOf(name) : name.substring(0, dot);
     }
 
     static byte[] bytesOf(MultipartFile file) {

@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { SLIVER_HEIGHT, STEP_MIN, TAB_GAP, TAB_HEIGHT, stackTabs } from './stackTabs'
+import { STEP_MIN, TAB_GAP, TAB_HEIGHT, stackTabs } from './stackTabs'
 
 // The bottom edge of the last tab.
 function bottom(count: number, height: number): number {
-  const { full, offsets } = stackTabs(count, height)
-  return offsets[count - 1] + (full === count ? TAB_HEIGHT : SLIVER_HEIGHT)
+  return stackTabs(count, height).offsets[count - 1] + TAB_HEIGHT
 }
 
 describe('stackTabs', () => {
@@ -22,13 +21,13 @@ describe('stackTabs', () => {
   })
 
   it('gives up full tabs to leave room for the stack', () => {
-    // 740 px: five full tabs fit, with room below for only a few slivers.
-    expect(stackTabs(6, 740).full).toBe(5)
+    // 740 px: six tabs fit.
+    expect(stackTabs(7, 740).full).toBe(5)
     expect(stackTabs(20, 740).full).toBe(4)
     expect(stackTabs(31, 740).full).toBe(3)
   })
 
-  it('keeps the slivers in order below the full tabs', () => {
+  it('keeps the stack in order below the full tabs', () => {
     const { full, step, offsets } = stackTabs(20, 740)
     expect(offsets[full]).toBeGreaterThan(offsets[full - 1] + TAB_HEIGHT)
     expect(offsets[full + 1] - offsets[full]).toBeCloseTo(step)
@@ -44,7 +43,7 @@ describe('stackTabs', () => {
     }
   })
 
-  it('drops below 3 full tabs before the slivers get too thin to point at', () => {
+  it('drops below 3 full tabs before the stack gets too thin to point at', () => {
     const layout = stackTabs(31, 520) // a 1280 x 680 window
     expect(layout.full).toBe(2)
     expect(layout.step).toBeGreaterThanOrEqual(STEP_MIN)

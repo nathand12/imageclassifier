@@ -93,6 +93,7 @@ describe('PhotoNotes', () => {
 
     await user.click(viewer.getByRole('button', { name: 'Hide boxes' }))
     expect(viewer.queryByRole('button', { name: 'Bird 2: Blue Jay' })).not.toBeInTheDocument()
+    await user.click(viewer.getByRole('button', { name: 'Show boxes' })) // it is remembered
 
     await user.click(viewer.getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -109,22 +110,31 @@ describe('PhotoNotes', () => {
     expect(viewer.queryByRole('button', { name: 'Zoom to bird' })).not.toBeInTheDocument()
   })
 
-  it('confirm shows SPOTTED., and a sure bird was already in the sightings', async () => {
+  it('a bird that is too blurry does not count, and can still get a name', async () => {
+    const user = userEvent.setup()
+    signInTestUser()
+    renderApp('/photos/1')
+    expect(await screen.findByText('seen 3×')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Too blurry' }))
+    expect(await screen.findByText('seen 2×')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'TOO BLURRY.' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /\(too blurry\)$/ })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Pick another' }))
+    await user.type(screen.getByLabelText('Search all birds'), 'american robin')
+    await user.click(await screen.findByRole('button', { name: /^\W*American Robin$/ }))
+    expect(await screen.findByText('seen 3×')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /\(too blurry\)$/ })).toBeNull()
+  })
+
+  it('a sure bird is SPOTTED. without a click, until it is not a bird', async () => {
     const user = userEvent.setup()
     signInTestUser()
     renderApp('/photos/1')
     await header('Photo notes · American Robin')
     expect(await screen.findByText('seen 3×')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'I SPOTTED IT.' }))
-    expect(await screen.findByRole('button', { name: 'SPOTTED.' })).toBeDisabled()
-    expect(screen.getByText('Spotted: American Robin.')).toBeInTheDocument() // the live region
-    expect(await screen.findByText('seen 3×')).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Undo' }))
-    expect(await screen.findByRole('button', { name: 'I SPOTTED IT.' })).toBeEnabled()
-    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
-    expect(await screen.findByText('seen 3×')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'SPOTTED.' })).toBeDisabled()
 
     // Not a bird after all: it leaves the sightings.
     await user.click(screen.getByRole('button', { name: 'Not a bird' }))
@@ -139,6 +149,8 @@ describe('PhotoNotes', () => {
     expect(screen.queryByText(/^seen/)).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'I SPOTTED IT.' }))
     expect(await screen.findByText('seen 1×')).toBeInTheDocument()
+    expect(screen.getByText('Spotted: Blue Jay.')).toBeInTheDocument() // the live region
+    expect(screen.getByRole('button', { name: 'SPOTTED.' })).toBeDisabled()
   })
 
   it('choosing an other guess corrects the bird', async () => {
@@ -183,7 +195,7 @@ describe('PhotoNotes', () => {
     expect(await screen.findByRole('button', { name: 'NOT A BIRD.' })).toBeDisabled()
     expect(screen.getByText('Marked as not a bird.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Undo' }))
-    expect(await screen.findByRole('button', { name: 'I SPOTTED IT.' })).toBeEnabled()
+    expect(await screen.findByRole('button', { name: 'SPOTTED.' })).toBeDisabled()
   })
 
   it('shows a short message and changes nothing when saving fails', async () => {
@@ -194,8 +206,8 @@ describe('PhotoNotes', () => {
         HttpResponse.json({ detail: 'Something broke.' }, { status: 500 }),
       ),
     )
-    renderApp('/photos/1')
-    await header('Photo notes · American Robin')
+    renderApp('/photos/2?bird=22')
+    await header('Photo notes · Blue Jay')
     await user.click(screen.getByRole('button', { name: 'I SPOTTED IT.' }))
     expect(await screen.findByText('Something broke.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'I SPOTTED IT.' })).toBeEnabled()
@@ -316,5 +328,29 @@ describe('PhotoNotes', () => {
         { timeout: 5000 },
       ),
     ).toBeInTheDocument()
+  })
+
+  it('leads to the other photos of the list it was opened from, enlarged or not', async () => {
+    const user = userEvent.setup()
+    signInTestUser()
+    renderApp('/photos?sort=oldest') // photos 4, 1, 3, 2
+    await user.click(await screen.findByRole('link', { name: /^Photo notes: American Robin$/ }))
+    await header('Photo notes · American Robin')
+    await user.click(await screen.findByRole('button', { name: 'Next photo' }))
+    expect(await header('Photo notes · No bird found')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Enlarge' }))
+    const viewer = () => within(screen.getByRole('dialog'))
+    expect(await viewer().findByText('3 of 4')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(viewer().getByRole('button', { name: 'Previous photo' })).toHaveAttribute(
+        'aria-disabled',
+        'false',
+      ),
+    )
+    await user.keyboard('{ArrowLeft}')
+    expect(await viewer().findByText('1 American Robin')).toBeInTheDocument()
+    await user.click(viewer().getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByRole('button', { name: 'Back to My photos' }))
+    expect(await screen.findByLabelText('Sort by')).toHaveValue('oldest')
   })
 })

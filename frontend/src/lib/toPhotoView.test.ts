@@ -17,6 +17,7 @@ const jay = (id: number, over: Partial<BirdTag> = {}) =>
   tag(id, { species_id: 'cyanocitta_stelleri', name: "Steller's Jay", ...over })
 
 const summary = (over: Partial<PhotoSummary>): PhotoSummary => ({
+  group_size: 1,
   id: 1,
   original_name: 'a.jpg',
   uploaded_at: '2027-01-20T18:04:11Z',
@@ -77,6 +78,7 @@ describe('status word', () => {
     expect(word({ status: 'PENDING', birds: [] })).toBe('Identifying…')
     expect(word({ status: 'FAILED', birds: [] })).toBe("Didn't finish")
     expect(word({ birds: [] })).toBe('No bird')
+    expect(word({ birds: [], too_blurry: 1 })).toBe('Too blurry')
     expect(word({})).toBe('Spotted')
     expect(word({ birds: [tag(1), tag(2, { needs_review: true })] })).toBe('Needs review')
     expect(word({ birds: [tag(1, { needs_review: true, review_status: 'CONFIRMED' })] })).toBe(

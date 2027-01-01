@@ -161,6 +161,7 @@ export type BirdPhoto = {
   credit: string | null
   source: string | null // "iNaturalist", "Wikimedia Commons"
   sex?: 'male' | 'female' | null // from the iNaturalist annotation, when someone tagged it
+  life_stage?: 'juvenile' | null // the same; never on the first photo
 }
 
 // GET /api/birds returns this smaller shape.
@@ -179,8 +180,20 @@ export type BirdListResponse = Page<BirdSummary>
 // ---------- photos ----------
 
 export type PhotoStatus = 'PENDING' | 'CLASSIFIED' | 'FAILED'
-export type ReviewStatus = 'UNREVIEWED' | 'CONFIRMED' | 'CORRECTED' | 'REJECTED'
-export type ReviewAction = 'confirm' | 'correct' | 'reject' | 'undo'
+export type ReviewStatus =
+  | 'UNREVIEWED'
+  | 'CONFIRMED'
+  | 'CORRECTED'
+  | 'REJECTED' // not a bird
+  | 'TOO_BLURRY'
+  | 'UNRELIABLE' // discarded: impossible to tell
+export type ReviewAction =
+  'confirm' | 'correct' | 'no' | 'not_sure' | 'reject' | 'blurry' | 'discard' | 'undo'
+// The tabs of the review page. discarded: also what is too blurry or not a bird. wrong_guess: the user said no to the name.
+// automatic: the model was sure, and nobody has looked at it.
+export type ReviewList =
+  'to_review' | 'reviewed' | 'wrong_guess' | 'not_sure' | 'discarded' | 'automatic'
+export type ReviewCounts = Record<ReviewList, number>
 export type PhotoShow = 'all' | 'review' | 'spotted' | 'nobird'
 // uploaded: last upload first. newest / oldest: by the day the photo was taken. place: A to Z.
 export type PhotoSort = 'uploaded' | 'newest' | 'oldest' | 'place'
@@ -215,6 +228,10 @@ export type Detection = {
   review_status: ReviewStatus
   confirmed_species: string | null
   confirmed: ConfirmedSpecies | null
+  // The model was unsure, and a sure photo of the same bird gives the name.
+  from_group?: ConfirmedSpecies | null
+  not_sure?: boolean // the user could not say; still UNREVIEWED
+  wrong_species?: string | null // the name the user said no to; still UNREVIEWED
 }
 
 export type Photo = {
@@ -231,17 +248,21 @@ export type Photo = {
   detections: Detection[]
   // The original is in the user's own folder, under this hash; the app only has a preview.
   linked_sha256?: string | null
+  group_id?: number | null // photos taken together have the same number
+  group_size?: number // with this photo; 1 without a group
+  suggestion_id?: number | null // photos that may show the same bird, until the user has answered
 }
 
 // One bird on a My photos card: the species it is tagged as and where it is on the photo.
 export type BirdTag = {
   detection_id: number
-  species_id: string | null // the user's choice, else the best guess
+  species_id: string | null // the user's choice, else the name from the group, else the best guess
   name: string
   box: Box
   colors: BirdColors
   review_status: ReviewStatus
   needs_review: boolean
+  from_group?: boolean // the name comes from another photo of the same bird
 }
 
 // One card on My photos.
@@ -254,13 +275,17 @@ export type PhotoSummary = {
   width: number
   height: number
   status: PhotoStatus
-  bird_count: number // detections that are not REJECTED
-  // The next four describe the "lead bird" (first detection that is not REJECTED); all null when none.
+  bird_count: number // detections that the user did not set aside (not a bird, too blurry, discarded)
+  // The next four describe the "lead bird" (the first of those); all null when none.
   common_name: string | null
   species_id: string | null
   colors: BirdColors | null
   review_status: ReviewStatus | null
-  birds: BirdTag[] // every bird that is not REJECTED
+  birds: BirdTag[] // every bird the user did not set aside
+  too_blurry?: number // birds nobody can tell; they are not in `birds`
+  group_id?: number | null
+  group_size: number // photos taken together, this one included; 1 without a group
+  group_birds?: GroupBird[] | null // on the card of a group: every species on its photos
   linked_sha256?: string | null // as in Photo
 }
 
@@ -277,19 +302,49 @@ export type Place = { name: string; latitude: number; longitude: number }
 
 export type PhotoListResponse = Page<PhotoSummary>
 
-// How many photos each PhotoShow has; `birds` is the number of birds that wait for a review.
-export type PhotoCounts = Record<PhotoShow | 'birds', number>
+// How many photos each PhotoShow has, and how many groups there are.
+export type PhotoCounts = Record<PhotoShow | 'groups' | 'suggestions', number>
+
+// A species on the photos of a group.
+export type GroupBird = {
+  name: string
+  species_id: string | null
+  colors: BirdColors
+  count: number // the most of them on one photo
+  unsure: boolean // only a guess so far, on every photo
+}
+
+// Photos taken together, in the order they were taken. A suggestion waits for a yes or no.
+export type PhotoGroup = {
+  id: number
+  suggestion: boolean
+  by_hand: boolean // the user made or changed it; the app leaves it alone
+  photos: PhotoSummary[]
+}
+
+// How it was before a change of the groups. Only the backend looks inside.
+export type GroupUndo = { photos: unknown[]; birds: unknown[]; refused: number[] }
 
 // One bird that waits for the user's yes or no.
+// Photos uploaded one after the other on one day: from `from` up to, but not including, `to`.
+export type UploadBatch = { from: string; to: string; photos: number }
+
+// A day ("2026-12-31", the user's own) on which photos were identified, with its waiting birds.
+export type ReviewDay = { day: string; birds: number }
+
 export type ReviewItem = {
   detection: Detection
   crop: Box // the part of the photo that /api/detections/{id}/crop shows
   original_name: string
   width: number // of the whole photo
   height: number
+  uploaded_at: string // when it was identified
   taken_at: string | null
   place: string | null
   linked_sha256?: string | null // as in Photo
+  // The photos of the group on which this bird waits, this one first. One answer names it on all.
+  photo_ids?: number[]
+  detection_ids?: number[] // this bird on each of those photos
 }
 
 // A file on the user's computer that is already one of their photos. Not linked: the app has a
@@ -297,7 +352,7 @@ export type ReviewItem = {
 export type KnownPhoto = { sha256: string; id: number; linked: boolean }
 
 // Body of PATCH /api/detections/{id}.
-export type ReviewRequest = { action: ReviewAction; species?: string }
+export type ReviewRequest = { action: ReviewAction; species?: string; also?: number[] }
 
 // ---------- sightings ----------
 

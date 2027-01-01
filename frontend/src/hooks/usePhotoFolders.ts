@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { knownPhotos, linkPhoto } from '../api/photos'
 import { isSmallCopy } from '../components/photo-pages/collectPhotoFiles'
 import { getDesktop, type FolderPhoto, type FolderScan } from '../lib/desktop'
-import { loadDeletedPhotos } from '../lib/storage'
+import { loadSkippedPhotos } from '../lib/storage'
 import type { KnownPhoto } from '../types/api'
 
 export type Progress = { done: number; total: number }
@@ -14,6 +14,7 @@ export type PhotoFolders = {
   available: boolean // false in a browser
   folders: FolderScan['folders']
   photoCount: number
+  skipped: number // files in the folders that the app cannot use
   looking: Progress | null // reading the folders
   fresh: FolderPhoto[] // not identified yet
   copies: { count: number; bytes: number } // photos that are in a folder and in the app
@@ -30,7 +31,7 @@ type Found = { scan: FolderScan; known: KnownPhoto[] }
 const NOTHING: Found = { scan: { folders: [], photos: [], skipped: 0 }, known: [] }
 
 function freshOf({ scan, known }: Found): FolderPhoto[] {
-  const skip = new Set([...known.map((photo) => photo.sha256), ...loadDeletedPhotos()])
+  const skip = new Set([...known.map((photo) => photo.sha256), ...loadSkippedPhotos()])
   return scan.photos.filter((photo) => !skip.has(photo.sha256))
 }
 
@@ -118,6 +119,7 @@ export function usePhotoFolders(reason: string): PhotoFolders {
     available: desktop !== null,
     folders: scan.folders,
     photoCount: scan.photos.length,
+    skipped: scan.skipped,
     looking,
     fresh,
     copies,

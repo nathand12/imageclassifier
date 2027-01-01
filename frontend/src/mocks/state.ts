@@ -22,7 +22,12 @@ export type SightingRecord = {
   detectionId: number | null // set for kind "photo"
 }
 
-export type UserData = { photos: Photo[]; sightings: SightingRecord[] }
+export type UserData = {
+  photos: Photo[]
+  sightings: SightingRecord[]
+  groups: Map<number, number> // photo id -> the number of its group (photos taken together)
+  suggested: number[][] // photo ids that may show the same bird
+}
 
 type StoredUser = { id: number; username: string; email: string; password: string }
 
@@ -35,6 +40,7 @@ type MockState = {
   nextPhotoId: number
   nextDetectionId: number
   nextSightingId: number
+  home: string[] // the states where the user looks for birds
 }
 
 // Things a test can change.
@@ -69,7 +75,12 @@ function rememberedSession(): number | null {
 function freshState(): MockState {
   const photos = buildSeedPhotos()
   const data = new Map<number, UserData>()
-  data.set(TEST_USER.id, { photos, sightings: buildSeedSightings(photos) })
+  data.set(TEST_USER.id, {
+    photos,
+    sightings: buildSeedSightings(photos),
+    groups: new Map(),
+    suggested: [],
+  })
   return {
     users: [{ ...TEST_USER }],
     sessionUserId: rememberedSession(),
@@ -79,6 +90,7 @@ function freshState(): MockState {
     nextPhotoId: 100,
     nextDetectionId: 1000,
     nextSightingId: 100,
+    home: [],
   }
 }
 
@@ -97,7 +109,7 @@ export function resetMockState(): void {
 export function userData(userId: number): UserData {
   let found = state.data.get(userId)
   if (!found) {
-    found = { photos: [], sightings: [] }
+    found = { photos: [], sightings: [], groups: new Map(), suggested: [] }
     state.data.set(userId, found)
   }
   return found

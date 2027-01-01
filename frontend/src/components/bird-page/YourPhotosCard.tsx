@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { isAbortError } from '../../api/http'
 import { listPhotos, photoThumbUrl } from '../../api/photos'
+import type { ListPlace } from '../../hooks/useNeighbors'
 import { formatDate } from '../../lib/format'
 import type { PhotoSummary } from '../../types/api'
 import { FixedCard } from '../ui/FixedCard'
@@ -28,6 +29,7 @@ export function YourPhotosCard({ speciesId }: Props) {
     return () => controller.abort()
   }, [speciesId])
 
+  const filter: ListPlace['filter'] = { show: 'all', species: speciesId, q: '', sort: 'newest' }
   const photos = loaded && loaded.speciesId === speciesId ? loaded.photos : []
 
   // Sorted by the day they were taken, newest first, so the last one is the oldest.
@@ -35,9 +37,13 @@ export function YourPhotosCard({ speciesId }: Props) {
   return (
     <FixedCard label="YOUR PHOTOS" area="yours" empty={first ? '' : 'None of this bird yet.'}>
       <ul className={styles.prints}>
-        {photos.slice(0, SHOWN).map((photo) => (
+        {photos.slice(0, SHOWN).map((photo, index) => (
           <li key={photo.id}>
-            <Link to={`/photos/${photo.id}`} className={styles.print}>
+            <Link
+              to={`/photos/${photo.id}`}
+              state={{ list: { filter, at: index + 1 } satisfies ListPlace }}
+              className={styles.print}
+            >
               <img
                 src={photoThumbUrl(photo.id)}
                 alt={`Your photo ${photo.original_name}`}

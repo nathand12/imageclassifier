@@ -33,9 +33,12 @@ public class PhotoService {
     private final ExifReader exifReader;
     private final ThumbnailMaker thumbnailMaker;
     private final ClassificationService classification;
+    private final BurstGroups bursts;
+    private final LocalGuesses localGuesses;
 
     public PhotoService(PhotoRepository photos, DetectionRepository detections, PhotoSearch search, Places places, PhotoMapper mapper, FileStorage storage, ExifReader exifReader,
-                        ThumbnailMaker thumbnailMaker, ClassificationService classification) {
+                        ThumbnailMaker thumbnailMaker, ClassificationService classification, BurstGroups bursts,
+                        LocalGuesses localGuesses) {
         this.photos = photos;
         this.detections = detections;
         this.search = search;
@@ -45,6 +48,8 @@ public class PhotoService {
         this.exifReader = exifReader;
         this.thumbnailMaker = thumbnailMaker;
         this.classification = classification;
+        this.bursts = bursts;
+        this.localGuesses = localGuesses;
     }
 
     /**
@@ -57,7 +62,7 @@ public class PhotoService {
 
     public PageResponse<PhotoSummaryDto> list(long userId, PhotoSearch.Filter wanted, PageParams params) {
         PhotoSearch.Filter filter = new PhotoSearch.Filter(orDefault(wanted.show(), "all"),
-                orDefault(wanted.species(), ""), orDefault(wanted.q(), ""), orDefault(wanted.sort(), "uploaded"));
+                orDefault(wanted.species(), ""), orDefault(wanted.q(), ""), orDefault(wanted.sort(), "uploaded"), wanted.grouped(), wanted.from(), wanted.to());
         if (!PhotoSearch.knowsShow(filter.show())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Unknown show value '" + filter.show() + "'. Use all, review, spotted or nobird.");
         }
@@ -68,7 +73,7 @@ public class PhotoService {
         Map<Long, Photo> found = photos.findAllById(ids).stream().collect(Collectors.toMap(Photo::getId, photo -> photo));
         List<Photo> page = ids.stream().map(found::get).filter(Objects::nonNull).toList();
         long total = search.count(userId, filter);
-        return new PageResponse<>(mapper.toSummaries(page), total, params.nextCursor(total));
+        return new PageResponse<>(filter.grouped() ? mapper.toCards(page) : mapper.toSummaries(page), total, params.nextCursor(total));
     }
 
     private static String orDefault(String value, String fallback) {
@@ -85,8 +90,11 @@ public class PhotoService {
         setPlace(photo, placeName == null || placeName.isBlank() ? null : requirePlace(placeName));
         photo = photos.save(photo);
         boolean reviewed = detections.existsByPhotoIdAndReviewStatusNot(photoId, ReviewStatus.UNREVIEWED);
-        return photo.getStatus() == PhotoStatus.CLASSIFIED && !reviewed && !photo.isLinked()
-                ? classification.classifyAtNewPlace(photo) : photo;
+        if (photo.getStatus() == PhotoStatus.CLASSIFIED && !reviewed && !photo.isLinked()) {
+            photo = classification.classifyAtNewPlace(photo);
+        }
+        localGuesses.update(photo); // for the birds that the model did not look at again
+        return photo;
     }
 
     public Place requirePlace(String name) {
@@ -104,7 +112,12 @@ public class PhotoService {
     public void delete(long userId, long photoId) {
         Photo photo = requireOwned(userId, photoId);
         List<Detection> birds = detections.findByPhotoIdInOrderByIdAsc(List.of(photoId));
+        // Another photo may have had its name from this one.
+        List<Long> group = photos.sameGroup(photoId);
         photos.delete(photo);
+        if (!group.isEmpty()) {
+            bursts.updateQuietly(userId, group);
+        }
         birds.forEach(bird -> storage.deleteQuietly(bird.getCropPath()));
         storage.deleteQuietly(photo.getFilePath());
         storage.deleteQuietly(photo.getThumbPath());

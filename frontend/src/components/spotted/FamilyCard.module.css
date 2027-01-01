@@ -1,0 +1,130 @@
+.family {
+  min-width: 0;
+  background: var(--paper);
+  border: var(--border-tint);
+  border-radius: 14px;
+}
+/* An open family takes the whole row, so its birds have room. */
+.open {
+  grid-column: 1 / -1;
+}
+.heading {
+  font: inherit;
+}
+.toggle {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: left;
+}
+.toggle:hover {
+  background: var(--row);
+}
+.arrow {
+  font-size: 20px;
+  line-height: 1;
+  transition: transform var(--slide);
+}
+.open .arrow {
+  transform: rotate(90deg);
+}
+.name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+}
+.count {
+  font-size: 14px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.track {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--tab);
+  overflow: hidden;
+}
+.bar {
+  display: block;
+  height: 100%;
+  background: var(--slate);
+}
+.birds {
+  list-style: none;
+  margin: 0;
+  padding: 4px 10px 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 4px 10px;
+}
+.bird {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 5px 8px;
+  border-radius: var(--radius-strip);
+  text-decoration: none;
+}
+.bird:hover {
+  background: var(--row);
+}
+.photo {
+  flex: none;
+  width: 64px;
+  height: 50px;
+  border: var(--border-picture);
+  border-radius: 8px;
+  background: var(--no-photo);
+  overflow: hidden;
+}
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.birdName {
+  font-weight: 700;
+  line-height: 1.25;
+}
+.detail {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.left .birdName {
+  font-weight: 400;
+}
+.left .photo {
+  border-color: var(--scrollbar);
+}
+.left img {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #2c6e49;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+}

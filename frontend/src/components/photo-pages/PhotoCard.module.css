@@ -1,4 +1,11 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
 .label {
+  margin-right: auto;
   display: flex;
   align-items: center;
   gap: 8px;

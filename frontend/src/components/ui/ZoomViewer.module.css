@@ -11,19 +11,30 @@
   /* The page around it may be enlarged (see Binder); 100vw is the window only without that. */
   zoom: calc(1 / (var(--text-size, 1) * var(--window, 1)));
 }
+:root[data-window='clear'] .viewer {
+  border-radius: var(--radius-paper); /* the shape of the desktop window */
+}
 .viewer[open] {
   display: flex;
   flex-direction: column;
 }
+/* It covers the top tabs, so in the desktop app it moves the window too. */
 .bar {
   flex: none;
+  display: flex;
+  align-items: flex-start;
+  -webkit-app-region: drag;
+  padding: 10px 16px;
+  background: var(--paper);
+  border-bottom: var(--border-strip);
+}
+.controls {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-  padding: 10px 16px;
-  background: var(--paper);
-  border-bottom: var(--border-strip);
 }
 .title {
   margin: 0;
@@ -31,6 +42,10 @@
   font-weight: 600;
   font-size: 18px;
   color: var(--ink);
+}
+.position {
+  font-family: var(--font-display);
+  font-weight: 600;
 }
 .pixels {
   font-size: 14px;
@@ -40,10 +55,51 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  align-items: center;
   margin-left: auto;
+  -webkit-app-region: no-drag;
+}
+.middle {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.step {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 64px;
+  margin-top: -32px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.forward {
+  left: auto;
+  right: 14px;
+}
+.step:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.step:focus-visible {
+  outline-color: var(--paper);
+}
+.step[aria-disabled='true'] {
+  opacity: 0.35;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: default;
 }
 .area {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
   overflow: hidden;
@@ -60,12 +116,13 @@
   position: relative;
   flex: none;
   margin: auto;
-  background-size: 100% 100%;
+  background: center / contain no-repeat;
 }
 .stage > img {
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: contain; /* until the size of the next picture is known */
   user-select: none;
 }
 .caption {

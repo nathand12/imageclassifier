@@ -1,15 +1,14 @@
 .place {
   position: relative;
-  display: flex;
   width: 100%;
   min-width: 0;
   aspect-ratio: 4 / 3;
   min-height: 180px;
-  max-height: calc(100dvh - 430px); /* one column: yes and no stay in view below it */
+  max-height: calc(100dvh - 440px); /* one column: yes and no stay in view below it */
 }
 .card {
-  position: relative;
-  flex: 1;
+  position: absolute;
+  inset: 0;
   border: var(--border-sticker);
   border-radius: var(--radius-sticker);
   background: var(--slate);
@@ -22,10 +21,52 @@
 .swipes button {
   cursor: grab;
 }
-.dragged,
 .dragged button {
   cursor: grabbing;
+}
+
+/* The pile. The bird on top, the next one a little smaller under it, and the answered ones on
+   their way out. They never catch the pointer: the next answer can come at once. */
+.front {
+  z-index: 2;
+  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.dragged .front {
+  transition: none; /* it follows the pointer */
+}
+.under {
   z-index: 1;
+  transform: scale(0.94);
+}
+.returned {
+  animation: comeBack 240ms ease-out;
+}
+.flying {
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    transform 320ms cubic-bezier(0.25, 0.4, 0.5, 1),
+    opacity 320ms cubic-bezier(0.6, 0, 0.8, 0.6);
+}
+.yes,
+.pick {
+  transform: translateX(75%) rotate(9deg);
+}
+.no {
+  transform: translateX(-75%) rotate(-9deg);
+}
+.reject,
+.blurry,
+.discard,
+.unsure {
+  transform: scale(0.75);
+}
+@keyframes comeBack {
+  from {
+    transform: scale(1.05);
+    opacity: 0;
+  }
 }
 .card > img,
 .overlay {
@@ -57,39 +98,48 @@
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 40px;
+  line-height: 1.15;
+  max-width: calc(100% - 48px);
   pointer-events: none;
 }
-.yes {
+.good {
   left: 24px;
   color: #2c6e49;
   transform: rotate(-8deg);
 }
-.no {
+.bad {
   right: 24px;
   color: var(--error);
   transform: rotate(8deg);
-}
-.gone {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  opacity: 0; /* where nothing may move, it is simply gone */
-  animation: fly 240ms ease-in;
-}
-@keyframes fly {
-  from {
-    transform: translateX(var(--from));
-    opacity: 1;
-  }
-  to {
-    transform: translateX(var(--to));
-    opacity: 0;
-  }
 }
 @container (min-width: 500px) {
   .place {
     aspect-ratio: auto;
     max-height: none;
   }
+}
+
+/* When the photo was identified, in the corner across from the enlarge button. */
+.photos {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 2px 10px;
+  background: var(--cream);
+  border: var(--border-tint);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  font-size: 14px;
+  pointer-events: none;
+}
+.note {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  background: var(--paper);
+  border-radius: var(--radius-strip);
+  color: var(--ink);
+  font-size: 13px;
+  pointer-events: none;
 }

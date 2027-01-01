@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -66,4 +67,45 @@ test('remembers the folders, and what is on a drive that is not there', async ()
   await second.remove(pictures)
   assert.deepEqual(names(await second.scan()), [])
   assert.equal(await second.find(jay), null)
+})
+
+// The parts of a RAF file that matter here: the header, the JPEG in it, and the raw data.
+function raf(picture, rawData = 'raw data') {
+  const head = Buffer.alloc(100)
+  head.write('FUJIFILMCCD-RAW ', 'latin1')
+  head.writeUInt32BE(100, 84)
+  head.writeUInt32BE(picture.length, 88)
+  return Buffer.concat([head, Buffer.from(picture), Buffer.from(rawData)])
+}
+
+test('a raw photo counts with the picture in it, however large the file is', async () => {
+  await writeFile(path.join(pictures, 'owl.RAF'), raf('owl', Buffer.alloc(21 * 1024 * 1024)))
+  await writeFile(path.join(pictures, 'broken.raf'), 'not a raw file')
+  const folders = new PhotoFolders(list)
+  await folders.add(pictures)
+  const found = await folders.scan()
+  assert.deepEqual(names(found), ['jay.jpg', 'owl.RAF', 'wren.PNG'])
+  const owl = found.photos.find((photo) => photo.name === 'owl.RAF')
+  assert.equal(owl.sha256, createHash('sha256').update('owl').digest('hex'))
+  assert.equal(owl.size, 3)
+  assert.equal(found.skipped, 1)
+  assert.equal(await folders.find(owl.sha256), path.join(pictures, 'owl.RAF'))
+})
+
+test('RAW + JPEG of one photo is one photo', async () => {
+  await writeFile(path.join(pictures, 'JAY.RAF'), raf('jay from the camera'))
+  await writeFile(path.join(pictures, 'trip', 'owl.RAF'), raf('owl')) // no JPEG next to it
+  const folders = new PhotoFolders(list)
+  await folders.add(pictures)
+  assert.deepEqual(names(await folders.scan()), ['jay.jpg', 'owl.RAF', 'wren.PNG'])
+})
+
+test('counts the photos it cannot read', async () => {
+  await writeFile(path.join(pictures, 'phone.HEIC'), 'x')
+  await writeFile(path.join(pictures, 'canon.CR3'), 'x')
+  const folders = new PhotoFolders(list)
+  await folders.add(pictures)
+  const found = await folders.scan()
+  assert.equal(found.skipped, 2)
+  assert.equal(found.folders[0].count, 3)
 })

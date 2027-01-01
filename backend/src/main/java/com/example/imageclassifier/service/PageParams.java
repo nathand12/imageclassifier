@@ -11,7 +11,7 @@ import org.springframework.http.HttpStatus;
 public record PageParams(int limit, long offset) {
 
     public static final int DEFAULT_LIMIT = 24;
-    public static final int MAX_LIMIT = 100;
+    public static final int MAX_LIMIT = 200;
 
     public static PageParams of(Integer limit, String cursor) {
         return of(limit, cursor, null);

@@ -4,7 +4,7 @@ import { ApiError } from '../api/http'
 import type { UploadOptions } from '../api/photos'
 import type { PhotoSource } from '../lib/photoSource'
 import type { Photo } from '../types/api'
-import { UPLOAD_CONCURRENCY, useUploadQueue } from './useUploadQueue'
+import { useUploadQueue } from './useUploadQueue'
 
 const photoFor = (name: string, id: number): Photo => ({
   id,
@@ -55,17 +55,40 @@ function fakeUpload() {
 const files = (...names: string[]) =>
   names.map((name) => new File(['x'], name, { type: 'image/jpeg', lastModified: 1 }))
 
-function setup(names: string[] = []) {
+// Two at a time keeps the lists below short; the app measures its own number.
+function setup(names: string[] = [], concurrency = 2) {
   const fake = fakeUpload()
-  const { result, unmount } = renderHook(() => useUploadQueue({ upload: fake.upload }))
+  const { result, unmount } = renderHook(() =>
+    useUploadQueue({
+      upload: fake.upload,
+      concurrency: () => concurrency,
+      measure: async () => {},
+    }),
+  )
   if (names.length > 0) act(() => void result.current.add(files(...names)))
   const states = () => result.current.items.map((item) => `${item.name}:${item.state}`)
   return { fake, result, unmount, states }
 }
 
 describe('useUploadQueue', () => {
-  it('uploads two at a time, in the order chosen', async () => {
-    expect(UPLOAD_CONCURRENCY).toBe(2)
+  it('sends more at once when the computer can take them, and fewer after a change', async () => {
+    let limit = 1
+    const fake = fakeUpload()
+    const { result } = renderHook(() =>
+      useUploadQueue({
+        upload: fake.upload,
+        concurrency: () => limit,
+        measure: async () => void (limit = 3),
+      }),
+    )
+    await act(async () => void result.current.add(files('a.jpg', 'b.jpg', 'c.jpg', 'd.jpg')))
+    expect(fake.started).toEqual(['a.jpg', 'b.jpg', 'c.jpg'])
+    limit = 1
+    await fake.succeed('a.jpg')
+    expect(fake.started).toEqual(['a.jpg', 'b.jpg', 'c.jpg'])
+  })
+
+  it('uploads a few at a time, in the order chosen', async () => {
     const { fake, result, states } = setup(['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg', 'e.jpg'])
     expect(states()).toEqual([
       'a.jpg:uploading',
@@ -210,6 +233,20 @@ describe('useUploadQueue', () => {
     expect(fake.upload.mock.lastCall?.[2]).toMatchObject({ keepDuplicate: true })
     await fake.succeed('a.jpg')
     expect(states()).toEqual(['a.jpg:done'])
+  })
+
+  it('asks for the photos again when all are through: a burst names its unsure birds', async () => {
+    const fake = fakeUpload()
+    const current = vi.fn(async (ids: number[]) =>
+      ids.map((id) => ({ ...photoFor('now.jpg', id), group_id: 7 })),
+    )
+    const { result } = renderHook(() => useUploadQueue({ upload: fake.upload, current }))
+    act(() => void result.current.add(files('a', 'b')))
+    await fake.succeed('a')
+    expect(current).not.toHaveBeenCalled()
+    await fake.succeed('b')
+    expect(current).toHaveBeenCalledExactlyOnceWith([100, 101])
+    expect(result.current.items.map((item) => item.photo?.group_id)).toEqual([7, 7])
   })
 
   it('sends the place of the photos along', () => {

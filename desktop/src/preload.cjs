@@ -1,4 +1,5 @@
-// What the page may ask of the desktop app: the photo folders, and nothing else.
+// What the page may ask of the desktop app: the photo folders and the window's
+// own buttons, and nothing else.
 const { contextBridge, ipcRenderer, webUtils } = require('electron')
 
 contextBridge.exposeInMainWorld('birdDesktop', {
@@ -11,5 +12,18 @@ contextBridge.exposeInMainWorld('birdDesktop', {
     const handler = (_event, done, total) => listener(done, total)
     ipcRenderer.on('folders:progress', handler)
     return () => ipcRenderer.off('folders:progress', handler)
+  },
+})
+
+contextBridge.exposeInMainWorld('birdWindow', {
+  minimize: () => ipcRenderer.invoke('window:minimize'),
+  toggleMaximize: () => ipcRenderer.invoke('window:toggle-maximize'),
+  close: () => ipcRenderer.invoke('window:close'),
+  // Filled: maximized or full screen.
+  isFilled: () => ipcRenderer.invoke('window:is-filled'),
+  onFilled: (listener) => {
+    const handler = (_event, filled) => listener(filled)
+    ipcRenderer.on('window:filled', handler)
+    return () => ipcRenderer.off('window:filled', handler)
   },
 })

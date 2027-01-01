@@ -50,7 +50,9 @@ describe('photoTypeOf and checkPhotoFile', () => {
     expect(photoTypeOf(file('a.jpg', 'image/gif'))).toBe('image/gif')
     expect(checkPhotoFile(file('a.jpg', ''))).toBeNull()
     expect(checkPhotoFile(file('jpg', ''))).toBeNull() // odd, but the backend checks the bytes
-    expect(checkPhotoFile(file('a', ''))).toBe('Only JPEG and PNG photos can be identified.')
+    expect(checkPhotoFile(file('a', ''))).toBe(
+      'Only JPEG, PNG and Fujifilm raw (.RAF) photos can be identified.',
+    )
   })
 })
 
@@ -95,14 +97,14 @@ describe('skippedLine', () => {
   it('names the small copies', () => {
     expect(line(0, 1)).toBe('1 small copy skipped')
     expect(line(1, 87)).toBe(
-      '1 file skipped: not JPEG or PNG, or over 20 MB. 87 small copies skipped',
+      '1 file skipped: not JPEG, PNG or RAF, or over 20 MB. 87 small copies skipped',
     )
   })
 
   it('writes one short line', () => {
     expect(line(0)).toBe('')
-    expect(line(1)).toBe('1 file skipped: not JPEG or PNG, or over 20 MB')
-    expect(line(3)).toBe('3 files skipped: not JPEG or PNG, or over 20 MB')
+    expect(line(1)).toBe('1 file skipped: not JPEG, PNG or RAF, or over 20 MB')
+    expect(line(3)).toBe('3 files skipped: not JPEG, PNG or RAF, or over 20 MB')
   })
 })
 

@@ -5,6 +5,7 @@ import type {
   ConfidenceWord,
   DetectionView,
   GuessView,
+  OutlinedBird,
   PhotoCardView,
   PhotoStatusWord,
   PhotoView,
@@ -14,13 +15,16 @@ import { photoFileUrl, photoThumbUrl } from '../api/photos'
 import { getBirdTheme } from './colors'
 import { toCreditedPhoto } from './toBirdView'
 
-function toGuessView(guess: Detection['top'][number]): GuessView {
+// The backend lists the birds of the area first. So a guess the model is more sure about than the
+// first one can only come later because it is unusual there.
+function toGuessView(guess: Detection['top'][number], first: number): GuessView {
   return {
     label: guess.label,
     name: guess.common_name,
     scientificName: guess.scientific_name,
     speciesId: guess.species_id,
     percent: Math.round(guess.confidence * 100),
+    unusual: guess.confidence > first,
     photo: toCreditedPhoto(guess.photo),
   }
 }
@@ -28,12 +32,13 @@ function toGuessView(guess: Detection['top'][number]): GuessView {
 // `index` is the position in the photo's detection list; the box number is index + 1.
 export function toDetectionView(detection: Detection, index: number): DetectionView {
   const best = detection.top[0]
-  // A confirmed (or corrected) species wins over the model's best guess.
-  const confirmed = detection.confirmed
+  // A confirmed (or corrected) species wins, then the name from the group, then the best guess.
+  const fromGroup = !detection.confirmed && detection.from_group != null
+  const confirmed = detection.confirmed ?? detection.from_group
   const colors = confirmed?.colors ?? best?.colors ?? null
   const stateWord: ConfidenceWord = detection.needs_review ? 'Check this one' : 'Confident'
 
-  const speciesId = detection.confirmed_species ?? detection.species_id
+  const speciesId = confirmed?.species_id ?? detection.confirmed_species ?? detection.species_id
 
   return {
     id: detection.id,
@@ -45,9 +50,10 @@ export function toDetectionView(detection: Detection, index: number): DetectionV
     speciesId,
     percent: best ? Math.round(best.confidence * 100) : 0,
     stateWord,
-    needsReview: detection.needs_review,
+    needsReview: detection.needs_review && !fromGroup,
+    fromGroup,
     reviewStatus: detection.review_status,
-    guesses: detection.top.map(toGuessView),
+    guesses: detection.top.map((guess) => toGuessView(guess, best.confidence)),
     theme: getBirdTheme(colors, speciesId),
   }
 }
@@ -68,18 +74,22 @@ export function toPhotoView(photo: Photo): PhotoView {
     pending: photo.status === 'PENDING',
     fileUrl: photoFileUrl(photo.id),
     thumbUrl: photoThumbUrl(photo.id),
+    groupId: photo.group_id ?? null,
+    groupSize: photo.group_size ?? 1,
     detections: photo.detections.map(toDetectionView),
   }
 }
 
-// The status word on a My photos card, in this order: still working, not finished, no birds,
+const waits = (bird: BirdTag) =>
+  bird.needs_review && bird.review_status === 'UNREVIEWED' && !bird.from_group
+
+// The status word on a My photos card, in this order: still working, not finished, no birds (that can be told),
 // a bird the model was unsure about and nobody looked at, and otherwise "Spotted".
 export function getStatusWord(summary: PhotoSummary): PhotoStatusWord {
   if (summary.status === 'PENDING') return 'Identifying…'
   if (summary.status === 'FAILED') return "Didn't finish"
-  if (summary.birds.length === 0) return 'No bird'
-  const waiting = summary.birds.some((b) => b.needs_review && b.review_status === 'UNREVIEWED')
-  return waiting ? 'Needs review' : 'Spotted'
+  if (summary.birds.length === 0) return summary.too_blurry ? 'Too blurry' : 'No bird'
+  return summary.birds.some(waits) ? 'Needs review' : 'Spotted'
 }
 
 // Each species once, in the order of the birds.
@@ -95,6 +105,13 @@ function toSpeciesTags(birds: BirdTag[]): SpeciesTag[] {
   }
   return tags
 }
+
+export const toOutlinedBirds = (birds: BirdTag[]): OutlinedBird[] =>
+  birds.map((bird) => ({
+    detectionId: bird.detection_id,
+    box: bird.box,
+    pop: getBirdTheme(bird.colors, bird.species_id).pop,
+  }))
 
 export type BirdSearch = { species: string | null; q: string }
 
@@ -129,18 +146,35 @@ const NO_SEARCH: BirdSearch = { species: null, q: '' }
 
 export function toPhotoCardView(summary: PhotoSummary, search = NO_SEARCH): PhotoCardView {
   const found = findBirds(summary.birds, search)
+  // A click on a photo with a bird that waits starts the review there. After a search, only if
+  // the bird that was found is the one that waits.
+  const review = (found.length > 0 ? found : summary.birds).some(waits)
+  const group = summary.group_size > 1 ? summary.group_id : null
+  const inGroup = group ? (summary.group_birds ?? []) : []
+  const sure = inGroup.filter((bird) => !bird.unsure)
+  const notes = `/photos/${summary.id}${found.length > 0 ? `?bird=${found[0].detection_id}` : ''}`
   return {
     id: summary.id,
     fileName: summary.original_name,
     thumbUrl: photoThumbUrl(summary.id),
-    href: `/photos/${summary.id}${found.length > 0 ? `?bird=${found[0].detection_id}` : ''}`,
+    href: review ? `/review?photo=${summary.id}` : group ? `/photos/groups?group=${group}` : notes,
+    opens: review ? 'Review' : group ? `All ${summary.group_size} photos` : 'Photo notes',
     tags: toSpeciesTags(summary.birds),
+    groupTags: (sure.length > 0 ? sure : inGroup).map(({ name, count, colors, species_id }) => ({
+      name,
+      count,
+      pop: getBirdTheme(colors, species_id).pop,
+    })),
+    toCheck: sure.length > 0 ? inGroup.length - sure.length : 0,
     date: summary.taken_at ?? summary.uploaded_at,
     place: summary.place,
     statusWord: getStatusWord(summary),
+    groupId: summary.group_id ?? null,
+    groupSize: summary.group_size,
     width: summary.width,
     height: summary.height,
     linkedSha256: summary.linked_sha256 ?? null,
+    birds: toOutlinedBirds(summary.birds),
     boxes: found.map((bird) => ({
       detectionId: bird.detection_id,
       box: outline(bird.box, summary.width, summary.height),

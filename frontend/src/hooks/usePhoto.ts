@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ApiError, isAbortError } from '../api/http'
 import { deletePhoto, fetchPhoto, reclassifyPhoto, reviewDetection } from '../api/photos'
 import { changePlaceOf } from '../lib/photoSource'
-import { addDeletedPhoto } from '../lib/storage'
+import { addSkippedPhoto } from '../lib/storage'
 import { toPhotoView } from '../lib/toPhotoView'
 import type { Photo, ReviewAction } from '../types/api'
 import type { PhotoView } from '../types/view'
@@ -111,7 +111,7 @@ export function usePhoto(id: string): UsePhotoResult {
   const linked = state.photo?.linked_sha256
   const remove = useCallback(async () => {
     await deletePhoto(id)
-    if (linked) addDeletedPhoto(linked) // it is still in the folder, but it is not new
+    if (linked) addSkippedPhoto(linked) // it is still in the folder, but it is not new
   }, [id, linked])
 
   const view = useMemo(() => (state.photo ? toPhotoView(state.photo) : null), [state.photo])

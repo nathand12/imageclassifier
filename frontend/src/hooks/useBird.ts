@@ -21,6 +21,19 @@ export function clearBirdCache(): void {
   cache.clear()
 }
 
+// Loads a bird before it is needed. A failure does not matter: `useBird` asks again.
+export async function preloadBird(id: string): Promise<BirdView | null> {
+  const known = cache.get(id)
+  if (known) return known
+  try {
+    const bird = toBirdView(await fetchBird(id))
+    cache.set(id, bird)
+    return bird
+  } catch {
+    return null
+  }
+}
+
 // What went wrong for one id. "Loaded" needs no entry: the bird is then in the cache.
 type Failure = { id: string; kind: 'error' | 'notFound' }
 

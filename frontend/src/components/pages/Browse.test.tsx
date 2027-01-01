@@ -80,7 +80,7 @@ describe('Browse', () => {
 
   it('sorts, and goes back to the first page', async () => {
     const user = userEvent.setup()
-    setPreferences({ pageSize: 24 })
+    setPreferences({ pageSize: 25 })
     renderApp('/?page=2')
     expect(await screen.findByText('Page 2 of 2')).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('Sort by'), 'Name, Z to A')
@@ -89,19 +89,19 @@ describe('Browse', () => {
 
   it('has pages, as long as the user wants them', async () => {
     const user = userEvent.setup()
-    setPreferences({ pageSize: 24 })
+    setPreferences({ pageSize: 25 })
     renderApp('/')
     await card('American Robin')
     const main = screen.getByRole('main')
-    expect(within(main).getAllByRole('article')).toHaveLength(24)
+    expect(within(main).getAllByRole('article')).toHaveLength(25)
     await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(await screen.findByText('Page 2 of 2')).toBeInTheDocument()
     await waitFor(() => expect(within(main).queryAllByRole('article').length).toBeGreaterThan(0))
-    expect(within(main).getAllByRole('article').length).toBeLessThan(24)
+    expect(within(main).getAllByRole('article').length).toBeLessThan(25)
     expect(screen.queryByRole('article', { name: 'American Robin' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
-    await user.selectOptions(screen.getByLabelText('Per page'), '48')
-    await waitFor(() => expect(within(main).getAllByRole('article').length).toBeGreaterThan(24))
+    await user.selectOptions(screen.getByLabelText('Per page'), '50')
+    await waitFor(() => expect(within(main).getAllByRole('article').length).toBeGreaterThan(25))
     expect(screen.queryByRole('navigation', { name: 'Pages' })).not.toBeInTheDocument()
   })
 
@@ -111,5 +111,12 @@ describe('Browse', () => {
     expect(await screen.findByText("No birds match 'xyzzy'.")).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Show all birds' }))
     expect(await card('American Robin')).toBeInTheDocument()
+  })
+
+  it('a bird page belongs to Browse, and there is no tab of its own for it', async () => {
+    renderApp('/birds/turdus_migratorius')
+    await header('American Robin')
+    expect(screen.getByRole('link', { name: 'BROWSE' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByText('FIELD NOTES')).not.toBeInTheDocument()
   })
 })

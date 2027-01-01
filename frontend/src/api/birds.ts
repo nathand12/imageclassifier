@@ -19,7 +19,7 @@ export type BirdSearch = {
   size?: string | null // "very small" to "very large"
   seen?: string | null // "true": birds the user has seen, "false": the others
   sort?: BirdSort
-  limit?: number // default 24, at most 100
+  limit?: number // default 24, at most 200
   page?: number // 1 is the first
 }
 
@@ -43,4 +43,9 @@ export function fetchDailyBird(
   signal?: AbortSignal,
 ): Promise<BirdSummary> {
   return request<BirdSummary>('/api/birds/daily', { query: { date, states }, signal })
+}
+
+// PATCH /api/home: the states where the user looks for birds.
+export function saveHome(states: string[]): Promise<void> {
+  return request<void>('/api/home', { method: 'PATCH', body: { states } })
 }

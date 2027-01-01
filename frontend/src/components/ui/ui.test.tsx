@@ -44,11 +44,11 @@ describe('building blocks', () => {
   })
 
   it('HeaderStrip holds the h1 and sets the tab title', () => {
-    render(<HeaderStrip title="FIELD NOTES · AMERICAN ROBIN" />)
+    render(<HeaderStrip title="PHOTO NOTES · AMERICAN ROBIN" />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'FIELD NOTES · AMERICAN ROBIN',
+      'PHOTO NOTES · AMERICAN ROBIN',
     )
-    expect(document.title).toBe('FIELD NOTES · AMERICAN ROBIN · Bird Classifier')
+    expect(document.title).toBe('PHOTO NOTES · AMERICAN ROBIN · Bird Classifier')
   })
 
   it('PageMessage offers a link and a button', async () => {

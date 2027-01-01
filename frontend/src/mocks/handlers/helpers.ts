@@ -69,7 +69,7 @@ export function currentUserId(): number {
 export function readPaging(url: URL): { limit: number; offset: number } | null {
   const limitText = url.searchParams.get('limit')
   const limit = limitText === null ? 24 : Number(limitText)
-  if (!Number.isInteger(limit) || limit < 1 || limit > 100) return null
+  if (!Number.isInteger(limit) || limit < 1 || limit > 200) return null
   const cursor = url.searchParams.get('cursor')
   const offset = cursor === null || cursor === '' ? 0 : Number(cursor)
   if (!Number.isInteger(offset) || offset < 0) return null

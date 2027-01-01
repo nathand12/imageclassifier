@@ -17,6 +17,15 @@ function describe(failed: boolean, pending: boolean, bird: DetectionView | null)
   if (failed) return ["Didn't finish", "The identifier didn't answer. Your photo is saved."]
   if (!bird) return ['No bird found', 'No bird was found in this photo.']
   if (bird.reviewStatus === 'REJECTED') return ['Not a bird', 'You said this is not a bird.']
+  if (bird.reviewStatus === 'TOO_BLURRY') {
+    return ['Too blurry', 'You said nobody can tell which bird this is. It is not counted.']
+  }
+  if (bird.reviewStatus === 'UNRELIABLE') {
+    return ['Discarded', 'You said this bird is impossible to identify. It is not counted.']
+  }
+  if (bird.fromGroup) {
+    return ['Same bird', 'The model was not sure here. The name comes from another photo of it.']
+  }
   if (bird.needsReview) return [bird.stateWord, 'The model is not sure. Compare the other guesses.']
   if (bird.reviewStatus === 'UNREVIEWED') {
     return [bird.stateWord, 'The model is sure, so this bird is in your sightings.']

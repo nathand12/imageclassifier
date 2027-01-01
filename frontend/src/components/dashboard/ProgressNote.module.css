@@ -2,29 +2,27 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
-  width: 190px;
-  padding-top: 7px;
+  margin-top: 12px;
+  text-decoration: none;
+}
+.note:hover .text {
+  color: var(--ink);
+  text-decoration: underline;
 }
 .text {
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 13px;
   letter-spacing: 2.5px;
-  color: #fff;
+  color: var(--ink-label);
 }
 .track {
   height: 8px;
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--tab);
   border-radius: var(--radius-pill);
   overflow: hidden;
 }
 .bar {
   height: 100%;
-  background: #fff;
-}
-/* No room beside the tabs. My sightings shows the same numbers. */
-@media (max-width: 1180px) {
-  .note {
-    display: none;
-  }
+  background: var(--slate);
 }

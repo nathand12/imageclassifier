@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import { readText, writeText } from './storage'
 
-export const PAGE_SIZES = [24, 48, 96] as const
+export const PAGE_SIZES = [25, 50, 100, 150, 200] as const
 export const TEXT_SIZES = [100, 115, 130] as const
 export const RECENT_LIMITS = [0, 10, 30] as const
 export const BIRD_SORTS = [
@@ -18,6 +18,7 @@ export const BIRD_SORTS = [
 
 export type BirdSort = (typeof BIRD_SORTS)[number]['value']
 export type Units = 'both' | 'us' | 'metric'
+export type IdentifySpeed = 'auto' | 'balanced' | 'light'
 
 export type Preferences = {
   pageSize: number // birds on one page of Browse
@@ -29,12 +30,14 @@ export type Preferences = {
   motion: boolean // fades and slides
   recentLimit: number // birds kept in the side tabs
   sidebarWidth: number // px; 0 is folded away
+  showBoxes: boolean // the boxes around the birds on an enlarged photo
+  identifySpeed: IdentifySpeed // how much of the computer a folder upload may use
 }
 
 export const SIDEBAR = { min: 200, start: 280, max: 560 }
 
 export const DEFAULTS: Preferences = {
-  pageSize: 48,
+  pageSize: 50,
   sort: 'name',
   home: '',
   units: 'both',
@@ -43,6 +46,8 @@ export const DEFAULTS: Preferences = {
   motion: true,
   recentLimit: 30,
   sidebarWidth: SIDEBAR.start,
+  showBoxes: true,
+  identifySpeed: 'auto',
 }
 
 const KEY = 'fieldguide.preferences.v1'
@@ -61,6 +66,9 @@ function parse(text: string | null): Preferences {
   } catch {
     // Not our data: start with the defaults.
   }
+  // The sizes were 24, 48 and 96 before: take the closest one.
+  const off = (size: number) => Math.abs(size - result.pageSize)
+  result.pageSize = [...PAGE_SIZES].sort((a, b) => off(a) - off(b))[0]
   return result
 }
 

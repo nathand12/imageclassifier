@@ -48,7 +48,7 @@ describe('Identify', () => {
       target: { files: [new File(['x'], 'bird.gif', { type: 'image/gif' })] },
     })
     expect(
-      await screen.findByText('Only JPEG and PNG photos can be identified.'),
+      await screen.findByText('Only JPEG, PNG and Fujifilm raw (.RAF) photos can be identified.'),
     ).toBeInTheDocument()
   })
 
@@ -231,13 +231,35 @@ describe('Identify, folder upload', () => {
       'aria-valuenow',
       '4',
     )
-    expect(batch.getByRole('link', { name: 'Review' })).toHaveAttribute('href', '/review')
+    expect(batch.getByRole('link', { name: "Review today's" })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/review\?day=\d{4}-\d\d-\d\d$/),
+    )
     expect(batch.getByRole('link', { name: 'My photos' })).toHaveAttribute('href', '/photos')
     expect(batch.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument()
     expect(screen.getByText('Finished. 3 of 4 photos identified.')).toBeInTheDocument()
     // No preview pictures are made for a batch, and the single upload stays as it was.
     expect(URL.createObjectURL).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'IDENTIFY IT.' })).toBeDisabled()
+  })
+
+  it('says after a batch how many groups were made, with a link', async () => {
+    renderApp('/identify')
+    const now = (id: number) => ({ ...photos().find((p) => p.id === id), group_id: 3 })
+    const photos = () => userData(TEST_USER.id).photos
+    server.use(
+      http.post('/api/photos/current', async ({ request }) => {
+        const { photo_ids: ids } = (await request.json()) as { photo_ids: number[] }
+        return HttpResponse.json({ items: ids.map((id) => now(id)) })
+      }),
+    )
+    await choose('Choose a photo', [jpeg('robin.jpg'), jpeg('robin2.jpg')])
+    const batch = within(await card())
+    expect(await batch.findByText(/1 group made\./)).toBeInTheDocument()
+    expect(batch.getByRole('link', { name: 'See the groups' })).toHaveAttribute(
+      'href',
+      '/photos/groups',
+    )
   })
 
   it('counts a new bird as spotted without a reload', async () => {
@@ -255,7 +277,7 @@ describe('Identify, folder upload', () => {
     renderApp('/identify')
     await choose('Choose a photo', [jpeg('robin.jpg'), jpeg('multi.jpg')])
     expect(await screen.findByRole('link', { name: 'Photo notes: robin.jpg' })).toBeInTheDocument()
-    expect(await screen.findByRole('link', { name: 'Photo notes: multi.jpg' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Review: multi.jpg' })).toBeInTheDocument()
   })
 
   it('shows an upload the server refused, and retries it', async () => {
@@ -289,7 +311,7 @@ describe('Identify, folder upload', () => {
       jpeg('b.jpg'),
     ])
     expect(
-      await screen.findByText('1 file skipped: not JPEG or PNG, or over 20 MB'),
+      await screen.findByText('1 file skipped: not JPEG, PNG or RAF, or over 20 MB'),
     ).toBeInTheDocument()
     expect(await within(await card()).findByText('2 of 2 identified')).toBeInTheDocument()
   })
@@ -313,11 +335,11 @@ describe('Identify, folder upload', () => {
     expect(screen.getByRole('button', { name: 'Choose a folder' })).toBeEnabled()
 
     await choose('Choose a folder of photos', [new File(['x'], 'a.txt', { type: 'text/plain' })])
-    expect(await screen.findByText('No JPEG or PNG photos in there.')).toBeInTheDocument()
+    expect(await screen.findByText('No JPEG, PNG or RAF photos in there.')).toBeInTheDocument()
 
     await choose('Choose a folder of photos', [jpeg('robin.jpg')])
     expect(await within(await card()).findByText('1 of 1 identified')).toBeInTheDocument()
-    expect(screen.queryByText('No JPEG or PNG photos in there.')).not.toBeInTheDocument()
+    expect(screen.queryByText('No JPEG, PNG or RAF photos in there.')).not.toBeInTheDocument()
   })
 
   it('takes several dropped files, and leaves out one that is already in the list', async () => {
@@ -348,18 +370,22 @@ describe('Identify, folder upload', () => {
     const user = userEvent.setup()
     mockSettings.uploadDelayMs = 150
     renderApp('/identify')
-    await choose('Choose a photo', [jpeg('a.jpg'), jpeg('b.jpg'), jpeg('c.jpg'), jpeg('d.jpg')])
+    const names = ['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg', 'e.jpg', 'f.jpg']
+    await choose(
+      'Choose a photo',
+      names.map((name) => jpeg(name)),
+    )
     const batch = within(await card())
-    expect(batch.getAllByText('Identifying…')).toHaveLength(2) // two at a time
+    expect(batch.getAllByText('Identifying…')).toHaveLength(4) // four at a time
     expect(batch.getAllByText('Waiting')).toHaveLength(2)
 
     await user.click(batch.getByRole('button', { name: 'Stop' }))
-    expect(batch.getAllByText('Not uploaded')).toHaveLength(4)
-    expect(screen.getByText('Stopped. 0 of 4 photos done.')).toBeInTheDocument()
+    expect(batch.getAllByText('Not uploaded')).toHaveLength(6)
+    expect(screen.getByText('Stopped. 0 of 6 photos done.')).toBeInTheDocument()
 
     mockSettings.uploadDelayMs = 0
     await user.click(batch.getByRole('button', { name: 'Resume' }))
-    expect(await batch.findByText('4 of 4 identified')).toBeInTheDocument()
+    expect(await batch.findByText('6 of 6 identified')).toBeInTheDocument()
 
     await user.click(batch.getByRole('button', { name: 'Clear' }))
     expect(screen.queryByRole('region', { name: 'Folder upload' })).not.toBeInTheDocument()

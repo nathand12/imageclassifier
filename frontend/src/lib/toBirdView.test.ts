@@ -79,9 +79,14 @@ describe('toBirdView', () => {
 
   it('keeps only the allowed photos, best first, with a thumbnail when given', () => {
     const view = toBirdView(TEST_BIRDS.find((b) => b.id === 'test_cc0_photo_bird')!)
-    expect(view.photos).toHaveLength(2) // the cc-by-nc one is left out
+    expect(view.photos).toHaveLength(3) // the cc-by-nc one is left out
     expect(view.photos[0].thumbUrl).toBeDefined()
     expect(view.photos[1].thumbUrl).toBeUndefined()
+    expect(view.photos.map((p) => [p.sex, p.juvenile])).toEqual([
+      [undefined, undefined],
+      ['male', undefined],
+      ['male', true],
+    ])
     expect(view.photos[1].licenseLabel).toBe('CC BY-SA')
     expect(view.photos[1].licenseUrl).toBe('https://creativecommons.org/licenses/by-sa/4.0/')
   })

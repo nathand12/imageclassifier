@@ -7,6 +7,7 @@ import type { SingleUpload } from '../../hooks/useSingleUpload'
 import type { PhotoFolders } from '../../hooks/usePhotoFolders'
 import type { UploadQueue } from '../../hooks/useUploadQueue'
 import type { FolderPhoto } from '../../lib/desktop'
+import { openRaw } from '../../lib/rawPhoto'
 import { loadPlace, savePlace } from '../../lib/storage'
 import { countUploads, uploadAnnouncement } from '../../lib/uploadQueue'
 import { HeaderStrip } from '../ui/HeaderStrip'
@@ -30,7 +31,7 @@ export type Props = {
   folders: PhotoFolders // the photo folders of the desktop app
 }
 
-const NO_PHOTOS = 'No JPEG or PNG photos in there.'
+const NO_PHOTOS = 'No JPEG, PNG or RAF photos in there.'
 
 export function Identify({ single, uploads, folders }: Props) {
   const navigate = useNavigate()
@@ -69,8 +70,9 @@ export function Identify({ single, uploads, folders }: Props) {
 
   // Whatever was chosen or dropped. One file goes the single way above. Several files, or
   // anything out of a folder, go to the queue, which starts by itself.
-  function choose(files: File[], folder: boolean) {
+  async function choose(chosenFiles: File[], folder: boolean) {
     if (busy) return
+    const files = await Promise.all(chosenFiles.map(openRaw))
     if (files.length === 1 && !folder) {
       pick(files[0])
       return
@@ -125,7 +127,7 @@ export function Identify({ single, uploads, folders }: Props) {
               busy={busy}
               message={message ?? single.error}
               note={note}
-              onChoose={choose}
+              onChoose={(files, folder) => void choose(files, folder)}
               onAddFolder={folders.available ? addFolder : undefined}
             />
             {single.duplicateOf !== null && (

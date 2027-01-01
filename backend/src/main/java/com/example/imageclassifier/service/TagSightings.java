@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 /**
  * Keeps the life list in step with the birds tagged on photos. A bird has exactly one sighting when
  * the user named it, or when the model was sure and the user did not object. A bird the model was
- * unsure about counts only after a review.
+ * unsure about counts only after a review, or when a sure photo of the same bird gives it a name.
  */
 @Component
 public class TagSightings {
@@ -48,7 +48,10 @@ public class TagSightings {
         if (detection.getConfirmedSpecies() != null) {
             return detection.getConfirmedSpecies();
         }
-        if (detection.getReviewStatus() != ReviewStatus.UNREVIEWED || detection.isNeedsReview()) {
+        if (detection.isNamedByGroup()) {
+            return detection.getGroupSpecies();
+        }
+        if (detection.getReviewStatus() != ReviewStatus.UNREVIEWED || detection.isUnsure()) {
             return null;
         }
         String id = PhotoMapper.idOf(detection.getTopLabel());

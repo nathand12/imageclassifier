@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { UploadQueue } from '../../hooks/useUploadQueue'
-import { countUploads, orderUploads, progressLine } from '../../lib/uploadQueue'
+import { dayOf } from '../../lib/format'
+import { countUploads, groupLine, orderUploads, progressLine } from '../../lib/uploadQueue'
 import { PillButton } from '../ui/PillButton'
 import { TextLink } from '../ui/TextLink'
 import { BatchRow } from './BatchRow'
@@ -23,6 +24,7 @@ export function BatchUploadCard({ uploads, reveal }: Props) {
   }, [reveal])
 
   const counts = useMemo(() => countUploads(items), [items])
+  const groups = useMemo(() => groupLine(items), [items])
   const rows = useMemo(() => orderUploads(items), [items])
 
   const active = counts.uploading > 0 || (!stopped && counts.waiting > 0)
@@ -32,6 +34,11 @@ export function BatchUploadCard({ uploads, reveal }: Props) {
     <section ref={card} className={styles.card} aria-label="Folder upload">
       <h2 className={styles.label}>FOLDER UPLOAD</h2>
       <p className={styles.line}>{progressLine(counts)}</p>
+      {!active && groups && (
+        <p className={styles.line}>
+          {groups} <TextLink to="/photos/groups">See the groups</TextLink>
+        </p>
+      )}
       <div
         className={styles.track}
         role="progressbar"
@@ -49,7 +56,9 @@ export function BatchUploadCard({ uploads, reveal }: Props) {
         {counts.failed > 0 && <PillButton onClick={uploads.retryFailed}>Retry failed</PillButton>}
         {!active && <PillButton onClick={uploads.clear}>Clear</PillButton>}
         <span className={styles.links}>
-          {counts.needReview > 0 && <TextLink to="/review">Review</TextLink>}
+          {counts.needReview > 0 && (
+            <TextLink to={`/review?day=${dayOf(new Date())}`}>Review today's</TextLink>
+          )}
           <TextLink to="/photos">My photos</TextLink>
         </span>
       </div>

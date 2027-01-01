@@ -4,15 +4,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Route, Routes, useLocation, useMatch } from 'react-router'
 import { Binder } from './components/Binder'
-import { BottomTabs } from './components/BottomTabs'
+import { TopTabs } from './components/TopTabs'
 import { SideTabs } from './components/SideTabs'
 import { Dashboard } from './components/dashboard/Dashboard'
-import { ProgressNote } from './components/dashboard/ProgressNote'
 import { BirdPage } from './components/bird-page/BirdPage'
 import { Identify } from './components/photo-pages/Identify'
 import { MyPhotos } from './components/photo-pages/MyPhotos'
+import { PhotoGroups } from './components/photo-pages/PhotoGroups'
 import { PhotoNotes } from './components/photo-pages/PhotoNotes'
 import { Review } from './components/review/Review'
+import { Spotted } from './components/spotted/Spotted'
 import { Browse } from './components/pages/Browse'
 import { HowToUse } from './components/pages/HowToUse'
 import { MySightings } from './components/pages/MySightings'
@@ -21,9 +22,12 @@ import { Settings } from './components/pages/Settings'
 import type { SignedInAuth } from './hooks/useAuth'
 import { BackProvider } from './hooks/BackProvider'
 import { useBirdTotal } from './hooks/useBirdTotal'
+import { useHomeArea } from './hooks/useHomeArea'
 import { useFocusHeading } from './hooks/useFocusHeading'
 import { usePhotoFolders } from './hooks/usePhotoFolders'
 import { useRecentBirds } from './hooks/useRecentBirds'
+import type { ReviewHistory } from './hooks/useReview'
+import { useReviewCounts } from './hooks/useReviewCounts'
 import { useSingleUpload } from './hooks/useSingleUpload'
 import { useSightings } from './hooks/useSightings'
 import { useUploadQueue } from './hooks/useUploadQueue'
@@ -47,7 +51,8 @@ function Pages({ auth }: Props) {
 
   const sightings = useSightings()
   const { recent, remember, clear } = useRecentBirds()
-  const { birdColors } = usePreferences()
+  const { birdColors, home } = usePreferences()
+  useHomeArea(home)
   const totalBirds = useBirdTotal()
   // Both live here so an upload survives changing pages.
   const single = useSingleUpload()
@@ -66,8 +71,22 @@ function Pages({ auth }: Props) {
     if (counts.identified > 0 || singleDone) void reloadSightings()
   }, [counts.identified, singleDone, reloadSightings])
 
+  // The number on the REVIEW tab: new after an upload, an answer and on every page.
+  const [answers, setAnswers] = useState(0)
+  const onReviewed = useCallback(() => {
+    setAnswers((n) => n + 1)
+    void reloadSightings()
+  }, [reloadSightings])
+  const reviewCounts = useReviewCounts(`${settled} ${singleDone} ${answers} ${pathname}`)
+
+  const [reviewHistory] = useState<ReviewHistory>(() => new Map())
+
+  const toName = reviewCounts
+    ? reviewCounts.to_review + reviewCounts.wrong_guess + reviewCounts.not_sure
+    : 0
+
   // The theme a page announced with onTheme. It is dropped as soon as the route changes,
-  // so the cover and tabs are neutral until the new page has loaded and announced its own.
+  // so the open side tab is neutral until the new page has loaded and announced its own.
   const [themeState, setThemeState] = useState<{ path: string; theme: BirdTheme | null }>({
     path: pathname,
     theme: null,
@@ -83,28 +102,26 @@ function Pages({ auth }: Props) {
 
   return (
     <Binder
-      coverColor={theme?.deep ?? null}
       dashboard={
         <Dashboard
           user={auth.user}
           sightings={sightings.sightings}
+          totalBirds={totalBirds}
           unfinishedUploads={unfinished}
           onLogout={auth.logout}
         />
       }
       sideTabs={
-        <SideTabs
-          recent={recent}
-          openId={openId}
-          openPop={openId ? (theme?.pop ?? null) : null}
-          onClear={clear}
-        />
+        recent.length > 0 ? (
+          <SideTabs
+            recent={recent}
+            openId={openId}
+            openPop={openId ? (theme?.pop ?? null) : null}
+            onClear={clear}
+          />
+        ) : null
       }
-      bottomTabs={
-        <BottomTabs disabled={false} fieldNotesId={openId ?? recent[0]?.id ?? null}>
-          <ProgressNote spotted={Object.keys(sightings.sightings).length} total={totalBirds} />
-        </BottomTabs>
-      }
+      topTabs={<TopTabs disabled={false} waiting={toName} />}
     >
       <Routes>
         <Route path="/" element={<Browse sightings={sightings.sightings} />} />
@@ -120,6 +137,10 @@ function Pages({ auth }: Props) {
               onTheme={onTheme}
             />
           }
+        />
+        <Route
+          path="/spotted"
+          element={<Spotted sightings={sightings.sightings} loaded={sightings.loaded} />}
         />
         <Route
           path="/sightings"
@@ -148,17 +169,20 @@ function Pages({ auth }: Props) {
           path="/identify"
           element={<Identify single={single} uploads={uploads} folders={folders} />}
         />
-        <Route path="/photos" element={<MyPhotos />} />
+        <Route path="/photos" element={<MyPhotos onSightingsChanged={onReviewed} />} />
+        <Route path="/photos/groups" element={<PhotoGroups onSightingsChanged={onReviewed} />} />
         <Route
           path="/review"
-          element={<Review onSightingsChanged={() => void sightings.reload()} />}
+          element={
+            <Review counts={reviewCounts} history={reviewHistory} onSightingsChanged={onReviewed} />
+          }
         />
         <Route
           path="/photos/:id"
           element={
             <PhotoNotes
               sightings={sightings.sightings}
-              onSightingsChanged={() => void sightings.reload()}
+              onSightingsChanged={onReviewed}
               onTheme={onTheme}
             />
           }

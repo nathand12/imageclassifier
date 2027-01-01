@@ -10,9 +10,11 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -54,6 +56,14 @@ public class SpeciesRepository {
                 .list()
                 .forEach(info -> result.put(info.id(), info));
         return result;
+    }
+
+    /** Which of these species are regularly seen in one of the states. */
+    public Set<String> regularIn(Collection<String> ids, Collection<String> states) {
+        return ids.isEmpty() ? Set.of() : new HashSet<>(jdbc.sql("select id from species where id in (:ids) and " + IN_STATES)
+                .param("ids", ids)
+                .param("states", String.join(",", states))
+                .query(String.class).list());
     }
 
     /** The stored record as JSON text, exactly what GET /api/birds/{id} returns. */
@@ -186,7 +196,8 @@ public class SpeciesRepository {
                         'license', %1$s #>> '{media,image_license}',
                         'credit', %1$s #>> '{media,image_credit}',
                         'source', %1$s #>> '{media,image_source}',
-                        'sex', null) end) as text)""".formatted(data);
+                        'sex', null,
+                        'life_stage', null) end) as text)""".formatted(data);
     }
 
     private Map<String, Object> filterParams(BirdFilter filter, long userId) {

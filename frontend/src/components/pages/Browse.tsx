@@ -45,12 +45,12 @@ export function Browse({ sightings }: Props) {
   const filtered = q !== '' || FILTERS.some((name) => values[name])
 
   // Changes one part of the address and keeps the others. Another search starts at page 1.
-  function change(name: string, value: string) {
+  function change(name: string, value: string, replace = false) {
     const next = new URLSearchParams(params)
     if (value) next.set(name, value)
     else next.delete(name)
     if (name !== 'page') next.delete('page')
-    setParams(next)
+    setParams(next, { replace })
   }
 
   // "Browse · 854 birds" or "12 results for 'robin' in Ohio"
@@ -92,7 +92,18 @@ export function Browse({ sightings }: Props) {
       {search.status === 'loading' && (
         <PlaceholderBlocks variant="grid" count={preferences.pageSize} />
       )}
-      {cards.length > 0 && <BirdCardGrid birds={cards} label="Birds" />}
+      <BirdCardGrid
+        birds={cards}
+        label="Birds"
+        paging={{
+          loading: search.status === 'loading',
+          page,
+          pages,
+          pageSize: preferences.pageSize,
+          total: search.total,
+          onPage: (n) => change('page', n > 1 ? String(n) : '', true),
+        }}
+      />
       {search.status === 'error' && (
         <PageMessage
           title="The bird list didn't load."

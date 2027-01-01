@@ -1,33 +1,35 @@
-/* Wide screens: a column on the cover, as tall as the paper. "Clear" is at the top. */
+/* Wide screens: a strip beside the paper, as tall as it. "Clear" is at the top. */
 .wrap {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   height: 100%;
-  padding-top: 14px;
+  padding: 8px 0 16px;
 }
 .nav {
   flex: 1;
   min-height: 0;
 }
 .clear {
-  width: 40px;
-  min-height: 28px;
+  align-self: center;
+  width: 48px;
+  min-height: 26px;
   padding: 0;
   border: 0;
-  border-radius: 0 8px 8px 0;
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
-  font-family: var(--font-body);
-  font-weight: 700;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-soft);
+  font-family: var(--font-display);
+  font-weight: 600;
   font-size: 12px;
 }
 .clear:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: var(--tab);
+  color: var(--ink);
 }
 .clear:focus-visible,
 .tab:focus-visible {
-  outline-color: #fff;
+  outline-offset: -5px;
 }
 .list {
   list-style: none;
@@ -39,16 +41,15 @@
   text-decoration: none;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 13px;
-  letter-spacing: 2px;
+  font-size: 12px;
+  letter-spacing: 1.5px;
   text-transform: uppercase;
-  background: var(--tab);
+  background: var(--ribbon);
   color: var(--ink);
-  border: 2px solid var(--ink);
 }
 .open {
+  --ribbon: var(--slate-active);
   color: #fff;
-  background: var(--slate-active);
 }
 .label {
   display: none;
@@ -76,17 +77,24 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 130px;
-    padding: 10px 0;
+    width: 42px;
+    height: 108px;
+    padding: 8px 9px 8px 0; /* the notch is 9px deep */
     writing-mode: vertical-rl;
     text-align: center;
     line-height: 1.15;
-    border-left: 0;
-    border-radius: 0 12px 12px 0;
-    transition:
-      background-color var(--fade),
-      transform var(--slide) ease-out;
+    background: none;
+    filter: var(--shadow-ribbon);
+    transition: width var(--slide) ease-out;
+  }
+  /* The ribbon itself: a notch at its end, and darker where it comes out of the book. */
+  .tab::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.28), transparent 9px), var(--ribbon);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%);
   }
   /* The tab has a fixed height, so a long name takes a second line beside the first. */
   .name {
@@ -97,37 +105,31 @@
     transition: opacity var(--slide) ease-out;
   }
   .open {
-    width: 44px; /* sticks out a little */
+    width: 53px; /* longer than the others */
   }
 
-  /* The stack: slivers that overlap like the tabs of folders in a drawer. Each one lies on
-     top of the one before it, so only its top --step px shows (all of the last one). */
-  .stacked .tab {
-    height: 28px;
-    padding: 0;
-    border-radius: 0 8px 8px 0;
-    background: var(--tab); /* when color-mix is not supported */
-    background: color-mix(in srgb, var(--pop, var(--tab)) 35%, var(--tab));
+  /* The stack: the same tabs, each lying over the one before it, so only the top --step px of
+     a covered one shows. The last one shows whole. */
+  .item[data-stacked] .tab {
+    filter: drop-shadow(0 -1px 1.5px rgba(40, 40, 40, 0.4));
   }
-  .stacked .name {
+  .covered .name {
     opacity: 0;
   }
-  /* Pointed at or focused: the sliver slides out and its name pops out to the left, over
-     the edge of the binder (there is no room for it on the right). The <li> does not move,
-     so the pointer stays on it while the link slides. */
-  .stacked:hover .tab,
-  .stacked .tab:focus-visible {
-    transform: translateX(8px);
-    background: color-mix(in srgb, var(--pop, var(--tab)) 70%, var(--tab));
+  /* Pointed at or focused: the covered tab gets longer and its name pops out to the left, over
+     the paper. */
+  .covered:hover .tab,
+  .covered .tab:focus-visible {
+    width: 53px;
   }
-  /* A focused sliver comes to the front so its whole focus ring shows. */
-  .stacked:has(.tab:focus-visible) {
+  /* A focused one comes to the front so its whole focus ring shows. */
+  .covered:has(.tab:focus-visible) {
     z-index: 1;
   }
   .label {
     display: block;
     position: absolute;
-    top: calc(var(--step, 12px) / 2); /* level with the part of the sliver that shows */
+    top: calc(var(--step, 12px) / 2); /* level with the part of the tab that shows */
     right: 100%;
     writing-mode: horizontal-tb;
     width: max-content;
@@ -141,8 +143,6 @@
     line-height: 1.3;
     color: var(--ink);
     background: var(--paper);
-    border: 2px solid var(--ink);
-    border-right-width: 0;
     border-radius: var(--radius-strip) 0 0 var(--radius-strip);
     box-shadow: var(--shadow-sticker);
     pointer-events: none;
@@ -152,18 +152,10 @@
       opacity var(--slide) ease-out,
       transform var(--slide) ease-out;
   }
-  .stacked:hover .label,
-  .stacked .tab:focus-visible .label {
+  .covered:hover .label,
+  .covered .tab:focus-visible .label {
     opacity: 1;
     transform: translate(0, -50%);
-  }
-}
-
-/* Reduced motion: the name still appears, but the sliver stays where it is. */
-@media (min-width: 760px) and (prefers-reduced-motion: reduce) {
-  .stacked:hover .tab,
-  .stacked .tab:focus-visible {
-    transform: none;
   }
 }
 

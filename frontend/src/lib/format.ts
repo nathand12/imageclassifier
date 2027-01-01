@@ -167,3 +167,16 @@ export function inUnits(text: string, units: Units): string {
   if (!both || units === 'both') return text
   return units === 'us' ? both[1] : both[2]
 }
+
+// The user's own day of a moment: "2026-12-31".
+export function dayOf(moment: Date): string {
+  const two = (value: number) => String(value).padStart(2, '0')
+  return `${moment.getFullYear()}-${two(moment.getMonth() + 1)}-${two(moment.getDate())}`
+}
+
+// "Today", "Yesterday" or "Dec 26, 2026" for a day from dayOf.
+export function formatDay(day: string, now = new Date()): string {
+  if (day === dayOf(now)) return 'Today'
+  const before = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
+  return day === dayOf(before) ? 'Yesterday' : formatDate(day)
+}

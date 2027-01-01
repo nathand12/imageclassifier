@@ -1,26 +1,41 @@
-/* The frame: paper, a column for the side tabs, and a row for the bottom tabs. */
-.cover {
+/* The book fills the window to its edges. */
+.window {
+  position: relative;
   height: 100vh;
   height: 100dvh;
-  display: grid;
-  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 46px;
-  padding: 10px 0 0 10px;
-  background-color: var(--slate);
-  transition: background-color var(--fade);
+  user-select: none; /* a drag on the bar selects no text */
 }
 @media (min-width: 1900px) and (min-height: 1000px) {
-  .cover {
+  .window {
     --window: 1.15;
   }
 }
 @media (min-width: 2400px) and (min-height: 1250px) {
-  .cover {
+  .window {
     --window: 1.3;
   }
 }
+/* The bar with the tabs moves the desktop window, except for its outermost pixels: they resize
+   it. Last in the page, because a later region wins. */
+.rim {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  pointer-events: none;
+  -webkit-app-region: no-drag;
+}
+/* A row for the top tabs, the paper, and a strip for the ribbons. */
+.book {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 60px;
+  border-radius: var(--radius-paper);
+  background: var(--desk);
+  overflow: hidden;
+}
 .noSide {
-  grid-template-columns: minmax(0, 1fr) 0;
-  padding-right: 10px;
+  grid-template-columns: minmax(0, 1fr);
 }
 .paper {
   display: grid;
@@ -29,12 +44,24 @@
     12px minmax(0, 1fr);
   min-height: 0;
   background: var(--paper);
-  border-radius: var(--radius-paper);
+  user-select: text;
   overflow: hidden;
 }
-.bottom {
+/* An open dialog dims the book, not the see-through corners of the window. */
+:root[data-window='clear'] .book:has(dialog[open])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: var(--backdrop);
+}
+.top {
   grid-column: 1 / -1;
   min-width: 0;
+}
+.side {
+  min-height: 0;
+  border-left: 1px solid var(--ink);
 }
 /* Positioned, so the hidden screen-reader message inside a page is placed (and clipped) there. */
 .left,
@@ -67,18 +94,16 @@
   flex-shrink: 0;
 }
 
-/* Phones: one column that scrolls as a whole, with the bottom tabs always in view. */
+/* Phones: one column. The paper scrolls as a whole, between the tabs. */
 @media (max-width: 759px) {
-  .cover,
-  .noSide {
-    height: auto;
-    min-height: 100vh;
-    min-height: 100dvh;
-    grid-template: 1fr auto auto / minmax(0, 1fr);
-    padding: 8px 8px 0;
+  .book {
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
   }
   .paper {
     grid-template: auto 1fr / minmax(0, 1fr);
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar) transparent;
   }
   .left,
   .folded .left {
@@ -93,12 +118,8 @@
   }
   .side {
     min-width: 0;
-    padding: 8px 0;
-  }
-  .bottom {
-    position: sticky;
-    bottom: 0;
-    background: inherit;
-    z-index: 2;
+    padding: 8px;
+    border-left: 0;
+    border-top: 1px solid var(--ink);
   }
 }

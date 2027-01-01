@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import type { AuthState, SignedOutAuth } from '../hooks/useAuth'
 import { Binder } from './Binder'
-import { BottomTabs } from './BottomTabs'
+import { TopTabs } from './TopTabs'
 import { Dashboard } from './dashboard/Dashboard'
 import { HeaderStrip } from './ui/HeaderStrip'
 import { PlaceholderBlocks } from './ui/PlaceholderBlocks'
@@ -12,7 +12,7 @@ type Props = {
   render: (auth: SignedOutAuth) => ReactNode // the sign-in or sign-up page
 }
 
-// The binder around /login and /register: neutral cover, no side tabs, disabled bottom tabs.
+// The binder around /login and /register: no side tabs, disabled top tabs.
 // Someone who is already signed in is sent on to the page they asked for (or Browse).
 export function SignedOutFrame({ auth, render }: Props) {
   const location = useLocation()
@@ -23,12 +23,7 @@ export function SignedOutFrame({ auth, render }: Props) {
   }
 
   return (
-    <Binder
-      coverColor={null}
-      dashboard={<Dashboard user={null} />}
-      sideTabs={null}
-      bottomTabs={<BottomTabs disabled fieldNotesId={null} />}
-    >
+    <Binder dashboard={<Dashboard user={null} />} sideTabs={null} topTabs={<TopTabs disabled />}>
       {auth.status === 'loading' ? (
         <>
           <HeaderStrip title="One moment" />

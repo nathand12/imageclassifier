@@ -14,11 +14,9 @@ type Props = {
   onClear: () => void // empties the list
 }
 
-const HEX = /^#[0-9a-f]{3,8}$/i
-
-// Tabs on the right edge of the paper: the birds opened most recently, 30 at most. The newest get
-// full tabs, as many as fit the height; the older ones go in a stack of slivers at the
-// bottom, and a sliver slides out with the bird's name when pointed at or focused.
+// Ribbons in the strip on the right of the paper: the birds opened most recently, 30 at most. The newest get
+// full tabs, as many as fit the height; the older ones go in a stack of the same tabs at the
+// bottom, and a covered tab slides out with the bird's name when pointed at or focused.
 // Both groups are in alphabetical order.
 // Under 760 px they all become one row of pills below the paper (CSS only).
 export function SideTabs({ recent, openId, openPop, onClear }: Props) {
@@ -61,28 +59,24 @@ export function SideTabs({ recent, openId, openPop, onClear }: Props) {
           {tabs.map((tab, i) => {
             const isOpen = tab.id === openId
             const stacked = i >= layout.full
+            const covered = stacked && i < tabs.length - 1
             return (
               <li
                 key={tab.id}
-                className={`${styles.item} ${stacked ? styles.stacked : ''}`}
+                className={`${styles.item} ${covered ? styles.covered : ''}`}
                 data-stacked={stacked || undefined}
-                style={
-                  {
-                    '--y': `${layout.offsets[i]}px`,
-                    '--pop': HEX.test(tab.pop) ? tab.pop : undefined, // tints the sliver
-                  } as CSSProperties
-                }
+                style={{ '--y': `${layout.offsets[i]}px` } as CSSProperties}
               >
                 <Link
                   to={`/birds/${tab.id}`}
                   aria-label={tab.name}
                   aria-current={isOpen ? 'page' : undefined}
                   className={`${styles.tab} ${isOpen ? styles.open : ''}`}
-                  style={isOpen && openPop ? { backgroundColor: openPop } : undefined}
+                  style={isOpen && openPop ? ({ '--ribbon': openPop } as CSSProperties) : undefined}
                 >
                   <span className={styles.name}>{truncate(tab.name, 14)}</span>
-                  {/* The name that pops out of a sliver. The link's aria-label already says it. */}
-                  {stacked && (
+                  {/* The name that pops out of a covered tab. The link's aria-label already says it. */}
+                  {covered && (
                     <span className={styles.label} aria-hidden="true">
                       {tab.name}
                     </span>

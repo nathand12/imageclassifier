@@ -1,22 +1,21 @@
-import { useState } from 'react'
 import type { PhotoView } from '../../types/view'
 import { largestPicture } from '../../lib/photoSource'
 import { PillButton } from '../ui/PillButton'
-import { ZoomViewer, type Zoom } from '../ui/ZoomViewer'
+import { ZoomViewer, type Steps, type Zoom } from '../ui/ZoomViewer'
 import { BirdBoxes } from './BirdBoxes'
 
 type Props = {
   photo: PhotoView
   selected: number // index of the selected bird; -1 when the photo has none
   onSelect: (index: number) => void
+  steps: Steps | null // to other photos
   onClose: () => void
 }
 
 const TAG = 24 // the number tag, in screen pixels at any zoom
 
 // The user's photo in the whole window, with its boxes and a way from bird to bird.
-export function PhotoViewer({ photo, selected, onSelect, onClose }: Props) {
-  const [showBoxes, setShowBoxes] = useState(true)
+export function PhotoViewer({ photo, selected, onSelect, steps, onClose }: Props) {
   const bird = photo.detections[selected] ?? null
 
   // The previous or next bird, around the end. A zoomed photo moves to it.
@@ -35,6 +34,7 @@ export function PhotoViewer({ photo, selected, onSelect, onClose }: Props) {
       alt={`Your photo: ${photo.fileName}`}
       preview={photo.thumbUrl}
       size={{ width: photo.width, height: photo.height }}
+      steps={steps ?? undefined}
       tools={(zoom) =>
         bird && (
           <>
@@ -44,25 +44,23 @@ export function PhotoViewer({ photo, selected, onSelect, onClose }: Props) {
                 <PillButton onClick={() => step(1, zoom)}>Next bird</PillButton>
               </>
             )}
-            <PillButton onClick={() => setShowBoxes(!showBoxes)}>
-              {showBoxes ? 'Hide boxes' : 'Show boxes'}
-            </PillButton>
             <PillButton onClick={() => zoom.fill(bird.box)}>Zoom to bird</PillButton>
           </>
         )
       }
-      overlay={(scale) =>
-        bird &&
-        showBoxes && (
-          <BirdBoxes
-            width={photo.width}
-            height={photo.height}
-            detections={photo.detections}
-            selected={selected}
-            onSelect={onSelect}
-            tagSize={TAG / scale}
-          />
-        )
+      overlay={
+        bird
+          ? (scale) => (
+              <BirdBoxes
+                width={photo.width}
+                height={photo.height}
+                detections={photo.detections}
+                selected={selected}
+                onSelect={onSelect}
+                tagSize={TAG / scale}
+              />
+            )
+          : undefined
       }
       onClose={onClose}
     />

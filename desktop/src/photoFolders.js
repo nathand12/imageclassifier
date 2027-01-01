@@ -1,20 +1,23 @@
 // The photo folders the user added. The app only reads them: it finds the photos, knows each one by
 // the SHA-256 of its content (so a moved or renamed photo is still the same one), and shows the
-// original from there.
+// original from there. Of a raw photo that content is the JPEG inside it (see rawPhoto.js).
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { readdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pipeline } from 'node:stream/promises'
+import { isRaw, pictureIn } from './rawPhoto.js'
 
 const MAX_BYTES = 20 * 1024 * 1024 // the backend's limit
-const PHOTO = /\.(jpe?g|png)$/i
+const PHOTO = /\.(jpe?g|png|raf)$/i
+// Photos the app cannot read. They are counted, so the user knows that they are left out.
+const OTHER = /\.(heic|heif|tiff?|webp|avif|cr2|cr3|nef|nrw|arw|dng|orf|rw2|pef|srw)$/i
 const RESCAN_MS = 30_000 // how often a photo that is not at its place may start a new search
 
 export class PhotoFolders {
   #file // where the list is kept
   #folders = []
-  #known = new Map() // path -> { size, modified, sha256 }
+  #known = new Map() // path -> { size, modified, sha256, picture: its bytes, for a raw photo }
   #running = null // the scan that is going on
   #lastSearch = 0
 
@@ -71,18 +74,24 @@ export class PhotoFolders {
 
     for (const folder of this.#folders) {
       const files = await listPhotos(folder)
-      folders.push({ path: folder, count: files?.length ?? 0, missing: files === null })
-      if (files === null) continue // a drive that is not plugged in: keep what is known about it
+      if (files === null) {
+        folders.push({ path: folder, count: 0, missing: true })
+        continue // a drive that is not plugged in: keep what is known about it
+      }
       const present = new Set(files)
       for (const file of this.#known.keys()) {
         if (isInside(file, folder) && !present.has(file)) this.#known.delete(file)
       }
+      const usable = new Map() // path -> stat
       for (const file of files) {
-        const info = await stat(file).catch(() => null)
-        if (!info || info.size === 0 || info.size > MAX_BYTES) {
-          skipped++
-          continue
-        }
+        const info = OTHER.test(file) ? null : await stat(file).catch(() => null)
+        // Only the picture in a raw file has to fit, which hashFile checks.
+        if (!info || info.size === 0 || (info.size > MAX_BYTES && !isRaw(file))) skipped++
+        else usable.set(file, info)
+      }
+      dropRawTwins(usable)
+      folders.push({ path: folder, count: usable.size, missing: false })
+      for (const [file, info] of usable) {
         const known = this.#known.get(file)
         const same = known?.size === info.size && known.modified === info.mtimeMs
         if (same) addPhoto(photos, file, known)
@@ -94,7 +103,7 @@ export class PhotoFolders {
     for (const { file, size, modified } of unread) {
       onProgress(done, unread.length)
       try {
-        const entry = { size, modified, sha256: await hashFile(file) }
+        const entry = { size, modified, ...(await hashFile(file)) }
         this.#known.set(file, entry)
         addPhoto(photos, file, entry)
       } catch {
@@ -126,9 +135,18 @@ export class PhotoFolders {
   }
 }
 
-function addPhoto(photos, file, { size, modified, sha256 }) {
+function addPhoto(photos, file, { size, modified, sha256, picture = size }) {
   if (photos.has(sha256)) return
-  photos.set(sha256, { sha256, name: path.basename(file), size, lastModified: modified })
+  photos.set(sha256, { sha256, name: path.basename(file), size: picture, lastModified: modified })
+}
+
+/** A camera set to RAW + JPEG saves every photo twice, side by side. The JPEG stands for both. */
+function dropRawTwins(files) {
+  const nameOf = (file) => file.slice(0, -path.extname(file).length).toLowerCase()
+  const others = new Set([...files.keys()].filter((file) => !isRaw(file)).map(nameOf))
+  for (const file of files.keys()) {
+    if (isRaw(file) && others.has(nameOf(file))) files.delete(file)
+  }
 }
 
 function isInside(file, folder) {
@@ -136,7 +154,7 @@ function isInside(file, folder) {
   return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative)
 }
 
-/** Every JPEG and PNG in a folder and the folders in it; null when the folder cannot be read. */
+/** Every photo in a folder and the folders in it; null when the folder cannot be read. */
 async function listPhotos(folder) {
   let entries
   try {
@@ -149,13 +167,16 @@ async function listPhotos(folder) {
     if (entry.name.startsWith('.')) continue // hidden, such as the "._" files of a Mac
     const full = path.join(folder, entry.name)
     if (entry.isDirectory()) files.push(...((await listPhotos(full)) ?? []))
-    else if (entry.isFile() && PHOTO.test(entry.name)) files.push(full)
+    else if (entry.isFile() && (PHOTO.test(entry.name) || OTHER.test(entry.name))) files.push(full)
   }
   return files
 }
 
 async function hashFile(file) {
+  const part = isRaw(file) ? await pictureIn(file) : undefined
+  const picture = part && part.end - part.start + 1
+  if (picture > MAX_BYTES) throw new Error('The picture is too large')
   const hash = createHash('sha256')
-  await pipeline(createReadStream(file), hash)
-  return hash.digest('hex')
+  await pipeline(createReadStream(file, part), hash)
+  return { sha256: hash.digest('hex'), picture }
 }

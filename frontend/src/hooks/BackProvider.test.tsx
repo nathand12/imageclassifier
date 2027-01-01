@@ -16,7 +16,7 @@ describe('the Back button', () => {
     expect(screen.queryByRole('button', { name: /^Back/ })).toBeNull()
     await user.click(screen.getByRole('button', { name: /^Spotted/ }))
     await header('My photos · 2')
-    await user.click(screen.getByRole('link', { name: /Blue Jay/ }))
+    await user.click(screen.getByRole('link', { name: /^Photo notes/ }))
     await header(/^Photo notes · /) // loaded
     await user.click(await back('My photos'))
     await header('My photos · 2')

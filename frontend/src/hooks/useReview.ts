@@ -1,118 +1,175 @@
-// The review: one unsure bird after the other. An answer moves on at once and is saved in the
-// background, one request at a time; a bird whose answer did not save comes back.
-//
-// Round one asks "is it this bird?". A "no" costs one click: the bird is set aside, and round two
-// asks for the right name of all of those.
+// One tab of the review page: its birds in a fixed order, and the one on screen. Choosing another
+// bird changes nothing. An answer takes the bird out of this tab, on every photo of its group, and
+// goes on with the next one; it is saved in the background, one request at a time. A bird whose
+// answer did not save comes back to its place.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, errorMessage, isAbortError } from '../api/http'
-import { listWaitingBirds, reviewDetection } from '../api/photos'
-import { loadDoubts, saveDoubts } from '../lib/storage'
-import type { ReviewAction, ReviewItem } from '../types/api'
+import { listReviewBirds, reviewDetection } from '../api/photos'
+import type { ReviewAction, ReviewItem, ReviewList, ReviewStatus } from '../types/api'
 
 export type Answer =
   | { kind: 'yes' }
   | { kind: 'no' }
   | { kind: 'pick'; speciesId: string; name: string }
+  | { kind: 'unsure' }
+  | { kind: 'blurry' }
   | { kind: 'reject' }
-  | { kind: 'skip' }
-
-type Step = { item: ReviewItem; kind: Answer['kind']; doubted: boolean }
+  | { kind: 'discard' }
 
 type State = {
   status: 'loading' | 'error' | 'ready'
-  items: ReviewItem[] // not answered yet, in the order they are shown
+  items: ReviewItem[] // as they were loaded, the answered ones too
   total: number // on the server, when it was asked
-  doubts: number[] // detection ids with a "no"
-  fixing: boolean // the user went to round two before the end of round one
-  done: number // answered since the page was opened
-  steps: Step[] // for undo, the last one last
+  answered: number[] // detection ids, for undo: the last one last
+  currentId: number | null
   message: string | null // why an answer did not save
+  missing: boolean // the photo to start with has no bird in this list
 }
 
 const START: State = {
   status: 'loading',
   items: [],
   total: 0,
-  doubts: [],
-  fixing: false,
-  done: 0,
-  steps: [],
+  answered: [],
+  currentId: null,
   message: null,
+  missing: false,
 }
 
-const ACTIONS: Partial<Record<Answer['kind'], ReviewAction>> = {
+const ACTIONS: Record<Answer['kind'], ReviewAction> = {
   yes: 'confirm',
+  no: 'no',
   pick: 'correct',
+  unsure: 'not_sure',
+  blurry: 'blurry',
   reject: 'reject',
+  discard: 'discard',
 }
 
 const idOf = (item: ReviewItem) => item.detection.id
-const without = (items: ReviewItem[], id: number) => items.filter((item) => idOf(item) !== id)
+const photosOf = (item: ReviewItem) => item.photo_ids ?? [item.detection.photo_id]
+// The name the page asks about.
+const shownOf = ({ detection }: ReviewItem) =>
+  detection.confirmed_species ?? detection.species_id ?? undefined
+
+const DISCARDED_BY: Partial<Record<ReviewStatus, ReviewAction>> = {
+  REJECTED: 'reject',
+  TOO_BLURRY: 'blurry',
+}
+
+// The answers of this session, for undo: what each tab took out, the last one last. It lives longer
+// than the page, so undo still works after a look at another tab or page.
+export type ReviewHistory = Map<ReviewList, Pick<State, 'items' | 'answered'>>
+
+// What puts a bird back in the list it came from.
+function undoOf(list: ReviewList, item: ReviewItem): [ReviewAction, string | undefined] {
+  switch (list) {
+    case 'reviewed':
+      return ['correct', shownOf(item)]
+    case 'wrong_guess':
+      return ['no', item.detection.wrong_species ?? shownOf(item)]
+    case 'not_sure':
+      return ['not_sure', undefined]
+    case 'discarded':
+      return [DISCARDED_BY[item.detection.review_status] ?? 'discard', undefined]
+    default:
+      return ['undo', undefined]
+  }
+}
+
+// The answers on their way, in order. Outside the hook: a review that is opened again right after
+// it was left must not ask for the list before the last answer is saved.
+let saving = Promise.resolve()
 
 export type Review = {
   status: 'loading' | 'error' | 'ready'
-  round: 'first' | 'fix'
-  current: ReviewItem | null // null: nothing is left
-  next: ReviewItem[] // the ones after it, to load their pictures early
-  left: number // in this round
-  doubts: number // set aside with "no"
-  done: number
-  canUndo: boolean
+  queue: ReviewItem[] // not answered yet
+  index: number // of the current one, -1 when nothing is left
+  current: ReviewItem | null
+  done: number // answered since the tab was opened
   message: string | null
+  missing: boolean
   answer: (answer: Answer) => void
-  undo: () => void
-  setFixing: (fixing: boolean) => void
+  undo: () => void // the last answer
+  goTo: (detectionId: number) => void
   retry: () => void
 }
 
-export function useReview(onSaved: () => void): Review {
-  const [state, setState] = useState<State>(() => ({ ...START, doubts: loadDoubts() }))
+type Options = {
+  list: ReviewList
+  photoId: number | null // start with this photo
+  day: string | null // only photos identified on this day
+  history: ReviewHistory
+}
+
+export function useReview({ list, photoId, day, history }: Options, onSaved: () => void): Review {
+  const [state, setState] = useState<State>(() => ({ ...START, ...history.get(list) }))
   const [attempt, setAttempt] = useState(0)
-  const saving = useRef(Promise.resolve()) // the answers on their way, in order
+  const [first] = useState(photoId) // later changes of the address do not move to another bird
   const unsaved = useRef(0)
 
   useEffect(() => {
     const controller = new AbortController()
-    saving.current
-      .then(() => listWaitingBirds(controller.signal))
-      .then(({ items, total }) => setState((s) => ({ ...s, status: 'ready', items, total })))
+    saving
+      .then(() => listReviewBirds(list, day, controller.signal))
+      .then(({ items, total }) => {
+        const wanted = attempt === 0 ? first : null
+        const start = items.find((item) => wanted !== null && photosOf(item).includes(wanted))
+        const currentId = (start ?? items[0])?.detection.id ?? null
+        const missing = wanted !== null && !start
+        // The birds answered so far stay, so that undo still reaches them.
+        setState((s) => {
+          const loaded = new Set(items.map(idOf))
+          const answered = s.answered.filter((id) => !loaded.has(id))
+          const kept = s.items.filter((item) => answered.includes(idOf(item)))
+          return {
+            ...START,
+            status: 'ready',
+            items: [...kept, ...items],
+            answered,
+            total: total + answered.length,
+            currentId,
+            missing,
+          }
+        })
+      })
       .catch((error) => {
         if (!isAbortError(error)) setState((s) => ({ ...s, status: 'error' }))
       })
     return () => controller.abort()
-  }, [attempt])
+  }, [attempt, first, list, day])
 
-  useEffect(() => saveDoubts(state.doubts), [state.doubts])
-
-  const { firsts, fixes } = useMemo(() => {
-    const doubted = new Set(state.doubts)
-    return {
-      firsts: state.items.filter((item) => !doubted.has(idOf(item))),
-      fixes: state.items.filter((item) => doubted.has(idOf(item))),
-    }
-  }, [state.items, state.doubts])
-  const round = (state.fixing || firsts.length === 0) && fixes.length > 0 ? 'fix' : 'first'
-  const queue = round === 'fix' ? fixes : firsts
-  const current = queue[0] ?? null
+  const queue = useMemo(() => {
+    const answered = new Set(state.answered)
+    return state.items.filter((item) => !answered.has(idOf(item)))
+  }, [state.items, state.answered])
+  const index = queue.findIndex((item) => idOf(item) === state.currentId)
+  const current = queue[index] ?? null
 
   // Everything that was loaded is answered, but the server had more.
-  const more = state.status === 'ready' && !state.items.length && state.total > state.done
-  if (more) {
-    setState((s) => ({ ...s, status: 'loading', done: 0, steps: [] }))
+  const answered = state.answered.length
+  if (state.status === 'ready' && queue.length === 0 && state.total > answered) {
+    setState((s) => ({ ...s, status: 'loading' }))
     setAttempt((n) => n + 1)
   }
 
+  useEffect(() => {
+    const items = state.items.filter((item) => state.answered.includes(idOf(item)))
+    history.set(list, { items, answered: state.answered })
+  }, [history, list, state.items, state.answered])
+
   const save = useCallback(
     (
-      id: number,
+      item: ReviewItem,
       action: ReviewAction,
       species: string | undefined,
       failed: (e: unknown) => void,
     ) => {
+      const also = item.detection_ids?.filter((id) => id !== idOf(item))
       unsaved.current++
-      saving.current = saving.current
-        .then(() => reviewDetection(id, action, species))
+      saving = saving
+        .then(() => reviewDetection(idOf(item), action, species, also))
         .then(() => {}, failed)
         .then(() => {
           if (--unsaved.current === 0) onSaved()
@@ -125,76 +182,63 @@ export function useReview(onSaved: () => void): Review {
     (given: Answer) => {
       if (!current) return
       const id = idOf(current)
-      const doubted = round === 'fix'
-      const step: Step = { item: current, kind: given.kind, doubted }
-      const action = ACTIONS[given.kind]
-      setState((s) => {
-        const rest = without(s.items, id)
-        const next = { ...s, message: null, steps: [...s.steps, step] }
-        if (given.kind === 'skip') return { ...next, items: [...rest, current] }
-        if (given.kind === 'no') return { ...next, doubts: [...s.doubts, id] }
-        return { ...next, items: rest, doubts: s.doubts.filter((d) => d !== id), done: s.done + 1 }
-      })
-      if (!action) return
-      save(id, action, given.kind === 'pick' ? given.speciesId : undefined, (error) => {
-        const gone = error instanceof ApiError && error.status === 404 // the photo was deleted
-        setState((s) => {
-          const steps = s.steps.filter((each) => each !== step)
-          if (gone) return { ...s, steps }
-          return {
-            ...s,
-            steps,
-            items: [current, ...without(s.items, id)],
-            doubts: doubted && !s.doubts.includes(id) ? [...s.doubts, id] : s.doubts,
-            done: Math.max(0, s.done - (s.steps.includes(step) ? 1 : 0)),
-            message: `That didn't save. ${errorMessage(error, 'Try again.')}`,
-          }
-        })
+      const next = queue[index + 1] ?? queue.find((item) => item !== current)
+      setState((s) => ({
+        ...s,
+        message: null,
+        answered: [...s.answered, id],
+        currentId: next ? idOf(next) : null,
+      }))
+      // A yes or no is about the name that was shown: a new area may have changed the order of the guesses.
+      const shown = given.kind === 'yes' || given.kind === 'no' ? shownOf(current) : undefined
+      const species = given.kind === 'pick' ? given.speciesId : shown
+      save(current, ACTIONS[given.kind], species, (error) => {
+        if (error instanceof ApiError && error.status === 404) return // the photo was deleted
+        setState((s) => ({
+          ...s,
+          answered: s.answered.filter((each) => each !== id),
+          currentId: id,
+          message: `That didn't save. ${errorMessage(error, 'Try again.')}`,
+        }))
       })
     },
-    [current, round, save],
+    [current, queue, index, save],
   )
 
   const undo = useCallback(() => {
-    const step = state.steps.at(-1)
-    if (!step) return
-    const id = idOf(step.item)
-    const saved = ACTIONS[step.kind] !== undefined
+    const id = state.answered.at(-1)
+    const item = state.items.find((each) => idOf(each) === id)
+    if (!item || id === undefined) return
     setState((s) => ({
       ...s,
       message: null,
-      steps: s.steps.slice(0, -1),
-      items: [step.item, ...without(s.items, id)],
-      doubts: [...s.doubts.filter((d) => d !== id), ...(step.doubted ? [id] : [])],
-      fixing: step.doubted,
-      done: s.done - (saved ? 1 : 0),
+      answered: s.answered.filter((each) => each !== id),
+      currentId: id,
     }))
-    if (saved) {
-      save(id, 'undo', undefined, (error) =>
-        setState((s) => ({ ...s, message: errorMessage(error, "The undo didn't save.") })),
-      )
-    }
-  }, [state.steps, save])
+    const [action, species] = undoOf(list, item)
+    save(item, action, species, (error) =>
+      setState((s) => ({ ...s, message: errorMessage(error, "The undo didn't save.") })),
+    )
+  }, [state.answered, state.items, list, save])
 
-  const setFixing = useCallback((fixing: boolean) => setState((s) => ({ ...s, fixing })), [])
+  const goTo = useCallback((id: number) => setState((s) => ({ ...s, currentId: id })), [])
   const retry = useCallback(() => {
     setState((s) => ({ ...s, status: 'loading' }))
     setAttempt((n) => n + 1)
   }, [])
 
+  const { status, message, missing } = state
   return {
-    status: state.status,
-    round,
+    status,
+    queue,
+    index,
     current,
-    next: queue.slice(1, 4),
-    left: queue.length,
-    doubts: fixes.length,
-    done: state.done,
-    canUndo: state.steps.length > 0,
-    message: state.message,
+    done: answered,
+    message,
+    missing,
     answer,
     undo,
-    setFixing,
+    goTo,
     retry,
   }
 }

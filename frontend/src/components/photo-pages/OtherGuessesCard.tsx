@@ -20,7 +20,10 @@ export function OtherGuessesCard({ guesses, saving, onChoose }: Props) {
           const speciesId = guess.speciesId
           const cells = (
             <>
-              <span>{guess.name}</span>
+              <span>
+                {guess.name}
+                {guess.unusual && <span className={styles.unusual}>unusual here</span>}
+              </span>
               <span className={styles.bar} aria-hidden="true">
                 <span className={styles.fill} style={{ width: `${guess.percent}%` }} />
               </span>

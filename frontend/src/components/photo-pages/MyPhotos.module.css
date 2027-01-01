@@ -12,6 +12,16 @@
   gap: 14px;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
 }
+/* A group: more photos lie under the card. */
+.stack {
+  margin: 0 8px 8px 0;
+  border-radius: var(--radius-card);
+  box-shadow:
+    3px 3px 0 0 var(--paper),
+    4px 4px 0 1px var(--ink-soft),
+    7px 7px 0 0 var(--paper),
+    8px 8px 0 1px var(--ink-soft);
+}
 .review {
   display: flex;
   flex-wrap: wrap;
@@ -22,4 +32,16 @@
 .hint {
   font-family: var(--font-hand);
   font-size: 20px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.toCheck {
+  margin-left: 8px;
+  padding: 0 8px;
+  background: var(--cream);
+  border: var(--border-tint);
+  border-radius: var(--radius-pill);
 }

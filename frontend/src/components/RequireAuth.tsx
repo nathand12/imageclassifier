@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import type { AuthState, SignedInAuth } from '../hooks/useAuth'
 import { Binder } from './Binder'
-import { BottomTabs } from './BottomTabs'
+import { TopTabs } from './TopTabs'
 import { Dashboard } from './dashboard/Dashboard'
 import { HeaderStrip } from './ui/HeaderStrip'
 import { PlaceholderBlocks } from './ui/PlaceholderBlocks'
@@ -21,12 +21,7 @@ export function RequireAuth({ auth, render }: Props) {
 
   if (auth.status === 'loading') {
     return (
-      <Binder
-        coverColor={null}
-        dashboard={<Dashboard user={null} />}
-        sideTabs={null}
-        bottomTabs={<BottomTabs disabled fieldNotesId={null} />}
-      >
+      <Binder dashboard={<Dashboard user={null} />} sideTabs={null} topTabs={<TopTabs disabled />}>
         <HeaderStrip title="One moment" />
         <PlaceholderBlocks />
       </Binder>

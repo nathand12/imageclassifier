@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import { ALL_BIRDS, findBird, toSummary } from '../fixtures/birds'
 import type { Bird } from '../../types/api'
-import { userData } from '../state'
+import { state, userData } from '../state'
 import { check, currentUserId, pageOf, problem, readPaging } from './helpers'
 
 // The filters that narrow the list, from the address.
@@ -38,6 +38,13 @@ export const birdHandlers = [
     if (failed) return failed
     const bird = findBird('test_cc0_photo_bird')
     return bird ? HttpResponse.json(toSummary(bird)) : problem(404, 'No bird today.')
+  }),
+
+  http.patch('/api/home', async ({ request }) => {
+    const failed = check(request)
+    if (failed) return failed
+    state.home = ((await request.json()) as { states: string[] }).states
+    return new HttpResponse(null, { status: 204 })
   }),
 
   http.get('/api/birds/:id', ({ request, params }) => {

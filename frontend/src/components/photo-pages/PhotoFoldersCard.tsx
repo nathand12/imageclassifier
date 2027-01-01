@@ -42,6 +42,12 @@ export function PhotoFoldersCard({ folders, busy, onAdd, onIdentify }: Props) {
           ))}
         </ul>
       )}
+      {!working && folders.skipped > 0 && (
+        <p className={styles.text}>
+          {folders.skipped === 1 ? '1 file is' : `${folders.skipped} files are`} left out: not JPEG,
+          PNG or Fujifilm raw (.RAF), or over 20 MB.
+        </p>
+      )}
       {looking && <Working text="Looking through your photos" progress={looking} />}
       {removing && <Working text="Removing the app's copies" progress={removing} />}
       {!working && copies.count > 0 && (

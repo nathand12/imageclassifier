@@ -1,0 +1,22 @@
+/* Eight tabs on one row, so the picture and the row of birds under it stay in sight. */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.list button {
+  min-height: 36px;
+  padding: 0 9px;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.count {
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--row);
+  color: var(--ink);
+  font-size: 14px;
+}

@@ -1,24 +1,34 @@
 package com.example.imageclassifier.controller;
 
 import com.example.imageclassifier.config.AppUserPrincipal;
+import com.example.imageclassifier.dto.GroupUndo;
 import com.example.imageclassifier.dto.KnownPhotoDto;
 import com.example.imageclassifier.dto.KnownPhotosRequest;
 import com.example.imageclassifier.dto.LinkRequest;
 import com.example.imageclassifier.dto.PageResponse;
 import com.example.imageclassifier.dto.PhotoDto;
+import com.example.imageclassifier.dto.PhotoGroupDto;
+import com.example.imageclassifier.dto.PhotoGroupRequest;
+import com.example.imageclassifier.dto.PhotoIdsRequest;
 import com.example.imageclassifier.dto.PhotoPlaceRequest;
 import com.example.imageclassifier.dto.PhotoSpeciesDto;
 import com.example.imageclassifier.dto.PhotoSummaryDto;
+import com.example.imageclassifier.dto.UploadBatchDto;
 import com.example.imageclassifier.model.Photo;
 import com.example.imageclassifier.repository.PhotoSearch;
 import com.example.imageclassifier.service.FileStorage;
 import com.example.imageclassifier.service.ImageType;
 import com.example.imageclassifier.service.LinkedPhotos;
 import com.example.imageclassifier.service.PageParams;
+import com.example.imageclassifier.service.ModelClient;
+import com.example.imageclassifier.service.ModelUnavailableException;
+import com.example.imageclassifier.service.PhotoGroups;
 import com.example.imageclassifier.service.PhotoMapper;
 import com.example.imageclassifier.service.PhotoService;
 import com.example.imageclassifier.service.UploadService;
 import jakarta.validation.Valid;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import org.springframework.core.io.FileSystemResource;
@@ -52,15 +62,19 @@ public class PhotoController {
     private final FileStorage storage;
     private final PhotoSearch search;
     private final LinkedPhotos links;
+    private final PhotoGroups groups;
+    private final ModelClient model;
 
     public PhotoController(UploadService uploads, PhotoService photos, PhotoMapper mapper, FileStorage storage,
-                           PhotoSearch search, LinkedPhotos links) {
+                           PhotoSearch search, LinkedPhotos links, PhotoGroups groups, ModelClient model) {
         this.uploads = uploads;
         this.photos = photos;
         this.mapper = mapper;
         this.storage = storage;
         this.search = search;
         this.links = links;
+        this.groups = groups;
+        this.model = model;
     }
 
     /** Answers 201 also when the model failed: the photo was saved, its status says FAILED. */
@@ -79,10 +93,13 @@ public class PhotoController {
                                               @RequestParam(required = false) String species,
                                               @RequestParam(required = false) String q,
                                               @RequestParam(required = false) String sort,
+                                              @RequestParam(defaultValue = "false") boolean grouped,
+                                              @RequestParam(name = "uploaded_from", required = false) Instant from,
+                                              @RequestParam(name = "uploaded_to", required = false) Instant to,
                                               @RequestParam(required = false) Integer limit,
                                               @RequestParam(required = false) String cursor,
                                               @RequestParam(required = false) Integer page) {
-        return photos.list(user.id(), new PhotoSearch.Filter(show, species, q, sort), PageParams.of(limit, cursor, page));
+        return photos.list(user.id(), new PhotoSearch.Filter(show, species, q, sort, grouped, from, to), PageParams.of(limit, cursor, page));
     }
 
     /** The species on this user's photos, each with its number of photos. */
@@ -91,10 +108,27 @@ public class PhotoController {
         return Map.of("items", search.speciesOf(user.id()));
     }
 
-    /** Photos per "show" value; "birds" is the number of birds that wait for a review. */
+    /** When this user's photos were uploaded; {@code zone} is the user's time zone. */
+    @GetMapping("/uploads")
+    public Map<String, List<UploadBatchDto>> uploads(@AuthenticationPrincipal AppUserPrincipal user,
+                                                     @RequestParam(defaultValue = "UTC") ZoneId zone) {
+        return Map.of("items", search.uploads(user.id(), zone));
+    }
+
+    /** Photos per "show" value, a group as one; "birds" is the number of birds that wait for a review. */
     @GetMapping("/counts")
     public Map<String, Long> counts(@AuthenticationPrincipal AppUserPrincipal user) {
         return search.counts(user.id());
+    }
+
+    /** How many photos the app may send at once: what the model's computer can take right now. */
+    @GetMapping("/limits")
+    public Map<String, Integer> limits() {
+        try {
+            return Map.of("photos_at_once", model.photosAtOnce());
+        } catch (ModelUnavailableException e) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "The bird model is not ready yet.");
+        }
     }
 
     @PatchMapping("/{id}")
@@ -144,6 +178,59 @@ public class PhotoController {
     public PhotoDto unlink(@AuthenticationPrincipal AppUserPrincipal user, @PathVariable long id,
                            @RequestParam(value = "file", required = false) MultipartFile file) {
         return mapper.toDto(links.unlink(user.id(), id, file));
+    }
+
+    /** These photos as they are now. */
+    @PostMapping("/current")
+    public Map<String, List<PhotoDto>> current(@AuthenticationPrincipal AppUserPrincipal user,
+                                               @Valid @RequestBody PhotoIdsRequest request) {
+        return Map.of("items", groups.current(user.id(), request.photoIds()));
+    }
+
+    /** These photos belong together: each bird on them counts once. Answers how to undo it. */
+    @PostMapping("/group")
+    public GroupUndo group(@AuthenticationPrincipal AppUserPrincipal user, @Valid @RequestBody PhotoGroupRequest request) {
+        return groups.group(user.id(), request.photoIds(), request.species(), Boolean.TRUE.equals(request.exact()));
+    }
+
+    @PostMapping("/ungroup")
+    public GroupUndo ungroup(@AuthenticationPrincipal AppUserPrincipal user, @Valid @RequestBody PhotoGroupRequest request) {
+        return groups.ungroup(user.id(), request.photoIds());
+    }
+
+    /** With {@code group}, only that one. */
+    @GetMapping("/groups")
+    public PageResponse<PhotoGroupDto> groups(@AuthenticationPrincipal AppUserPrincipal user,
+                                              @RequestParam(required = false) Long group,
+                                              @RequestParam(required = false) Integer limit,
+                                              @RequestParam(required = false) Integer page) {
+        return groups.groups(user.id(), PageParams.of(limit, null, page), group);
+    }
+
+    /** Photos that may show the same bird. */
+    @GetMapping("/groups/suggested")
+    public PageResponse<PhotoGroupDto> suggestedGroups(@AuthenticationPrincipal AppUserPrincipal user,
+                                                       @RequestParam(required = false) Integer limit,
+                                                       @RequestParam(required = false) Integer page) {
+        return groups.suggestions(user.id(), PageParams.of(limit, null, page));
+    }
+
+    /** Photos taken just before and after a group. */
+    @GetMapping("/groups/{group}/around")
+    public Map<String, List<PhotoSummaryDto>> aroundGroup(@AuthenticationPrincipal AppUserPrincipal user, @PathVariable long group) {
+        return Map.of("items", groups.around(user.id(), group));
+    }
+
+    /** "Keep apart": the app does not suggest or group these together again. */
+    @PostMapping("/groups/refuse")
+    public GroupUndo refuseGroup(@AuthenticationPrincipal AppUserPrincipal user, @Valid @RequestBody PhotoGroupRequest request) {
+        return groups.refuse(user.id(), request.photoIds());
+    }
+
+    @PostMapping("/groups/restore")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void restoreGroups(@AuthenticationPrincipal AppUserPrincipal user, @Valid @RequestBody GroupUndo before) {
+        groups.restore(user.id(), before);
     }
 
     @DeleteMapping("/{id}")

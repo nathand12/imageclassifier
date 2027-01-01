@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { altOf, labelOf, toViewerImages } from '../../lib/guidePhotos'
 import type { CreditedImage } from '../../types/view'
 import { EnlargeButton } from '../ui/EnlargeButton'
 import { ImageViewer } from '../ui/ImageViewer'
@@ -9,9 +10,6 @@ type Props = {
   photos: CreditedImage[] // only photos that may be shown; empty means "No photo yet"
   commonName: string
 }
-
-const altOf = (photo: CreditedImage, commonName: string) =>
-  photo.sex ? `Photo of a ${photo.sex} ${commonName}` : `Photo of ${commonName}`
 
 // The bird's photos: the chosen one large, the others beside or under it, and its credit.
 // It takes all the room its card has left; a click opens the photo in the whole window.
@@ -50,9 +48,9 @@ export function BirdPhoto({ photos, commonName }: Props) {
             onError={() => setFailed((urls) => [...urls, photo.url])}
           />
           <EnlargeButton what="the photo" onClick={() => setOpen(true)} />
-          {photo.sex && (
-            <span className={styles.sex} aria-hidden="true">
-              {photo.sex === 'male' ? 'Male' : 'Female'}
+          {labelOf(photo) && (
+            <span className={styles.label} aria-hidden="true">
+              {labelOf(photo)}
             </span>
           )}
         </div>
@@ -87,11 +85,7 @@ export function BirdPhoto({ photos, commonName }: Props) {
           title={commonName}
           prefix="Photo"
           start={index}
-          images={shown.map((item) => ({
-            ...item,
-            url: item.largeUrl ?? item.url,
-            alt: altOf(item, commonName),
-          }))}
+          images={toViewerImages(shown, commonName)}
           onClose={() => setOpen(false)}
         />
       )}

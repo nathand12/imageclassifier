@@ -33,18 +33,23 @@ public class ClassificationService {
     private final PhotoRepository photos;
     private final DetectionRepository detections;
     private final TagSightings tagSightings;
+    private final BurstGroups bursts;
+    private final LocalGuesses localGuesses;
     private final TransactionTemplate transaction;
     private final JsonMapper json;
 
     public ClassificationService(ModelClient modelClient, FileStorage storage, ExifReader exifReader,
                                  PhotoRepository photos, DetectionRepository detections,
-                                 TagSightings tagSightings, TransactionTemplate transaction, JsonMapper json) {
+                                 TagSightings tagSightings, BurstGroups bursts, LocalGuesses localGuesses,
+                                 TransactionTemplate transaction, JsonMapper json) {
         this.modelClient = modelClient;
         this.storage = storage;
         this.exifReader = exifReader;
         this.photos = photos;
         this.detections = detections;
         this.tagSightings = tagSightings;
+        this.bursts = bursts;
+        this.localGuesses = localGuesses;
         this.transaction = transaction;
         this.json = json;
     }
@@ -57,8 +62,12 @@ public class ClassificationService {
     public Photo classify(Photo photo) {
         byte[] bytes = storage.read(photo.getFilePath());
         try {
-            ClassifyResponse answer = modelClient.classify(bytes, photo.getOriginalName(), placeOf(photo));
-            return transaction.execute(status -> saveResult(photo.getId(), answer));
+            ClassifyResponse answer = modelClient.classify(bytes, photo.getOriginalName(), placeOf(photo), shotOf(photo));
+            if (Boolean.TRUE.equals(answer.repeated())) {
+                log.info("Photo {} is basically the same picture as one just before: not identified again", photo.getId());
+            }
+            transaction.executeWithoutResult(status -> saveResult(photo.getId(), answer));
+            return grouped(photo);
         } catch (RuntimeException | LinkageError e) {
             log.warn("Classifying photo {} failed: {}", photo.getId(), e.toString());
             return transaction.execute(status -> markFailed(photo.getId(), bytes));
@@ -71,11 +80,12 @@ public class ClassificationService {
      */
     public Photo classifyAtNewPlace(Photo photo) {
         try {
-            ClassifyResponse answer = modelClient.classify(storage.read(photo.getFilePath()), photo.getOriginalName(), placeOf(photo));
-            return transaction.execute(status -> {
+            ClassifyResponse answer = modelClient.classify(storage.read(photo.getFilePath()), photo.getOriginalName(), placeOf(photo), null);
+            transaction.executeWithoutResult(status -> {
                 detections.deleteByPhotoId(photo.getId()); // their sightings go too (database cascade)
-                return saveResult(photo.getId(), answer);
+                saveResult(photo.getId(), answer);
             });
+            return grouped(photo);
         } catch (RuntimeException e) {
             log.warn("Classifying photo {} at its new place failed: {}", photo.getId(), e.toString());
             return photo;
@@ -87,22 +97,37 @@ public class ClassificationService {
                 : new Place(photo.getPlace(), photo.getLatitude(), photo.getLongitude());
     }
 
-    private Photo saveResult(long photoId, ClassifyResponse answer) {
+    /** Without a camera date nothing says which photos were taken one after the other. */
+    private static ModelClient.Shot shotOf(Photo photo) {
+        return photo.getTakenAt() == null ? null
+                : new ModelClient.Shot(photo.getUserId() + "/" + photo.getCamera(), photo.getTakenAt());
+    }
+
+    /** Compares the photo with the ones taken around it, and answers it as it is then. */
+    private Photo grouped(Photo photo) {
+        bursts.updateQuietly(photo.getUserId(), List.of(photo.getId()));
+        return photos.findById(photo.getId()).orElseThrow();
+    }
+
+    private void saveResult(long photoId, ClassifyResponse answer) {
         Photo photo = photos.findById(photoId).orElseThrow();
-        List<Detection> found = answer.birds().stream()
-                .filter(bird -> bird.top() != null && !bird.top().isEmpty())
-                .map(bird -> toDetection(photoId, bird))
-                .toList();
+        List<ClassifyResponse.Bird> birds = answer.birds().stream()
+                .filter(bird -> bird.top() != null && !bird.top().isEmpty()).toList();
         // The model's size is already rotated by the orientation note, like the boxes.
         photo.setWidth(answer.image().width());
         photo.setHeight(answer.image().height());
         photo.setModelVersion(answer.modelVersion());
         photo.setStatus(PhotoStatus.CLASSIFIED);
         photo = photos.save(photo);
-        for (Detection detection : detections.saveAllAndFlush(found)) {
-            tagSightings.update(photo, detection); // a bird the model is sure about counts as seen
+        List<Detection> found = birds.stream().map(bird -> toDetection(photoId, bird)).toList();
+        for (Detection bird : found) {
+            localGuesses.order(photo, bird);
         }
-        return photo;
+        List<Detection> saved = detections.saveAllAndFlush(found);
+        for (int i = 0; i < saved.size(); i++) {
+            detections.updateFingerprint(saved.get(i).getId(), birds.get(i).fingerprint());
+            tagSightings.update(photo, saved.get(i)); // a bird the model is sure about counts as seen
+        }
     }
 
     private Detection toDetection(long photoId, ClassifyResponse.Bird bird) {

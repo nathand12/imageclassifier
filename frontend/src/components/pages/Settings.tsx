@@ -10,6 +10,7 @@ import {
   setPreferences,
   usePreferences,
   type BirdSort,
+  type IdentifySpeed,
   type Units,
 } from '../../lib/preferences'
 import type { User } from '../../types/api'
@@ -31,6 +32,12 @@ const UNITS: { value: Units; label: string }[] = [
   { value: 'both', label: 'Both: 10 in (25 cm)' },
   { value: 'us', label: 'Inches and pounds' },
   { value: 'metric', label: 'Centimeters and grams' },
+]
+
+const SPEEDS: { value: IdentifySpeed; label: string }[] = [
+  { value: 'auto', label: 'Automatic: as fast as this computer can' },
+  { value: 'balanced', label: 'Balanced: about half of that' },
+  { value: 'light', label: 'Light: one photo at a time' },
 ]
 
 const places = (list: PlaceOption[]): Option[] =>
@@ -91,7 +98,8 @@ export function Settings({ user, recentCount, onClearRecent, unfinishedUploads, 
             onChange={(home) => setPreferences({ home })}
           />
           <p className={styles.text}>
-            The bird of the day comes from here, and Browse offers it as “My area”.
+            The bird of the day comes from here, and Browse offers it as “My area”. On a photo
+            without a place, Review asks about the birds of this area first.
           </p>
         </Card>
         <Card title="Reading">
@@ -146,6 +154,18 @@ export function Settings({ user, recentCount, onClearRecent, unfinishedUploads, 
           </div>
           <p className={styles.text}>
             Drag the dashed line beside the panel to resize it. Double-click the line to hide it.
+          </p>
+        </Card>
+        <Card title="Identifying photos">
+          <Select
+            label="Speed for folders"
+            value={p.identifySpeed}
+            options={SPEEDS}
+            onChange={(value) => setPreferences({ identifySpeed: value as IdentifySpeed })}
+          />
+          <p className={styles.text}>
+            Automatic looks at the processor and the free memory, and leaves some for your other
+            programs. Choose Light while you play a game.
           </p>
         </Card>
         <Card title="Account">

@@ -1,7 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FolderScan } from '../../lib/desktop'
+import { server } from '../../mocks/server'
 import { TEST_USER, userData } from '../../mocks/state'
 import { renderApp, signInTestUser } from '../../test/renderApp'
 
@@ -108,6 +110,31 @@ describe('photo folders', () => {
     expect(
       await (await card()).findByRole('button', { name: 'Identify 2 new photos' }),
     ).toBeInTheDocument()
+  })
+
+  it('a shot the user has from another file is offered once, not every time', async () => {
+    const user = userEvent.setup()
+    await addFolder()
+    server.use(
+      http.post('/api/photos', () =>
+        HttpResponse.json({ detail: 'You already have this photo.', photo_id: 1 }, { status: 409 }),
+      ),
+    )
+    renderApp('/identify')
+    await user.click(await (await card()).findByRole('button', { name: 'Identify 2 new photos' }))
+    await waitFor(async () =>
+      expect((await card()).queryByRole('button', { name: /^Identify/ })).toBeNull(),
+    )
+    await user.click((await card()).getByRole('button', { name: 'Add a photo folder' }))
+    await waitFor(() => expect(addFolder).toHaveBeenCalledTimes(2))
+    expect((await card()).queryByRole('button', { name: /^Identify/ })).toBeNull()
+  })
+
+  it('says how many files the app cannot use', async () => {
+    await addFolder()
+    scan.skipped = 4
+    renderApp('/identify')
+    expect(await (await card()).findByText(/^4 files are left out/)).toBeInTheDocument()
   })
 
   it('a folder can be taken off the list', async () => {

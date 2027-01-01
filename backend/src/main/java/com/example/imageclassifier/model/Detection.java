@@ -49,9 +49,42 @@ public class Detection {
     @Enumerated(EnumType.STRING)
     private ReviewStatus reviewStatus = ReviewStatus.UNREVIEWED;
 
+    /** The user could not say which bird it is. Still UNREVIEWED: it waits, but outside the review. */
+    private boolean notSure;
+    /** The name the user said no to, while there is no other. Also still UNREVIEWED. */
+    private String wrongSpecies;
+
     /** Species id once CONFIRMED or CORRECTED. */
     private String confirmedSpecies;
     private Instant reviewedAt;
     /** Of a linked photo: the bird, cut from the original. */
     private String cropPath;
+
+    // Only BurstGroups writes these, with SQL.
+    /** The birds of a group that are the same bird share this number. */
+    @Column(insertable = false, updatable = false)
+    private Long sameBirdId;
+    /** The species of an unsure bird, taken from a sure photo of the same bird. */
+    @Column(insertable = false, updatable = false)
+    private String groupSpecies;
+
+    /** The model was unsure and nobody answered. */
+    public boolean isUnanswered() {
+        return needsReview && reviewStatus == ReviewStatus.UNREVIEWED;
+    }
+
+    /** The model was unsure about the name, or the user is. */
+    public boolean isUnsure() {
+        return needsReview || notSure || wrongSpecies != null;
+    }
+
+    /** It still needs a name from the user, and no other photo of the group gives one. */
+    public boolean waits() {
+        return isUnsure() && reviewStatus == ReviewStatus.UNREVIEWED && groupSpecies == null;
+    }
+
+    /** The name comes from another photo of the group. An answer of the user counts more. */
+    public boolean isNamedByGroup() {
+        return groupSpecies != null && reviewStatus == ReviewStatus.UNREVIEWED;
+    }
 }

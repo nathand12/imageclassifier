@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { listPhotos } from '../../api/photos'
+import type { ListPlace } from '../../hooks/useNeighbors'
 import { toPhotoCardView } from '../../lib/toPhotoView'
 import type { PhotoSummary } from '../../types/api'
 import styles from './RecentPhotosCard.module.css'
 
 const SHOWN = 4
+const LAST_UPLOADED: ListPlace['filter'] = { show: 'all', species: null, q: '', sort: 'uploaded' }
 
 type Props = {
   reloadKey?: number // change it to load the list again (Identify: a photo finished uploading)
@@ -39,9 +41,10 @@ export function RecentPhotosCard({ reloadKey = 0 }: Props) {
           .map((photo, index) => (
             <li key={photo.id}>
               <Link
-                to={`/photos/${photo.id}`}
+                to={photo.href}
+                state={{ list: { filter: LAST_UPLOADED, at: index + 1 } satisfies ListPlace }}
                 className={`${styles.print} ${styles[`tilt${index % 4}`]}`}
-                aria-label={`Photo notes: ${photo.fileName}`}
+                aria-label={`${photo.opens}: ${photo.fileName}`}
               >
                 <img src={photo.thumbUrl} alt="" />
               </Link>

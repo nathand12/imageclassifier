@@ -31,7 +31,7 @@ export function fileKey(file: PhotoSource): string {
 export type UploadResult = {
   text: string // "American Robin", "2 birds", "No bird found", "Model didn't answer"
   kind: 'bird' | 'nobird' | 'unanswered'
-  needsReview: boolean // the model was unsure about at least one bird
+  needsReview: boolean // the user has to look at one or more birds
 }
 
 // What the model found on an uploaded photo, in a few words.
@@ -41,9 +41,12 @@ export function uploadResult(photo: Photo): UploadResult {
   }
   const birds = photo.detections
   if (birds.length === 0) return { text: 'No bird found', kind: 'nobird', needsReview: false }
-  const needsReview = birds.some((bird) => bird.needs_review)
+  const needsReview = birds.some(
+    (bird) => bird.needs_review && bird.review_status === 'UNREVIEWED' && !bird.from_group,
+  )
   if (birds.length > 1) return { text: `${birds.length} birds`, kind: 'bird', needsReview }
-  const name = birds[0].top[0]?.common_name ?? 'Unknown bird'
+  const [bird] = birds
+  const name = (bird.confirmed ?? bird.from_group ?? bird.top[0])?.common_name ?? 'Unknown bird'
   return { text: name, kind: 'bird', needsReview }
 }
 
@@ -97,6 +100,18 @@ export function progressLine(counts: UploadCounts): string {
   if (counts.duplicates > 0) parts.push(`${counts.duplicates} skipped, already in My photos`)
   if (counts.failed > 0) parts.push(`${counts.failed} failed`)
   return parts.join(' · ')
+}
+
+// "2 groups made. 1 more to check." Empty when there is nothing to say.
+export function groupLine(items: UploadItem[]): string {
+  const count = (id: (photo: Photo) => number | null | undefined) =>
+    new Set(items.flatMap(({ photo }) => (photo && id(photo)) ?? [])).size
+  const groups = count((photo) => photo.group_id)
+  const suggested = count((photo) => photo.suggestion_id)
+  const parts: string[] = []
+  if (groups > 0) parts.push(`${groups} ${groups === 1 ? 'group' : 'groups'} made.`)
+  if (suggested > 0) parts.push(`${suggested} ${groups > 0 ? 'more ' : ''}to check.`)
+  return parts.join(' ')
 }
 
 // What a screen reader hears. It changes only now and then (about five times in a batch)

@@ -4,15 +4,14 @@
 
 import { useEffect, useState } from 'react'
 import { ApiError, errorMessage, isAbortError } from '../api/http'
-import type { UploadOptions } from '../api/photos'
+import { currentPhotos, type UploadOptions } from '../api/photos'
 import { identifyPhoto, type PhotoSource } from '../lib/photoSource'
+import { measureUploadLimit, uploadLimit } from '../lib/identifySpeed'
 import { fileKey } from '../lib/uploadQueue'
 import type { UploadItem } from '../lib/uploadQueue'
 import type { Photo } from '../types/api'
 
-// How many uploads run at once. The backend's model sits on one GPU, so more does not help.
-export const UPLOAD_CONCURRENCY = 2
-
+const CURRENT_AT_ONCE = 500
 const UPLOAD_FAILED = "That didn't upload."
 
 type Actions = {
@@ -22,6 +21,7 @@ type Actions = {
   retry: (id: number) => void // one failed photo
   retryFailed: () => void // every failed photo
   keepBoth: (id: number) => void // saves a photo the user already has a second time
+  refresh: () => Promise<void> // asks how the uploaded photos are now: a burst names its unsure birds
   clear: () => void // empties the list (and cancels anything still running)
 }
 
@@ -34,7 +34,9 @@ export type UploadQueue = Shown & Actions & { running: boolean } // running: an 
 
 type Settings = {
   upload: (file: PhotoSource, signal: AbortSignal, options: UploadOptions) => Promise<Photo>
-  concurrency: number
+  concurrency: () => number // how many uploads run at once; asked again before each one
+  measure: () => Promise<void> // looks how many the computer can take now
+  current: (ids: number[]) => Promise<Photo[]>
 }
 
 // The queue itself, with no React in it. It keeps the rows, starts uploads up to the limit
@@ -87,12 +89,19 @@ function createQueue(settings: Settings, show: (shown: Shown) => void): Actions 
 
   // Starts waiting photos, in the order they were chosen, until the limit is reached.
   function pump() {
-    while (!stopped && controllers.size < settings.concurrency) {
+    while (!stopped && controllers.size < settings.concurrency()) {
       const next = items.find((item) => item.state === 'waiting')
       if (!next) break
       begin(next)
     }
     publish()
+  }
+
+  // Starts with the number known so far, and adds more when the computer can take them.
+  function start() {
+    stopped = false
+    pump()
+    void settings.measure().then(pump)
   }
 
   function cancelAll() {
@@ -124,8 +133,7 @@ function createQueue(settings: Settings, show: (shown: Shown) => void): Actions 
       }
       if (fresh.length === 0) return 0
       items = [...items, ...fresh]
-      stopped = false // choosing more photos starts a stopped queue again
-      pump()
+      start() // choosing more photos starts a stopped queue again
       return fresh.length
     },
     stop() {
@@ -137,8 +145,7 @@ function createQueue(settings: Settings, show: (shown: Shown) => void): Actions 
       publish()
     },
     resume() {
-      stopped = false
-      pump()
+      start()
     },
     retry(id) {
       if (items.find((item) => item.id === id)?.state !== 'failed') return
@@ -159,6 +166,20 @@ function createQueue(settings: Settings, show: (shown: Shown) => void): Actions 
       stopped = false
       pump()
     },
+    async refresh() {
+      const ids = items.flatMap(({ photo }) => photo?.id ?? [])
+      if (ids.length === 0) return
+      const fresh = new Map<number, Photo>()
+      for (let i = 0; i < ids.length; i += CURRENT_AT_ONCE) {
+        const photos = await settings.current(ids.slice(i, i + CURRENT_AT_ONCE))
+        for (const photo of photos) fresh.set(photo.id, photo)
+      }
+      items = items.map((item) => {
+        const photo = item.photo && fresh.get(item.photo.id)
+        return photo ? { ...item, photo } : item
+      })
+      publish()
+    },
     clear() {
       cancelAll()
       items = []
@@ -177,7 +198,9 @@ export function useUploadQueue(options: Options = {}): UploadQueue {
     createQueue(
       {
         upload: options.upload ?? identifyPhoto,
-        concurrency: options.concurrency ?? UPLOAD_CONCURRENCY,
+        concurrency: options.concurrency ?? uploadLimit,
+        measure: options.measure ?? measureUploadLimit,
+        current: options.current ?? currentPhotos,
       },
       setShown,
     ),
@@ -198,6 +221,15 @@ export function useUploadQueue(options: Options = {}): UploadQueue {
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [running])
+
+  // The batch is through: the later photos of a burst may have named birds on the earlier ones.
+  const uploaded = shown.items.filter((item) => item.state === 'done').length
+  useEffect(() => {
+    if (running || uploaded === 0) return
+    queue.refresh().catch(() => {
+      // The rows stay as they were when each photo was uploaded.
+    })
+  }, [running, uploaded, queue])
 
   return { ...shown, ...queue, running }
 }

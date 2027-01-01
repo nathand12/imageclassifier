@@ -342,7 +342,7 @@ class PhotoApiTest extends ApiTestBase {
 
         client.get("/api/photos?cursor=abc").andExpect(status().isBadRequest());
         client.get("/api/photos?cursor=-1").andExpect(status().isBadRequest());
-        client.get("/api/photos?limit=101").andExpect(status().isBadRequest())
+        client.get("/api/photos?limit=201").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fields[0].field").value("limit"));
         client.get("/api/photos?limit=0").andExpect(status().isBadRequest());
     }
@@ -421,6 +421,46 @@ class PhotoApiTest extends ApiTestBase {
         long detectionId = detectionIdOf(client, uploadJpeg(client, "a.jpg"));
         client.patch("/api/detections/" + detectionId, java.util.Map.of("action", "correct", "species", "turdus_migratorius"))
                 .andExpect(jsonPath("$.review_status").value("CONFIRMED"));
+    }
+
+    @Test
+    void aBirdThatIsTooBlurryCountsNowhereAndCanComeBack() throws Exception {
+        TestClient client = signedInClient("ann");
+        model.answerWith(StubModelClient.response(StubModelClient.blueJay(), StubModelClient.robin()));
+        long photo = uploadJpeg(client, "two.jpg");
+        long jay = detectionIdOf(client, photo);
+        client.patch("/api/detections/" + (jay + 1), java.util.Map.of("action", "blurry"))
+                .andExpect(jsonPath("$.review_status").value("TOO_BLURRY"))
+                .andExpect(jsonPath("$.confirmed_species").value(nullValue()));
+        client.get("/api/sightings").andExpect(jsonPath("$.items", hasSize(0)));
+        client.get("/api/photos/species").andExpect(jsonPath("$.items", hasSize(1)));
+        client.get("/api/photos").andExpect(jsonPath("$.items[0].birds", hasSize(1))).andExpect(jsonPath("$.items[0].too_blurry").value(1));
+        assertEquals(java.util.List.of(), ids(client, "?species=turdus_migratorius"));
+        assertEquals(java.util.List.of(), ids(client, "?q=robin"));
+        assertEquals(java.util.List.of(photo), ids(client, "?show=review")); // the jay still waits
+
+        client.patch("/api/detections/" + jay, java.util.Map.of("action", "blurry"));
+        client.get("/api/detections/waiting?list=automatic").andExpect(jsonPath("$.total").value(0));
+        assertEquals(java.util.List.of(), ids(client, "?show=review"));
+        assertEquals(java.util.List.of(), ids(client, "?show=spotted"));
+        assertEquals(java.util.List.of(photo), ids(client, "?show=nobird"));
+        client.get("/api/photos/" + photo).andExpect(jsonPath("$.detections", hasSize(2)));
+
+        client.patch("/api/detections/" + (jay + 1), java.util.Map.of("action", "undo"));
+        client.get("/api/sightings").andExpect(jsonPath("$.items", hasSize(1)));
+    }
+
+    @Test
+    void aBirdThatIsTooBlurryCanStillGetAName() throws Exception {
+        TestClient client = signedInClient("ann");
+        long photo = uploadJpeg(client, "a.jpg");
+        String bird = "/api/detections/" + detectionIdOf(client, photo);
+        client.patch(bird, java.util.Map.of("action", "blurry"));
+        client.patch(bird, java.util.Map.of("action", "correct", "species", "cardinalis_cardinalis"))
+                .andExpect(jsonPath("$.review_status").value("CORRECTED"));
+        client.get("/api/sightings").andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.items[0].species_id").value("cardinalis_cardinalis"));
+        assertEquals(java.util.List.of(photo), ids(client, "?species=cardinalis_cardinalis"));
     }
 
     @Test
@@ -584,6 +624,14 @@ class PhotoApiTest extends ApiTestBase {
     }
 
     @Test
+    void theAppCanAskHowManyPhotosToSendAtOnce() throws Exception {
+        TestClient ann = signedInClient("ann");
+        ann.get("/api/photos/limits").andExpect(status().isOk()).andExpect(jsonPath("$.photos_at_once").value(6));
+        model.failFromNowOn();
+        ann.get("/api/photos/limits").andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
     void theReviewQueueHasEveryUnsureBirdWithACropOfThePhoto() throws Exception {
         TestClient ann = signedInClient("ann");
         uploadJpeg(ann, "sure.jpg");
@@ -592,8 +640,8 @@ class PhotoApiTest extends ApiTestBase {
 
         ann.get("/api/photos/counts").andExpect(status().isOk())
                 .andExpect(jsonPath("$.all").value(2)).andExpect(jsonPath("$.review").value(1))
-                .andExpect(jsonPath("$.spotted").value(2)).andExpect(jsonPath("$.nobird").value(0))
-                .andExpect(jsonPath("$.birds").value(2));
+                .andExpect(jsonPath("$.spotted").value(2)).andExpect(jsonPath("$.nobird").value(0));
+        ann.get("/api/detections/counts").andExpect(jsonPath("$.to_review").value(2)).andExpect(jsonPath("$.automatic").value(2));
         MvcResult queue = ann.get("/api/detections/waiting").andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(2)).andExpect(jsonPath("$.items", hasSize(2)))
                 .andExpect(jsonPath("$.items[0].original_name").value("mixed.jpg"))
@@ -601,6 +649,9 @@ class PhotoApiTest extends ApiTestBase {
                 .andExpect(jsonPath("$.items[0].detection.top[0].common_name").value("Blue Jay"))
                 .andExpect(jsonPath("$.items[0].detection.top[0].photo.url").isString())
                 .andExpect(jsonPath("$.items[0].crop.x2").isNumber()).andReturn();
+        // The birds the model was sure about have a list of their own.
+        ann.get("/api/detections/waiting?list=automatic").andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.items[0].detection.needs_review").value(false));
         long jay = json.readTree(queue.getResponse().getContentAsString()).at("/items/0/detection/id").asLong();
 
         ann.get("/api/detections/" + jay + "/crop").andExpect(status().isOk())
@@ -613,6 +664,47 @@ class PhotoApiTest extends ApiTestBase {
         TestClient bob = signedInClient("bob");
         bob.get("/api/detections/waiting").andExpect(jsonPath("$.total").value(0));
         bob.get("/api/detections/" + jay + "/crop").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theReviewCanShowTheBirdsOfOneDay() throws Exception {
+        TestClient ann = signedInClient("ann");
+        model.answerWith(StubModelClient.response(StubModelClient.robin(), StubModelClient.blueJay()));
+        long old = uploadJpeg(ann, "old.jpg");
+        long late = uploadJpeg(ann, "late.jpg");
+        jdbc.update("update photo set uploaded_at = '2026-12-26T15:00:00Z' where id = ?", old);
+        jdbc.update("update photo set uploaded_at = '2026-12-28T02:00:00Z' where id = ?", late); // the 27th in Toronto
+
+        ann.get("/api/detections/waiting/days?zone=America/Toronto").andExpect(status().isOk())
+                .andExpect(jsonPath("$.items", hasSize(2)))
+                .andExpect(jsonPath("$.items[0].day").value("2026-12-27")).andExpect(jsonPath("$.items[0].birds").value(1))
+                .andExpect(jsonPath("$.items[1].day").value("2026-12-26"));
+        ann.get("/api/detections/waiting/days").andExpect(jsonPath("$.items[0].day").value("2026-12-28"))
+                .andExpect(jsonPath("$.items[0].birds").value(1));
+        ann.get("/api/detections/waiting?day=2026-12-27&zone=America/Toronto").andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].original_name").value("late.jpg"))
+                .andExpect(jsonPath("$.items[0].uploaded_at").value("2026-12-28T02:00:00Z"));
+        ann.get("/api/detections/waiting?day=2026-12-27&zone=UTC").andExpect(jsonPath("$.total").value(0));
+        ann.get("/api/detections/waiting").andExpect(jsonPath("$.total").value(2));
+        ann.get("/api/detections/waiting?day=soon").andExpect(status().isBadRequest());
+        ann.get("/api/detections/waiting?zone=Nowhere/Land").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rawAndJpegOfOneShotAreOnePhoto() throws Exception {
+        TestClient ann = signedInClient("ann");
+        String second = "2026:12:03 14:47:08";
+        byte[] jpeg = TestImages.jpegWithExif(400, 300, 1, "FUJIFILM", "X-S20", second);
+        byte[] fromRaw = TestImages.jpegWithExif(200, 150, 1, "FUJIFILM", "X-S20", second);
+        byte[] later = TestImages.jpegWithExif(200, 150, 1, "FUJIFILM", "X-S20", "2026:12:03 14:47:09");
+        ann.upload("DSCF1.JPG", "image/jpeg", jpeg).andExpect(status().isCreated());
+        ann.upload("dscf1.RAF", "image/jpeg", fromRaw).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.photo_id").isNumber());
+        ann.upload("DSCF2.RAF", "image/jpeg", fromRaw).andExpect(status().isCreated()); // the next one of a burst
+        ann.upload("DSCF2.JPG", "image/jpeg", TestImages.jpegWithExif(410, 300, 1, "FUJIFILM", "X-S20", second))
+                .andExpect(status().isConflict()); // the other way round
+        ann.upload("DSCF1.RAF", "image/jpeg", later).andExpect(status().isCreated()); // the number started again
+        ann.get("/api/photos").andExpect(jsonPath("$.total").value(3));
     }
 
     @Test
@@ -645,5 +737,82 @@ class PhotoApiTest extends ApiTestBase {
         try (var files = java.nio.file.Files.list(folder)) {
             return files.filter(file -> file.getFileName().toString().endsWith("-thumb.jpg")).count();
         }
+    }
+
+    // ---- photos of the same bird -----------------------------------------------------------------
+
+    private static java.util.Map<String, Object> photoIds(Long... ids) {
+        return java.util.Map.of("photo_ids", java.util.List.of(ids));
+    }
+
+    @Test
+    void photosOfTheSameBirdCountAsOneSighting() throws Exception {
+        TestClient client = signedInClient("ann");
+        long a = uploadJpeg(client, "a.jpg"), b = uploadJpeg(client, "b.jpg"), c = uploadJpeg(client, "c.jpg");
+        client.post("/api/sightings", java.util.Map.of("species_id", "turdus_migratorius"));
+        client.get("/api/sightings").andExpect(jsonPath("$.items[0].count").value(4));
+
+        client.post("/api/photos/group", photoIds(a, b)).andExpect(status().isOk());
+        client.get("/api/sightings").andExpect(jsonPath("$.items[0].count").value(3)).andExpect(jsonPath("$.items[0].manual_count").value(1));
+        client.get("/api/photos?sort=uploaded").andExpect(jsonPath("$.items[0].group_size").value(1))
+                .andExpect(jsonPath("$.items[1].group_size").value(2)).andExpect(jsonPath("$.items[2].group_size").value(2));
+
+        // A photo joins the whole group of another one.
+        client.post("/api/photos/group", photoIds(b, c)).andExpect(status().isOk());
+        client.get("/api/photos").andExpect(jsonPath("$.items[2].group_size").value(3));
+        client.get("/api/sightings").andExpect(jsonPath("$.items[0].count").value(2));
+
+        client.delete("/api/photos/" + a).andExpect(status().isNoContent());
+        client.get("/api/sightings").andExpect(jsonPath("$.items[0].count").value(2));
+        client.post("/api/photos/ungroup", photoIds(b)).andExpect(status().isOk());
+        client.get("/api/photos").andExpect(jsonPath("$.items[0].group_size").value(1));
+        client.get("/api/sightings").andExpect(jsonPath("$.items[0].count").value(3));
+    }
+
+    @Test
+    void aGroupCountsAsManyBirdsAsItsFullestPhoto() throws Exception {
+        TestClient client = signedInClient("ann");
+        long one = uploadJpeg(client, "one.jpg");
+        model.answerWith(StubModelClient.response(StubModelClient.robin(), StubModelClient.robin()));
+        long two = uploadJpeg(client, "two.jpg");
+        client.post("/api/photos/group", photoIds(one, two)).andExpect(status().isOk());
+        client.get("/api/sightings").andExpect(jsonPath("$.items[0].count").value(2));
+    }
+
+    @Test
+    void aGroupCanGetOneName() throws Exception {
+        TestClient client = signedInClient("ann");
+        long robin = uploadJpeg(client, "robin.jpg");
+        model.answerWith(StubModelClient.response(StubModelClient.blueJay()));
+        long jay = uploadJpeg(client, "jay.jpg");
+        model.answerWith(StubModelClient.response(StubModelClient.robin(), StubModelClient.blueJay()));
+        long both = uploadJpeg(client, "both.jpg");
+
+        client.post("/api/photos/group", java.util.Map.of("photo_ids", java.util.List.of(robin, jay, both), "species", "cyanocitta_cristata"))
+                .andExpect(status().isOk());
+        client.get("/api/photos/" + robin).andExpect(jsonPath("$.detections[0].confirmed_species").value("cyanocitta_cristata"));
+        client.get("/api/photos/" + jay).andExpect(jsonPath("$.detections[0].review_status").value("CONFIRMED"));
+        client.get("/api/photos/" + both).andExpect(jsonPath("$.detections[0].review_status").value("UNREVIEWED"));
+        client.get("/api/sightings").andExpect(jsonPath("$.items", hasSize(2)))
+                .andExpect(jsonPath("$.items[?(@.species_id == 'cyanocitta_cristata')].count").value(1));
+
+        // An unknown name changes nothing, not even the group.
+        long other = uploadJpeg(client, "other.jpg");
+        client.post("/api/photos/group", java.util.Map.of("photo_ids", java.util.List.of(robin, other), "species", "no_such_bird"))
+                .andExpect(status().isBadRequest());
+        client.get("/api/photos").andExpect(jsonPath("$.items[0].group_size").value(1));
+    }
+
+    @Test
+    void onlyOwnPhotosCanBeGrouped() throws Exception {
+        TestClient ann = signedInClient("ann");
+        long first = uploadJpeg(ann, "a.jpg"), second = uploadJpeg(ann, "b.jpg");
+        TestClient bob = signedInClient("bob");
+        long bobs = uploadJpeg(bob, "c.jpg");
+        bob.post("/api/photos/group", photoIds(bobs, first)).andExpect(status().isNotFound());
+        bob.post("/api/photos/ungroup", photoIds(first)).andExpect(status().isNotFound());
+        ann.post("/api/photos/group", photoIds(first, first)).andExpect(status().isBadRequest());
+        ann.post("/api/photos/group", java.util.Map.of("photo_ids", java.util.List.of())).andExpect(status().isBadRequest());
+        ann.post("/api/photos/group", photoIds(first, second)).andExpect(status().isOk());
     }
 }

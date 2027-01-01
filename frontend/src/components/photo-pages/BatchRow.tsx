@@ -13,7 +13,7 @@ type Props = {
 }
 
 // One photo of a folder upload: a small picture (once the server has one), the file name
-// and where it stands. A finished row is a link to its Photo notes. Rows are kept cheap,
+// and where it stands. A finished row is a link to its Photo notes, or to the review. Rows are kept cheap,
 // because a folder can hold hundreds: no local preview, and a row redraws only when its
 // own item changes.
 export const BatchRow = memo(function BatchRow({ item, stopped, onRetry, onKeepBoth }: Props) {
@@ -21,7 +21,10 @@ export const BatchRow = memo(function BatchRow({ item, stopped, onRetry, onKeepB
     const result = uploadResult(item.photo)
     return (
       <li className={styles.item}>
-        <Link to={`/photos/${item.photo.id}`} className={`${styles.row} ${styles.link}`}>
+        <Link
+          to={result.needsReview ? `/review?photo=${item.photo.id}` : `/photos/${item.photo.id}`}
+          className={`${styles.row} ${styles.link}`}
+        >
           <img
             className={styles.thumb}
             src={photoThumbUrl(item.photo.id)}

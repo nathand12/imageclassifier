@@ -18,6 +18,8 @@ public class User {
     private String email;
     private String passwordHash;
     private boolean active;
+    /** Codes of states and provinces, "ME,NH"; empty when not chosen. */
+    private String homeStates = "";
 
     public User() {}
 
@@ -33,10 +35,12 @@ public class User {
     public String getEmail() { return this.email; }
     public String getPasswordHash() { return this.passwordHash; }
     public boolean isActive() { return this.active; }
+    public String getHomeStates() { return this.homeStates; }
 
     public void setId(Long id) { this.id = id; }
     public void setUsername(String username) { this.username = username; }
     public void setEmail(String email) { this.email = email; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public void setActive(boolean active) { this.active = active; }
+    public void setHomeStates(String homeStates) { this.homeStates = homeStates; }
 }

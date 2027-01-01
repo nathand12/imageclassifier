@@ -4,8 +4,9 @@ import { renderApp, signInTestUser } from './test/renderApp'
 
 const routes: [string, string][] = [
   ['/', 'Browse'],
-  ['/birds/turdus_migratorius', 'Field notes'],
+  ['/birds/turdus_migratorius', 'American Robin'],
   ['/sightings', 'My sightings'],
+  ['/spotted', 'Spotted'],
   ['/about', 'How to use'],
   ['/identify', 'Identify · new photo'],
   ['/photos', 'My photos'],
@@ -28,7 +29,7 @@ describe('routes in mock mode', () => {
     expect(screen.getByText('tester')).toBeInTheDocument()
   })
 
-  it('/login and /register show no side tabs and disabled bottom tabs', async () => {
+  it('/login and /register show no side tabs and disabled top tabs', async () => {
     renderApp('/login')
     expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Recent birds' })).not.toBeInTheDocument()
@@ -36,7 +37,7 @@ describe('routes in mock mode', () => {
     expect(screen.getByText('SIGN IN TO OPEN YOUR FIELD GUIDE.')).toBeInTheDocument()
   })
 
-  it('marks the active bottom tab and loads the progress note', async () => {
+  it('marks the active top tab and loads the progress note', async () => {
     signInTestUser()
     renderApp('/identify')
     const tab = await screen.findByRole('link', { name: 'IDENTIFY' })

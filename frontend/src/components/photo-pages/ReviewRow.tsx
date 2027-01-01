@@ -12,12 +12,13 @@ type Props = {
   onConfirm: () => void
   onPick: (speciesId: string, name: string) => void // "Pick another" chose a bird
   onReject: () => void
+  onBlurry: () => void
   onUndo: () => void
 }
 
 // What the badge says for each review state (nothing reviewed yet: the call to action).
-function badgeText(bird: DetectionView) {
-  if (bird.reviewStatus === 'CONFIRMED') {
+function badgeText(bird: DetectionView, counted: boolean) {
+  if (counted || bird.reviewStatus === 'CONFIRMED') {
     return (
       <span className={styles.badgeText}>
         <CheckIcon />
@@ -27,14 +28,19 @@ function badgeText(bird: DetectionView) {
   }
   if (bird.reviewStatus === 'CORRECTED') return 'CHANGED.'
   if (bird.reviewStatus === 'REJECTED') return 'NOT A BIRD.'
+  if (bird.reviewStatus === 'TOO_BLURRY') return 'TOO BLURRY.'
+  if (bird.reviewStatus === 'UNRELIABLE') return 'DISCARDED.'
   return 'I SPOTTED IT.'
 }
 
-// The row under the photo: confirm, pick another bird, or say it is not a bird.
+// The row under the photo: confirm, pick another bird, or say it is not a bird or
+// too blurry to tell.
 // Once reviewed, the badge shows the result and "Undo" appears.
-export function ReviewRow({ bird, saving, onConfirm, onPick, onReject, onUndo }: Props) {
+export function ReviewRow({ bird, saving, onConfirm, onPick, onReject, onBlurry, onUndo }: Props) {
   const [picking, setPicking] = useState(false)
   const reviewed = bird.reviewStatus !== 'UNREVIEWED'
+  // A sure bird is in the sightings already: there is nothing to confirm.
+  const counted = !reviewed && !bird.needsReview && bird.speciesId !== null
 
   return (
     <div className={styles.wrap}>
@@ -42,9 +48,9 @@ export function ReviewRow({ bird, saving, onConfirm, onPick, onReject, onUndo }:
         <BadgeButton
           onClick={onConfirm}
           busy={saving}
-          disabled={reviewed || bird.speciesId === null}
+          disabled={reviewed || counted || bird.speciesId === null}
         >
-          {badgeText(bird)}
+          {badgeText(bird, counted)}
         </BadgeButton>
         <div className={styles.choices}>
           <button
@@ -63,6 +69,14 @@ export function ReviewRow({ bird, saving, onConfirm, onPick, onReject, onUndo }:
             onClick={onReject}
           >
             Not a bird
+          </button>
+          <button
+            type="button"
+            className={styles.choice}
+            disabled={saving || bird.reviewStatus === 'TOO_BLURRY'}
+            onClick={onBlurry}
+          >
+            Too blurry
           </button>
         </div>
         {reviewed && (

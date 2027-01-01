@@ -7,9 +7,12 @@ import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
@@ -23,6 +26,18 @@ public class Places {
 
     private static final double KM_PER_DEGREE = 111.2;
     private static final double NEAR_KM = 150;
+    private static final Map<String, String> STATE_CODES = Arrays.stream((
+            "AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA California|CO Colorado|CT Connecticut|"
+            + "DE Delaware|FL Florida|GA Georgia|HI Hawaii|ID Idaho|IL Illinois|IN Indiana|IA Iowa|KS Kansas|"
+            + "KY Kentucky|LA Louisiana|ME Maine|MD Maryland|MA Massachusetts|MI Michigan|MN Minnesota|"
+            + "MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire|NJ New Jersey|"
+            + "NM New Mexico|NY New York|NC North Carolina|ND North Dakota|OH Ohio|OK Oklahoma|OR Oregon|"
+            + "PA Pennsylvania|RI Rhode Island|SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|"
+            + "VT Vermont|VA Virginia|WA Washington|WV West Virginia|WI Wisconsin|WY Wyoming|AB Alberta|"
+            + "BC British Columbia|MB Manitoba|NB New Brunswick|NL Newfoundland and Labrador|"
+            + "NT Northwest Territories|NS Nova Scotia|NU Nunavut|ON Ontario|PE Prince Edward Island|QC Quebec|"
+            + "SK Saskatchewan|YT Yukon").split("\\|"))
+            .collect(Collectors.toMap(entry -> entry.substring(3), entry -> entry.substring(0, 2)));
 
     private record Entry(Place place, String searchName) {}
 
@@ -57,6 +72,14 @@ public class Places {
 
     public Optional<Place> byName(String name) {
         return entries.stream().map(Entry::place).filter(place -> place.name().equalsIgnoreCase(name.trim())).findFirst();
+    }
+
+    /** The code of the state or province in "Miami, Florida, USA"; empty for a point far from every town. */
+    public List<String> statesOf(String placeName) {
+        String[] parts = placeName.split(", ");
+        String state = parts.length < 3 ? "" : parts[parts.length - 2];
+        // The species data has no numbers of its own for the capital.
+        return state.equals("District of Columbia") ? List.of("MD", "VA") : Stream.ofNullable(STATE_CODES.get(state)).toList();
     }
 
     /** What to call a GPS point: the nearest town, or its coordinates when no town is near. */

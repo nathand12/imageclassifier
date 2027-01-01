@@ -86,8 +86,8 @@
   }
 }
 
-/* "Male" / "Female" tag in the photo's corner. */
-.sex {
+/* "Male", "Female" or "Juvenile" tag in the photo's corner. */
+.label {
   position: absolute;
   top: 8px;
   left: 8px;

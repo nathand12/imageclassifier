@@ -110,7 +110,7 @@ class SpeciesAndSightingApiTest extends ApiTestBase {
                 .andExpect(jsonPath("$.items", hasSize(54)))
                 .andExpect(jsonPath("$.next_cursor").value(nullValue()));
         client.get("/api/birds").andExpect(jsonPath("$.items", hasSize(24)));
-        client.get("/api/birds?limit=101").andExpect(status().isBadRequest());
+        client.get("/api/birds?limit=201").andExpect(status().isBadRequest());
         client.get("/api/birds?cursor=x").andExpect(status().isBadRequest());
     }
 

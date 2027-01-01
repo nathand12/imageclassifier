@@ -4,6 +4,7 @@ import type { Photo } from '../types/api'
 import {
   countUploads,
   fileKey,
+  groupLine,
   orderUploads,
   progressLine,
   uploadAnnouncement,
@@ -48,6 +49,8 @@ function item(id: number, state: UploadState, change: Partial<UploadItem> = {}):
   }
 }
 
+const NO_COLORS = { primary: [], accent: [] }
+
 describe('fileKey', () => {
   it('is the same for the same name, size and date only', () => {
     const a = new File(['x'], 'a.jpg', { lastModified: 5 })
@@ -71,6 +74,22 @@ describe('uploadResult', () => {
     expect(result).toEqual({ text: '2 birds', kind: 'bird', needsReview: true })
   })
 
+  it('takes the name from the group, and needs no look then', () => {
+    const unsure = robin(1, true)
+    expect(uploadResult(photo(1, { detections: [unsure] })).needsReview).toBe(true)
+    const from_group = {
+      species_id: 'cyanocitta_cristata',
+      common_name: 'Blue Jay',
+      scientific_name: 'Cyanocitta cristata',
+      colors: NO_COLORS,
+    }
+    expect(uploadResult(photo(1, { detections: [{ ...unsure, from_group }] }))).toEqual({
+      text: 'Blue Jay',
+      kind: 'bird',
+      needsReview: false,
+    })
+  })
+
   it('says when no bird was found', () => {
     expect(uploadResult(photo(1)).text).toBe('No bird found')
   })
@@ -78,6 +97,26 @@ describe('uploadResult', () => {
   it('says when the model did not answer', () => {
     const result = uploadResult(photo(1, { status: 'FAILED' }))
     expect(result).toEqual({ text: "Model didn't answer", kind: 'unanswered', needsReview: false })
+  })
+})
+
+describe('groupLine', () => {
+  const uploaded = (id: number, change: Partial<Photo>) =>
+    item(id, 'done', { photo: photo(id, change) })
+
+  it('counts every group and suggestion once', () => {
+    const items = [
+      uploaded(1, { group_id: 5 }),
+      uploaded(2, { group_id: 5 }),
+      uploaded(3, { group_id: 6 }),
+      uploaded(4, { suggestion_id: 8 }),
+      uploaded(5, { suggestion_id: 8 }),
+      item(6, 'waiting'),
+    ]
+    expect(groupLine(items)).toBe('2 groups made. 1 more to check.')
+    expect(groupLine(items.slice(0, 2))).toBe('1 group made.')
+    expect(groupLine(items.slice(3))).toBe('1 to check.')
+    expect(groupLine(items.slice(5))).toBe('')
   })
 })
 

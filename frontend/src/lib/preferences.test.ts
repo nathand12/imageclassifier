@@ -6,8 +6,19 @@ beforeEach(() => localStorage.clear())
 
 it('starts with the defaults and keeps a change', () => {
   expect(getPreferences()).toEqual(DEFAULTS)
-  setPreferences({ pageSize: 96 })
-  expect(getPreferences()).toEqual({ ...DEFAULTS, pageSize: 96 })
+  setPreferences({ pageSize: 100 })
+  expect(getPreferences()).toEqual({ ...DEFAULTS, pageSize: 100 })
+})
+
+it('turns a page size from before into the closest one', () => {
+  for (const [old, now] of [
+    [24, 25],
+    [48, 50],
+    [96, 100],
+  ]) {
+    localStorage.setItem(KEY, JSON.stringify({ pageSize: old }))
+    expect(getPreferences().pageSize).toBe(now)
+  }
 })
 
 it('gives the same object until something changes', () => {

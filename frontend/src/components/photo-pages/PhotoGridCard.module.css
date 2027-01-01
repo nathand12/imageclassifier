@@ -17,6 +17,47 @@
   z-index: 1;
   border-radius: var(--radius-card);
 }
+.picked,
+.picked:hover {
+  background: var(--cream);
+  border-color: var(--ink);
+  outline: 2px solid var(--ink);
+}
+.pick {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--radius-card);
+  cursor: pointer;
+  user-select: none;
+}
+.pick > input {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+.group {
+  align-self: flex-start;
+  padding: 1px 10px;
+  background: var(--cream);
+  border: var(--border-tint);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-hand);
+  font-size: 18px;
+}
+.toGroup {
+  z-index: 2; /* above the link of the card */
+  position: relative;
+  color: inherit;
+}
+.toGroup:hover {
+  background: var(--row);
+}
 .card button {
   z-index: 2; /* above the link */
 }

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent } from 'react'
+import { isRaw } from '../../lib/rawPhoto'
 import { HandwrittenText } from '../ui/HandwrittenText'
 import { MessagePill } from '../ui/MessagePill'
 import { PictureBox } from '../ui/PictureBox'
@@ -53,7 +54,7 @@ export function UploadCard({
     void filesFromDrop(event.dataTransfer).then((dropped) => {
       if (dropped.folder && onAddFolder) {
         onAddFolder(plain)
-        const loose = plain.filter((each) => checkPhotoFile(each) === null)
+        const loose = plain.filter((each) => isRaw(each.name) || checkPhotoFile(each) === null)
         if (loose.length > 0) onChoose(loose, true)
         return
       }
@@ -76,7 +77,7 @@ export function UploadCard({
           ref={input}
           className="visually-hidden"
           type="file"
-          accept="image/jpeg,image/png"
+          accept="image/jpeg,image/png,.raf"
           multiple
           aria-label="Choose a photo"
           disabled={busy}

@@ -1,4 +1,4 @@
-// Route /birds/:id, tab FIELD NOTES. Takes the colors of the bird.
+// Route /birds/:id, tab BROWSE. Takes the colors of the bird.
 //
 // Props (final: App passes these already, so do not rename or remove them):
 //   sightings         for the sighting counter (count, manualCount)
@@ -36,7 +36,7 @@ export type Props = {
   onRemoveSighting: (birdId: string) => void // - button (disabled when manualCount is 0)
   sightingError: string | null // a short message when saving a sighting failed
   onRemember: (bird: RecentBird) => void // call once when a bird has loaded: adds it to the recent birds
-  onTheme: (theme: BirdTheme | null) => void // give the cover and the open side tab the bird's colors
+  onTheme: (theme: BirdTheme | null) => void // give the open side tab the bird's color
 }
 
 // /birds/:id. Loads the bird, then shows its cards, each at the same place for every bird.
@@ -66,7 +66,7 @@ export function BirdPage({
   if (!bird) {
     return (
       <>
-        <HeaderStrip title="Field notes" />
+        <HeaderStrip title="Bird" />
         {result.status === 'loading' && (
           <>
             <LiveRegion message="Loading the bird." />
@@ -91,7 +91,7 @@ export function BirdPage({
 
   return (
     <div className={`bird-theme ${styles.page}`} style={themeStyle(bird.theme)}>
-      <HeaderStrip title={`Field notes · ${bird.commonName}`} documentTitle={bird.commonName} />
+      <HeaderStrip title={bird.commonName} />
       <div className={styles.cards}>
         <BirdStickerCard
           bird={bird}

@@ -14,11 +14,13 @@ export function GuessCard({ bird }: Props) {
   return (
     <TintedCard shade="soft">
       <div className={styles.row}>
-        <span className={styles.key}>{chosen ? 'YOUR CHOICE:' : 'BEST GUESS:'}</span>
+        <span className={styles.key}>
+          {chosen ? 'YOUR CHOICE:' : bird.fromGroup ? 'SAME BIRD:' : 'BEST GUESS:'}
+        </span>
         <Pill>{bird.name}</Pill>
       </div>
-      {/* After a correction the model's percent belongs to a different bird: leave it out. */}
-      {bird.reviewStatus !== 'CORRECTED' && (
+      {/* The model's percent can belong to a different bird then: leave it out. */}
+      {bird.reviewStatus !== 'CORRECTED' && !bird.fromGroup && (
         <div className={styles.row}>
           <span className={styles.key}>CONFIDENCE:</span>
           <Pill>{bird.percent}%</Pill>

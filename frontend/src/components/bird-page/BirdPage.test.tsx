@@ -34,9 +34,7 @@ describe('BirdPage', () => {
 
   it('shows every card of the robin with formatted values', async () => {
     await openBird('turdus_migratorius')
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Field notes · American Robin' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'American Robin' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'American Robin' })).toBeInTheDocument()
     expect(screen.getByText('Turdus migratorius')).toBeInTheDocument()
     expect(screen.getByText('Thrushes and Allies')).toBeInTheDocument()
@@ -68,8 +66,8 @@ describe('BirdPage', () => {
   it('switches between photos with the thumbnail buttons and updates the credit', async () => {
     const user = userEvent.setup()
     await openBird('test_cc0_photo_bird')
-    const first = screen.getByRole('button', { name: 'Show photo 1 of 2' })
-    const second = screen.getByRole('button', { name: 'Show photo 2 of 2' })
+    const first = screen.getByRole('button', { name: 'Show photo 1 of 3' })
+    const second = screen.getByRole('button', { name: 'Show photo 2 of 3' })
     expect(first).toHaveAttribute('aria-pressed', 'true')
     expect(second).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByText(/^Photo:/)).toHaveTextContent('Test Photographer')
@@ -81,13 +79,16 @@ describe('BirdPage', () => {
     )
   })
 
-  it('tags a photo of a male, and only that one', async () => {
+  it('tags the photos of a male and a juvenile, and only those', async () => {
     const user = userEvent.setup()
     await openBird('test_cc0_photo_bird')
     expect(screen.queryByText('Male')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Show photo 2 of 2' }))
+    await user.click(screen.getByRole('button', { name: 'Show photo 2 of 3' }))
     expect(screen.getByText('Male')).toBeInTheDocument()
     expect(screen.getByAltText('Photo of a male Photo Bird (test data)')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show photo 3 of 3' }))
+    expect(screen.queryByText('Male')).not.toBeInTheDocument()
+    expect(screen.getByText('Juvenile')).toBeInTheDocument()
   })
 
   it('shows no thumbnail strip when a bird has no allowed photo', async () => {
@@ -230,9 +231,7 @@ describe('BirdPage', () => {
     expect(await screen.findByText("This page didn't load.")).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     await waitFor(() =>
-      expect(
-        screen.getByRole('heading', { level: 1, name: 'Field notes · American Robin' }),
-      ).toBeInTheDocument(),
+      expect(screen.getByRole('heading', { level: 1, name: 'American Robin' })).toBeInTheDocument(),
     )
   })
 

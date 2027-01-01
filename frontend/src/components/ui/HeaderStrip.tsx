@@ -3,7 +3,7 @@ import { useBack } from '../../hooks/useBack'
 import styles from './HeaderStrip.module.css'
 
 type Props = {
-  title: string // shown in spaced capitals: "FIELD NOTES · AMERICAN ROBIN"
+  title: string // shown in spaced capitals: "PHOTO NOTES · AMERICAN ROBIN"
   documentTitle?: string // browser tab title; defaults to `title` in normal case
 }
 

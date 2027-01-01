@@ -5,7 +5,10 @@ import com.example.imageclassifier.dto.ClassifyResponse;
 import com.example.imageclassifier.model.Place;
 import com.example.imageclassifier.service.ModelClient;
 import com.example.imageclassifier.service.ModelUnavailableException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.List;
+import java.util.function.Function;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
@@ -17,34 +20,81 @@ import org.springframework.stereotype.Component;
 @Component
 public class StubModelClient implements ModelClient {
 
-    private ClassifyResponse answer;
+    private Function<String, ClassifyResponse> answers;
+    private boolean noFingerprints;
     private boolean failing;
     private String lastFileName;
     private Place lastPlace;
+    private Shot lastShot;
 
     @Override
-    public ClassifyResponse classify(byte[] imageBytes, String fileName, Place place) {
+    public ClassifyResponse classify(byte[] imageBytes, String fileName, Place place, Shot shot) {
+        lastShot = shot;
         lastFileName = fileName;
         lastPlace = place;
         if (failing) {
             throw new ModelUnavailableException("stub: model is down", null);
         }
-        return answer;
+        ClassifyResponse answer = answers.apply(fileName);
+        return noFingerprints ? withoutFingerprints(answer) : answer;
     }
 
     /** Back to the default: one American Robin on a 400 x 300 image. */
     public void reset() {
         failing = false;
-        answer = response(robin());
+        noFingerprints = false;
+        answerWith(response(robin()));
     }
 
     public void failFromNowOn() { failing = true; }
 
-    public void answerWith(ClassifyResponse response) { answer = response; }
+    public void answerWith(ClassifyResponse response) { answers = name -> response; }
+
+    /** Another answer for each file name. */
+    public void answerWith(Function<String, ClassifyResponse> byFileName) { answers = byFileName; }
+
+    /** As the model service was before it answered fingerprints. */
+    public void leaveOutFingerprints() { noFingerprints = true; }
+
+    /** Every bird looks the same to it. */
+    @Override
+    public List<byte[]> fingerprints(byte[] imageBytes, List<BoxDto> boxes) {
+        if (failing) {
+            throw new ModelUnavailableException("stub: model is down", null);
+        }
+        return boxes.stream().map(box -> look(0)).toList();
+    }
+
+    @Override
+    public int photosAtOnce() {
+        if (failing) {
+            throw new ModelUnavailableException("stub: model is down", null);
+        }
+        return 6;
+    }
+
+    /** The cosine of the angle between two looks is how alike the birds are. */
+    public static byte[] look(double degrees) {
+        return ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN)
+                .putFloat((float) Math.cos(Math.toRadians(degrees))).putFloat((float) Math.sin(Math.toRadians(degrees))).array();
+    }
+
+    /** One bird on a photo. */
+    public static ClassifyResponse one(String label, double confidence, boolean unsure, double degrees) {
+        ClassifyResponse.Guess guess = guess(label, label.replace('_', ' '), confidence);
+        return response(new ClassifyResponse.Bird(new BoxDto(10, 20, 200, 180), 0.9, unsure, List.of(guess), look(degrees)));
+    }
+
+    private static ClassifyResponse withoutFingerprints(ClassifyResponse answer) {
+        return response(answer.birds().stream().map(bird -> new ClassifyResponse.Bird(bird.box(), bird.detectorConfidence(),
+                bird.needsReview(), bird.top(), null)).toArray(ClassifyResponse.Bird[]::new));
+    }
 
     public String lastFileName() { return lastFileName; }
 
     public Place lastPlace() { return lastPlace; }
+
+    public Shot lastShot() { return lastShot; }
 
     public static ClassifyResponse response(ClassifyResponse.Bird... birds) {
         return new ClassifyResponse("test-1.0", new ClassifyResponse.Size(400, 300), List.of(birds));
@@ -72,7 +122,7 @@ public class StubModelClient implements ModelClient {
 
     private static ClassifyResponse.Bird bird(int x1, int y1, int x2, int y2, boolean needsReview,
                                               ClassifyResponse.Guess... guesses) {
-        return new ClassifyResponse.Bird(new BoxDto(x1, y1, x2, y2), 0.91, needsReview, List.of(guesses));
+        return new ClassifyResponse.Bird(new BoxDto(x1, y1, x2, y2), 0.91, needsReview, List.of(guesses), null);
     }
 
     private static ClassifyResponse.Guess guess(String label, String commonName, double confidence) {
