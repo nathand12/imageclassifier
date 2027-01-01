@@ -29,10 +29,6 @@ image-classifier-model/configs/local.toml
 *.[mM][pP]4
 *.[mM][oO][vV]
 *.[aA][vV][iI]
-!frontend/public/**
-!frontend/src/**
-!docs/screenshots/**
-!desktop/assets/**
 uploads/
 
 # ── Model weights, datasets and run output ──────────────────
